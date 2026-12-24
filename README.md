@@ -20,7 +20,12 @@ pip install orange_gualbe_fund
 
 | Widget | Qué hace |
 |---|---|
-| **Ejemplo** | Recibe una tabla de datos y la reenvía sin cambios. |
+| **Model Explorer** | Modelos disponibles, para qué sirven y con qué condiciones; los descarga y los prueba. |
+| **Foundation Learner** | Clasifica o predice valores, con tablas o imágenes. |
+| **Foundation Forecaster** | Pronostica series temporales y dibuja su incertidumbre. |
+| **Foundation Embeddings** | Convierte imágenes en números y las coloca en un mapa. |
+| **Model Registry** | Los modelos descargados y sus versiones: comparar, volver atrás, exportar, importar y liberar espacio. |
+| **Foundation Evaluation** | Mide uno o varios modelos con tus datos, junto a referencias sencillas, y dice con qué seguridad. |
 
 ## Workflows de ejemplo
 

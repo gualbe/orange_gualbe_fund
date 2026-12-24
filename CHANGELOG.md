@@ -25,3 +25,9 @@ Primera versión (en construcción, sin publicar).
   prueba con el final escondido. Reconoce las series de días laborables. Compatible con Orange3-Timeseries, sin necesitarlo.
 - **Foundation Embeddings**: representación de las imágenes de una carpeta o de una tabla, con un mapa de
   miniaturas en el que se seleccionan. No necesita Image Analytics.
+- **Model Registry**: los modelos y sus versiones en un árbol, con su estado, su licencia y su última evaluación.
+  Comparar dos, activar, volver atrás, anotar, archivar, borrar, exportar e importar, y cuánto ocupa cada uno, con
+  una limpieza que dice antes qué quita.
+- **Foundation Evaluation**: medir uno o varios modelos con los mismos cortes que sus referencias, sin fugas, con
+  calibración, coste y una prueba de si la diferencia puede ser azar. Se para y se sigue, la evaluación se guarda en
+  el modelo y se puede repetir para ver si sale lo mismo. Compatible con los widgets Evaluate de Orange.

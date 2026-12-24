@@ -13,6 +13,9 @@ orange_gualbe_fund
      Test & Score and Predictions.
    - **Foundation Forecaster** forecasts time series and draws their uncertainty.
    - **Foundation Embeddings** turns images into numbers and places them on a map.
+   - **Model Registry** keeps the models you have and their versions: compare them, go back,
+     export them and free space.
+   - **Foundation Evaluation** measures them with your data, next to simple references.
 
    **The engine.** These models need libraries that Orange does not include. The add-on installs
    them apart, in its own folder, when you press **Install**: about 230 MB to download and 0.9 GB
@@ -38,6 +41,9 @@ orange_gualbe_fund
      Test & Score y Predictions.
    - **Foundation Forecaster** pronostica series temporales y dibuja su incertidumbre.
    - **Foundation Embeddings** convierte imágenes en números y las coloca en un mapa.
+   - **Model Registry** guarda los modelos que tienes y sus versiones: se comparan, se vuelve atrás,
+     se exportan y se libera espacio.
+   - **Foundation Evaluation** los mide con tus datos, junto a referencias sencillas.
 
    **El motor.** Estos modelos necesitan bibliotecas que Orange no trae. El add-on las instala
    aparte, en su propia carpeta, cuando pulsas **Instalar**: unos 230 MB de descarga y 0,9 GB en
@@ -58,6 +64,8 @@ orange_gualbe_fund
    widgets/foundationlearner
    widgets/foundationforecaster
    widgets/foundationembeddings
+   widgets/modelregistry
+   widgets/foundationevaluation
 
 .. toctree::
    :maxdepth: 1
