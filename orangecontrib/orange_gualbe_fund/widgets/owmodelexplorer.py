@@ -20,7 +20,7 @@ from Orange.widgets.widget import Input, Output
 
 from .. import api, trial
 from ..core import safetensors
-from ..i18n import LocalizedError, localized, msg_text, tr
+from ..i18n import LocalizedError, localized, msg_text, say, tr
 from ..runtime import models
 from ._anatomy import AnatomyView
 from ._base import FundWidget, progress_of, readable
@@ -718,7 +718,7 @@ class OWModelExplorer(FundWidget):
             return
         good = sum(c.fits[0] for c in self.cards.cards.cards)
         self.data_note.setText("<b>%s</b><br>%s" % (
-            esc(self.data.name), tr("{} of the models shown can use them.").format(good)))
+            esc(self.data.name), say("{} of the models shown can use them.", good)))
 
     def _draw_map(self):
         self.map.clear()
@@ -766,7 +766,7 @@ class OWModelExplorer(FundWidget):
                         "Face for a list: your data are not sent.")]
         elif found.rows:
             lines = ["<b>%s</b> %s" % (
-                tr("{} of the {} models fetched.").format(num(shown, 0), num(len(found.rows), 0)),
+                say("{} of the {} models fetched.", num(shown, 0), num(len(found.rows), 0)),
                 tr("Hugging Face has more.") if more else tr("Hugging Face has no more that fit."))]
             if few:
                 lines.append(orange % " ".join((

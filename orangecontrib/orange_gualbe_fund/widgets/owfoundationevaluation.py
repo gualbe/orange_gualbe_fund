@@ -18,7 +18,7 @@ from Orange.widgets.widget import Input, MultiInput, Output
 
 from .. import api, evaluate, forecaster, images, scores, series, trial
 from ..core import evaluations
-from ..i18n import localized, msg_text, tr
+from ..i18n import localized, msg_text, say, tr
 from ..runtime import models
 from ._base import FundWidget, progress_of
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Note, boolean, esc, number, one_of, plot,
@@ -561,7 +561,7 @@ class OWFoundationEvaluation(FundWidget):
             stale = self.stale
             if run is not None and not stale and run.pending:
                 key, left = "Continue", run.remaining()
-                note = tr("{} calculations left.").format(len(run.pending)) + (
+                note = say("{} calculations left.", len(run.pending)) + (
                     " " + tr("About {} left.").format(seconds(left)) if left else "")
             elif run is not None and not stale and run.failures:
                 key = "Try again what failed"

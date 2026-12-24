@@ -21,7 +21,7 @@ from Orange.widgets.widget import Input, Output
 
 from .. import api, images, runtime, trial
 from ..core.adapters.base import ModelError
-from ..i18n import tr
+from ..i18n import say, tr
 from ..learner import FoundationLearner
 from ..runtime import models
 from ._base import FundWidget, progress_of
@@ -139,7 +139,7 @@ class MatrixView(QWidget):
             j, i = int((event.pos().x() - left) // w), int((event.pos().y() - top) // h)
             if 0 <= i < len(self.names) and 0 <= j < len(self.names):
                 rows = self.counts[i].sum()
-                QToolTip.showText(event.globalPos(), tr("{} rows of {} predicted as {} ({})").format(
+                QToolTip.showText(event.globalPos(), say("{} rows of {} predicted as {} ({})",
                     int(self.counts[i, j]), self.names[i], self.names[j],
                     percent(self.counts[i, j] / rows if rows else 0, 1)), self)
             else:

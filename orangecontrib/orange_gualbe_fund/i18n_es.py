@@ -581,6 +581,7 @@ ES = {
     "Date": "Fecha",
     "The other {} are also used by other versions, and stay.":
         "Los otros {} los usan también otras versiones, y se quedan.",
+    "Its notes are lost.": "Se pierden sus notas.",
     "Its {} evaluations and its notes are lost.": "Se pierden sus {} evaluaciones y sus notas.",
     "These versions come from it. They keep working, but they lose their history: {}":
         "Estas versiones salen de ella. Siguen funcionando, pero pierden su historia: {}",
@@ -595,7 +596,7 @@ ES = {
     "Details": "Ficha",
     "Compare": "Comparar",
     "Space on disk": "Espacio en disco",
-    "{} downloaded and {} of your own": "{} descargados y {} propios",
+    "{} downloaded and {} of your own": "Descargados: {}. Propios: {}",
     "Before it, version {} was active.": "Antes estaba activa la versión {}.",
     "{} was already here.": "{} ya estaba aquí.",
     "{} has been imported.": "{} se ha importado.",

@@ -10,7 +10,7 @@ from AnyQt.QtWidgets import QComboBox, QWidget, QHBoxLayout
 from Orange.widgets import gui
 from Orange.widgets.utils.itemmodels import PyListModel
 
-from ..i18n import tr, get_language, set_language, LANGUAGES, LANGUAGE_NAMES, msg_text, all_texts
+from ..i18n import say, tr, get_language, set_language, LANGUAGES, LANGUAGE_NAMES, msg_text, all_texts
 
 
 class LanguageBus(QObject):
@@ -61,14 +61,14 @@ class I18nMixin:
 
     # ---- textos -------------------------------------------------------
     def t(self, key, *fmt):
-        return tr(key).format(*fmt) if fmt else tr(key)
+        return say(key, *fmt)
 
     def bind(self, apply_fn, key, *fmt):
         """``apply_fn(text)`` se ejecuta ahora y en cada cambio de idioma."""
         self._i18n_state()
 
         def run():
-            apply_fn(tr(key).format(*fmt) if fmt else tr(key))
+            apply_fn(say(key, *fmt))
         self._tr_calls.append(run)
         run()
 
@@ -177,7 +177,7 @@ class I18nMixin:
     # ---- mensajes -----------------------------------------------------
     def show_msg(self, msg, key, *fmt):
         self._i18n_state()
-        msg(tr(key).format(*fmt) if fmt else tr(key))
+        msg(say(key, *fmt))
         self._active_msgs[id(msg)] = (msg, key, fmt)
 
     def show_localized(self, msg, localized):
@@ -200,7 +200,7 @@ class I18nMixin:
             elif fmt is None:
                 msg(msg_text(key))
             else:
-                msg(tr(key).format(*fmt) if fmt else tr(key))
+                msg(say(key, *fmt))
 
     # ---- ciclo de vida ------------------------------------------------
     def i18n_init(self, doc_page):

@@ -6,7 +6,7 @@ from AnyQt.QtCore import QRectF, QSize, Qt
 from AnyQt.QtGui import QColor, QPainter, QPalette
 from AnyQt.QtWidgets import QSizePolicy, QToolTip, QWidget
 
-from ..i18n import tr
+from ..i18n import say, tr
 from ._common import BLUE, GREY, esc, num, parameters, percent, size
 
 MOST = 12                       # bloques que se enseñan; los pequeños se juntan
@@ -72,7 +72,7 @@ class AnatomyView(QWidget):
     def _name(row):
         name, repeats, n, block = row
         if block is None:
-            return tr("{} smaller blocks").format(repeats)
+            return say("{} smaller blocks", repeats)
         if name.endswith(".*"):
             return "%s × %d" % (name[:-2], repeats)
         return name

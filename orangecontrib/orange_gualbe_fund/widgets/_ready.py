@@ -13,7 +13,7 @@ from AnyQt.QtWidgets import (QHBoxLayout, QMessageBox, QProgressBar, QPushButton
 
 from .. import api
 from ..core.cancel import Cancelled
-from ..i18n import LocalizedError, msg_text, tr
+from ..i18n import LocalizedError, msg_text, say, tr
 from ..runtime import models
 from ._base import readable
 from ._common import ORANGE, RED, Note, esc, size
@@ -446,7 +446,7 @@ class EngineBox(QWidget):
                 engine.plan(p).installed for p in parts))))
         if self.message is not None:
             m = self.message
-            lines.append(esc(tr(m[0]).format(*m[1])) if isinstance(m, tuple) else
+            lines.append(esc(say(m[0], *m[1])) if isinstance(m, tuple) else
                          "<span style='color:%s'>%s</span>" % (RED, esc(msg_text(m))))
         self.note.setText("<br>".join(lines))
         self.note.setVisible(bool(lines))

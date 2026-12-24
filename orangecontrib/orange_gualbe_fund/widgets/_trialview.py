@@ -3,7 +3,7 @@
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """El resultado de probar un modelo con los datos del usuario, junto a sus referencias."""
 from .. import trial
-from ..i18n import msg_text, tr
+from ..i18n import msg_text, say, tr
 from ._common import BLUE, GREY, ORANGE, esc, num, percent, seconds, short
 
 
@@ -41,8 +41,8 @@ def as_html(result, wide=150):
     if result.coverage is not None:
         out.append(esc(tr("The {} interval contains {} of the hidden values.").format(
             percent(result.coverage[0] / 100, 0), percent(result.coverage[1], 0))))
-    rows = tr("Tried with {} of {} series." if result.task == "forecast" else
-              "Tried with {} of {} rows.").format(num(result.rows, 0), num(result.total, 0))
+    rows = say("Tried with {} of {} series." if result.task == "forecast" else
+               "Tried with {} of {} rows.", num(result.rows, 0), num(result.total, 0))
     spent = result.scores[0].seconds
     out.append("<span style='color:%s'>%s %s%s</span>" % (
         GREY, esc(rows), esc(msg_text(result.how)),

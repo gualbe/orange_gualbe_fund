@@ -78,6 +78,18 @@ def set_language(lang, persist=True):
 _missing = set()
 
 
+def _one(key, fmt, lang):
+    """El texto en singular, si la cantidad de la que habla es 1; si no, ``None``."""
+    at, *texts = ONE.get(key, (0,))
+    return texts[LANGUAGES.index(lang)] if texts and at < len(fmt) and str(fmt[at]) == "1" else None
+
+
+def say(key, *fmt):
+    """``tr`` con sus datos puestos, y en singular si toca."""
+    text = _one(key, fmt, get_language()) or tr(key)
+    return text.format(*fmt) if fmt else text
+
+
 def tr(key):
     """Traduce ``key`` (texto en inglés) al idioma activo."""
     if get_language() == "es":
@@ -101,12 +113,12 @@ class LocalizedMessage:
         self.fmt = fmt
 
     def __str__(self):
-        return self.key.format(*self.fmt)
+        return (_one(self.key, self.fmt, "en") or self.key).format(*self.fmt)
 
     def text(self):
         """En el idioma activo, también los mensajes que lleve dentro."""
-        return tr(self.key).format(*(v.text() if isinstance(v, LocalizedMessage) else v
-                                     for v in self.fmt))
+        return say(self.key, *(v.text() if isinstance(v, LocalizedMessage) else v
+                               for v in self.fmt))
 
     def __repr__(self):
         return "LocalizedMessage(%r, %r)" % (self.key, self.fmt)
@@ -114,8 +126,8 @@ class LocalizedMessage:
 
 class LocalizedError(Exception):
     def __init__(self, key, *fmt):
-        super().__init__(key.format(*fmt) if fmt else key)
         self.message = LocalizedMessage(key, *fmt)
+        super().__init__(str(self.message) if fmt else key)
 
     def text(self):
         return self.message.text()
@@ -411,7 +423,7 @@ ES = {
         "objetivo.",
     "The series do not change: there is nothing to forecast.":
         "Las series no cambian: no hay nada que pronosticar.",
-    "There is only room for {} of the {} origins.": "Solo caben {} de los {} orígenes.",
+    "There is only room for {} of the {} origins.": "Solo hay sitio para {} de los {} orígenes.",
     "{} images cannot be used: {}.": "{} imágenes no se pueden usar: {}.",
     "There are only {} groups: the data is divided into {} parts.":
         "Solo hay {} grupos: los datos se dividen en {} partes.",
@@ -426,3 +438,87 @@ ES = {
 from .i18n_es import ES as _ES_UI  # noqa: E402
 
 ES.update(_ES_UI)
+
+# Con un solo elemento: ``{texto: (qué dato es la cantidad, en inglés, en español)}``.
+ONE = {
+    "This model works best with at least {} rows, and there are {}.": (
+        1, "This model works best with at least {} rows, and there is {}.",
+        "Este modelo funciona mejor con al menos {} filas, y hay {}."),
+    "To evaluate a model, at least {} rows with a known target are needed, and there are {}.": (
+        1, "To evaluate a model, at least {} rows with a known target are needed, and there is {}.",
+        "Para evaluar un modelo hacen falta al menos {} filas con el objetivo conocido, y hay {}."),
+    "The series are too short to forecast {} steps: with the longest one, up to {} can be evaluated.": (
+        0, "The series are too short to forecast {} step: with the longest one, up to {} can be evaluated.",
+        "Las series son demasiado cortas para pronosticar {} paso: con la más larga se pueden evaluar "
+        "hasta {}."),
+    "{} series are too short for this horizon and are left out: {}.": (
+        0, "{} series is too short for this horizon and is left out: {}.",
+        "{} serie es demasiado corta para este horizonte y queda fuera: {}."),
+    "{} series do not change before the steps to forecast and are left out: {}.": (
+        0, "{} series does not change before the steps to forecast and is left out: {}.",
+        "{} serie no cambia antes de los pasos que hay que pronosticar y queda fuera: {}."),
+    "{} series have fewer than {} values and are left out: {}": (
+        0, "{} series has fewer than {} values and is left out: {}",
+        "{} serie tiene menos de {} valores y se queda fuera: {}"),
+    "{} images cannot be used: {}.": (
+        0, "{} image cannot be used: {}.", "{} imagen no se puede usar: {}."),
+    "{} images cannot be used: {}. Remove them, for example with Foundation Embeddings.": (
+        0, "{} image cannot be used: {}. Remove it, for example with Foundation Embeddings.",
+        "{} imagen no se puede usar: {}. Quítala, por ejemplo con Foundation Embeddings."),
+    "{} images cannot be used and are left out: {}.": (
+        0, "{} image cannot be used and is left out: {}.",
+        "{} imagen no se puede usar y se queda fuera: {}."),
+    "{} cuts are left out for everyone: all their rows to learn from have the same target.": (
+        0, "{} cut is left out for everyone: all its rows to learn from have the same target.",
+        "{} corte queda fuera para todos: las filas de las que se aprende tienen el mismo objetivo."),
+    "In {} of the {} cuts there are classes to predict that are not among the rows to learn from: "
+    "nobody can get them right there.": (
+        1, "In the only cut there are classes to predict that are not among the rows to learn from: "
+        "nobody can get them right there.",
+        "En el único corte hay clases que predecir que no están en las filas de las que se aprende: "
+        "ahí nadie puede acertarlas."),
+    "{} rows without a target are not used.": (
+        0, "{} row without a target is not used.", "No se usa {} fila sin objetivo."),
+    "{} rows without a value in {} are not used.": (
+        0, "{} row without a value in {} is not used.", "{} fila sin valor en {} no se usa."),
+    "{} rows without a time are not used.": (
+        0, "{} row without a time is not used.", "{} fila sin tiempo no se usa."),
+    "{} rows repeat a moment of time: the last one of each is used.": (
+        0, "{} row repeats a moment of time: the last one is used.",
+        "{} fila repite un instante: se usa la última."),
+    "{} steps are missing in the data: the model sees them as gaps.": (
+        0, "{} step is missing in the data: the model sees it as a gap.",
+        "Falta {} paso en los datos: el modelo lo ve como un hueco."),
+    "{} is missing in {} of the {} steps ahead: only its past is used.": (
+        2, "{} is missing in the step ahead: only its past is used.",
+        "{} falta en el paso siguiente: solo se usa su pasado."),
+    "The last {} steps of each series are hidden and then forecast.": (
+        0, "The last step of each series is hidden and then forecast.",
+        "Se esconde el último paso de cada serie y se pronostica."),
+    "{} rows": (0, "{} row", "{} fila"),
+    "{} series": (0, "{} series", "{} serie"),
+    "{} cuts": (0, "{} cut", "{} corte"),
+    "{} calculations left.": (0, "{} calculation left.", "Queda {} cálculo."),
+    "Each figure is the average of the cuts ({} finished, with {}). The best one, in green.": (
+        0, "The figures are those of the only cut finished, with {1}. The best one, in green.",
+        "Las cifras son las del único corte terminado, con {1}. La mejor, en verde."),
+    "Tried with {} of {} series.": (1, "Tried with {} of {} series.", "Probado con {} de {} serie."),
+    "From the data connected: {} rows": (
+        0, "From the data connected: {} row", "De los datos conectados: {} fila"),
+    "{} images, {} columns.": (0, "{} image, {} columns.", "{} imagen, {} columnas."),
+    "{} rows of {} predicted as {} ({})": (
+        0, "{} row of {} predicted as {} ({})", "{} fila de {} predicha como {} ({})"),
+    "{} smaller blocks": (0, "{} smaller block", "{} bloque más pequeño"),
+    "Repaired: {} packages.": (0, "Repaired: {} package.", "Reparado: {} paquete."),
+    "{} of the {} models fetched.": (
+        1, "{} of {} model fetched.", "{} de {} modelo traído."),
+    "{} of the models shown can use them.": (
+        0, "{} of the models shown can use them.", "{} de los modelos que se ven los admite."),
+    "{} versions cannot be read, and nothing of theirs is deleted: {}": (
+        0, "{} version cannot be read, and nothing of it is deleted: {}",
+        "{} versión no se puede leer, y no se borra nada suyo: {}"),
+    "Its {} evaluations and its notes are lost.": (
+        0, "Its evaluation and its notes are lost.", "Se pierden su evaluación y sus notas."),
+    "{} more details are the same.": (
+        0, "{} more detail is the same.", "Hay {} dato más que es igual."),
+}

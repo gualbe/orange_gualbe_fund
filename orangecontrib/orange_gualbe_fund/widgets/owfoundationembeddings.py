@@ -20,7 +20,7 @@ from Orange.widgets.widget import Input, Output
 
 from .. import api, imagemap, images, runtime
 from ..core.adapters.base import ModelError
-from ..i18n import msg_text, tr
+from ..i18n import msg_text, say, tr
 from ._base import FundWidget, progress_of
 from ._common import (GREY, ORANGE, Note, NoteArea, esc, num, number, one_of, percent,
                       sanitize_settings, text)
@@ -374,7 +374,7 @@ class OWFoundationEmbeddings(FundWidget):
             self.image_combo.setCurrentIndex(names.index(self.image_column))
         self.image_combo.setVisible(len(found) > 1)
         if self.data is not None:
-            told = tr("From the data connected: {} rows").format(num(len(self.data), 0))
+            told = say("From the data connected: {} rows", num(len(self.data), 0))
         elif self.folder is not None:
             told = "<b>%s</b>" % esc(self.folder["name"])
         else:
@@ -440,7 +440,7 @@ class OWFoundationEmbeddings(FundWidget):
         self.legend.setVisible(var is not None)
         n = len(found.files)
         chosen = int(self.map.selected.sum())
-        lines = [tr("{} images, {} columns.").format(num(n, 0), found.matrix.shape[1])
+        lines = [say("{} images, {} columns.", num(n, 0), found.matrix.shape[1])
                  + (" " + tr("Selected: {}.").format(num(chosen, 0)) if chosen else "")]
         same = None if var is None else imagemap.agreement(where, found.data.get_column(var))
         if same is not None:
@@ -458,8 +458,8 @@ class OWFoundationEmbeddings(FundWidget):
             how + " " + tr("Drag to select, use the wheel to zoom and the right button to move."))))
         lines[:-1] = [esc(t) for t in lines[:-1]]
         if found.skipped is not None:
-            lines.append("<span style='color:%s'>%s</span>" % (ORANGE, esc(tr(
-                "{} images cannot be used and are left out: {}.").format(
+            lines.append("<span style='color:%s'>%s</span>" % (ORANGE, esc(say(
+                "{} images cannot be used and are left out: {}.",
                     num(len(found.skipped), 0), found.failures))))
         lines += ["<span style='color:%s'>%s</span>" % (ORANGE, esc(msg_text(w)))
                   for w in found.notes]

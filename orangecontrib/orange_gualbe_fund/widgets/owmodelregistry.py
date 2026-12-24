@@ -23,7 +23,7 @@ from Orange.widgets.widget import Input, Output
 from .. import api, scores
 from ..core import evaluations, lineage, transfer
 from ..core.catalog import DIRECT, Licence
-from ..i18n import LocalizedError, localized, msg_text, tr
+from ..i18n import LocalizedError, localized, msg_text, say, tr
 from ..runtime import models
 from ._base import FundWidget
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Bar, Column, Note, RowsTable, boolean, esc,
@@ -414,8 +414,8 @@ class OWModelRegistry(FundWidget):
                 "{} is not on this computer: get it in Model Explorer, or import it.").format(
                     self.lost))))
         if self.bad:
-            lines.append("<span style='color:%s'>%s</span>" % (RED, esc(tr(
-                "{} versions cannot be read, and nothing of theirs is deleted: {}").format(
+            lines.append("<span style='color:%s'>%s</span>" % (RED, esc(say(
+                "{} versions cannot be read, and nothing of theirs is deleted: {}",
                     len(self.bad), "; ".join("%s (%s)" % (k[:30], msg_text(e).rstrip("."))
                                              for k, e in sorted(self.bad.items())[:3])))))
         self.summary.setText("<br>".join(lines))
@@ -554,7 +554,8 @@ class OWModelRegistry(FundWidget):
                 size(own["total"] - own["own"]))
         n = len(m["metrics"])
         if n or m["notes"]:
-            lines.append(tr("Its {} evaluations and its notes are lost.").format(n))
+            lines.append(say("Its {} evaluations and its notes are lost.", n) if n else
+                         tr("Its notes are lost."))
         children = lineage.dependants(self.manifests.values(), m["id"])[1]
         if children:
             lines.append(tr("These versions come from it. They keep working, but they lose their "
@@ -829,8 +830,8 @@ class OWModelRegistry(FundWidget):
         out = [table([""] + names, rows, colors)] if rows else [
             esc(tr("Everything known about them is the same."))]
         if same:
-            out.append("<span style='color:%s'>%s</span>" % (GREY, esc(tr(
-                "{} more details are the same.").format(same))))
+            out.append("<span style='color:%s'>%s</span>" % (GREY, esc(say(
+                "{} more details are the same.", same))))
         out.append("<b>%s</b>" % esc(tr("Evaluations")))
         left, right = evaluations.read(a), evaluations.read(b)
         both, why = evaluations.pairs(left, right)

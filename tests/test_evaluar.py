@@ -373,7 +373,7 @@ def con_imagenes():
         f.write(b"rota")
     e = evalua(d, [r], "image", solo=None)
     o = e.outcome()
-    check(o.size == 17 and any("1 images cannot be used" in str(n) for n in e.plan.notes)
+    check(o.size == 17 and any("1 image cannot be used" in str(n) for n in e.plan.notes)
           and o.rows[0].metrics["auc"] > .9 and o.rows[0].learn is not None and not e.failures,
           "imágenes, sin la rota para nadie")
     rep = e.report(r.version)
@@ -435,7 +435,7 @@ def con_series():
     x[40, 0] = np.nan
     e = evalua(Table.from_numpy(d.domain, x), [r], "series", targets=todas, horizon=6, solo=None)
     notas = " ".join(map(str, e.plan.notes))
-    check(e.plan.size == 8 and "do not change" in notas and "serie 1 ñ" in notas and not e.failures,
+    check(e.plan.size == 8 and "1 series does not change" in notas and "serie 1 ñ" in notas and not e.failures,
           "una serie constante, fuera; una corta, con los orígenes que le caben")
     check("up to 74" in error(evalua, d, [r], "series", targets=todas, horizon=79),
           "horizonte más largo que las series: se dice hasta cuánto se puede")

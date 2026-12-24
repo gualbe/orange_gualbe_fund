@@ -8,7 +8,7 @@ from datetime import datetime
 from AnyQt.QtGui import QTextDocument, QTextOption
 
 from .. import scores
-from ..i18n import get_language, msg_text, tr
+from ..i18n import get_language, msg_text, say, tr
 from ._common import GREEN, GREY, ORANGE, RED, esc, num, percent, seconds, short, size
 
 STATE_LABELS = {"draft": "Draft", "validated": "Validated", "active": "Active",
@@ -77,9 +77,9 @@ def report_html(report):
     about = [day(report.date)]
     n = report.data.get("rows")
     if type(n) is int:
-        about.append(tr("{} series" if report.task == "forecast" else "{} rows").format(num(n, 0)))
+        about.append(say("{} series" if report.task == "forecast" else "{} rows", num(n, 0)))
     if type(report.partitions.get("cuts")) is int:
-        about.append(tr("{} cuts").format(report.partitions["cuts"]))
+        about.append(say("{} cuts", report.partitions["cuts"]))
     if report.fingerprint:
         about.append(tr("data {}").format(report.fingerprint[:8]))
     if report.device:
@@ -204,9 +204,9 @@ def _grey(text):
 
 def _reading(outcome, good):
     """Cómo se leen las columnas que no se explican solas."""
-    n = tr("{} series" if outcome.task == "forecast" else "{} rows").format(num(outcome.size, 0))
-    lines = [tr("Each figure is the average of the cuts ({} finished, with {}). The best one, in "
-                "green.").format(outcome.done, n)]
+    n = say("{} series" if outcome.task == "forecast" else "{} rows", num(outcome.size, 0))
+    lines = [say("Each figure is the average of the cuts ({} finished, with {}). The best one, in "
+                 "green.", outcome.done, n)]
     if any("coverage" in r.metrics for r in good):
         lines.append(tr("The interval should contain {} of the values.").format(
             percent(scores.CONFIDENCE / 100, 0)))
