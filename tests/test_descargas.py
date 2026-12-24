@@ -173,6 +173,21 @@ cambiado = dict(modelo, id="Prior-Labs/tabpfn_3", pipeline_tag="tabular-classifi
 e = api.Models(carpeta(), http=http.Http(Todo({"x": cambiado}))).describe("Prior-Labs/tabpfn_3")
 check(e.licence.restricted and e.access == "login" and "distillation" in e.forbids,
       "un modelo del catálogo que ha cambiado conserva sus condiciones y su vía de acceso")
+# Hugging Face no distingue mayúsculas en los nombres
+tfm = cat.get("timesfm-3")
+for nombre in (tfm.repo.upper(), " " + tfm.repo.title()):
+    for cambio in ({}, {"commit": "0" * 40}, {"key": "otra"}):
+        e = cat.of_origin(dict(tfm.origin(), repo=nombre, **cambio))
+        check(e is not None and e.licence.restricted and e.forbids == ("distribution",),
+              "%r %s sigue siendo restringido" % (nombre, cambio))
+for commit in ("b" * 40, tfm.commit):
+    e = api.Models(carpeta(), http=http.Http(Todo({"x": dict(
+        modelo, id=tfm.repo.upper(), sha=commit, cardData={"license": "mit"})}))).describe(
+            tfm.repo.upper())
+    check(e.licence.restricted and e.forbids == ("distribution",)
+          and e.reviewed == (commit == tfm.commit), "y su ficha en vivo, con sus condiciones")
+e = sources.describe(http.Http(Todo({"x": modelo})), "B/CHRONOS")
+check(e.repo == e.key == "b/chronos", "la ficha lleva el nombre que da el servidor")
 hf = http.Http(Todo({"x": dict(modelo, siblings=[
     {"rfilename": "model.bin", "size": 3, "blobId": "1" * 40}])}))
 lanza(api.SourceError, lambda: sources.describe(hf, "b/chronos"), "solo pesos inseguros", "safe")

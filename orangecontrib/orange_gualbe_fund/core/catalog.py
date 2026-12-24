@@ -23,6 +23,15 @@ _REPO = re.compile(r"[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}\Z", re.ASCI
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 
+def same_repo(a, b):
+    """Si dos nombres son el mismo repositorio. Hugging Face no distingue mayúsculas.
+
+    Todo el que compare nombres de repositorio debe pasar por aquí: de ello depende que un
+    modelo restringido no entre como libre.
+    """
+    return str(a).strip().casefold() == str(b).strip().casefold()
+
+
 @dataclass(frozen=True)
 class RemoteFile:
     """Un fichero del repositorio de origen y cómo queda guardado."""
@@ -168,12 +177,12 @@ class Catalog:
     def of_origin(self, origin):
         """La entrada de la que salió una versión, o ``None``."""
         for e in self.entries:
-            if origin.get("repo") == e.repo and origin.get("commit") == e.commit \
+            if same_repo(origin.get("repo"), e.repo) and origin.get("commit") == e.commit \
                     and origin.get("key") in (e.key, None):
                 return e
         # otro commit, o una clave cambiada: las condiciones del modelo siguen siendo las suyas
         for e in self.entries:
-            if origin.get("repo") == e.repo:
+            if same_repo(origin.get("repo"), e.repo):
                 return replace(e, files=(), reviewed=False)
         return None
 

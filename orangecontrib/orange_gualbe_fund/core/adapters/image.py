@@ -4,7 +4,7 @@
 """Lo común a los modelos de imágenes: leerlas, por tandas y sin que una mala las pare todas."""
 import numpy as np
 
-from .base import Adapter, ModelError, batches
+from .base import Adapter, ModelError, batches, probabilities
 
 FEW = 24                      # con menos imágenes no compensa la GPU
 MAX_PIXELS = 200_000_000
@@ -32,6 +32,7 @@ class ImageAdapter(Adapter):
         """Aplica ``work(imágenes) -> {nombre: filas}`` por tandas.
 
         Una imagen que no se puede abrir queda con NaN y sale en ``failures`` con su causa.
+        Las filas de ``proba`` suman 1.
         """
         import torch
         paths = params.get("paths")
@@ -66,5 +67,9 @@ class ImageAdapter(Adapter):
         ok[[i for i, _ in failures]] = False
         if any(not np.isfinite(v[ok]).all() for v in out.values()):
             raise ModelError("The model returned predictions that are not numbers.")
+        if "proba" in out:
+            proba = np.full(out["proba"].shape, np.nan)
+            proba[ok] = probabilities(out["proba"][ok])
+            out["proba"] = proba
         ctx.progress("Computing…", n, n)
         return {"failures": failures}, out

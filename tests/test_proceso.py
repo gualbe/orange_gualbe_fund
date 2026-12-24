@@ -102,7 +102,13 @@ def main():
     cov = api.Series([1., 2., 3.], {"t": [1, 2, 3], "p": [1, 2, 3]}, {"t": [4, 5]})
     check(m.predict_series(version(m), [cov], 2).arrays["prediction"].shape == (1, 2),
           "covariables")
-    v = version(m)
+    v, sola, otra = version(m), api.Series([1., 2., 3.]), api.Series([7., 8., 90.])
+    pide = lambda s_, **kw: m.predict_series(v, s_, 2, **kw).arrays["quantiles"][0]
+    check(np.array_equal(pide([sola]), pide([sola, otra])),
+          "una serie sola y acompañada dan lo mismo")
+    mezcla = {"options": {"cross_learning": True}}
+    check(not np.allclose(pide([sola], **mezcla), pide([sola, otra], **mezcla)),
+          "y se pueden mezclar si se pide")
     n = len(m.client.request("status").data["models"])
     check(n <= 2, "como mucho dos modelos cargados")
 

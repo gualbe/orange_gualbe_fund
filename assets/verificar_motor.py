@@ -227,6 +227,10 @@ def por_motor(m, d, disp):
             clave, a.device, a.seconds))
         for k, v in nombres.items():
             out[clave + "/" + k] = a.arrays[v]
+        if "proba" in a.arrays:
+            desvio = abs(a.arrays["proba"].sum(1) - 1).max()
+            check(a.arrays["proba"].dtype == np.float64 and desvio < 1e-14,
+                  "%s: las probabilidades suman 1 (± %.0e)" % (clave, desvio))
     kw = dict(device=disp)
     for clave in ("tabicl", "tabfm"):
         v = VERSION[clave]
@@ -324,6 +328,10 @@ def modelos():
                        for x in ([corta], [corta, larga]))
         check(np.allclose(sola, junto, atol=1e-4 * np.abs(sola).max()),
               "%s: la representación de una serie corta no depende de las demás" % clave)
+        sola, junto = (m.predict_series(VERSION[clave], x, 24, device="cpu").arrays["quantiles"][0]
+                       for x in ([corta], [corta, larga]))
+        dif = np.abs(sola - junto).max() / d["serie0"][:70].std()
+        check(dif < 1e-5, "%s: ni su pronóstico (%.0e desviaciones típicas)" % (clave, dif))
     r = m.client.request("status").data
     print("modelos cargados %s, GPU %.0f MB, memoria %.0f MB" % (
         len(r["models"]), r["gpu_bytes"] / 1e6, r["ram_bytes"] / 1e6))

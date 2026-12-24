@@ -148,6 +148,16 @@ with zipfile.ZipFile(p, "w") as z:
         z.writestr(n, x)
 lanza(api.LicenceError, lambda: transfer.import_version(s, p, conocido),
       "un modelo restringido no entra diciendo que es libre")
+catalogo = api.Catalog()
+for nombre in ("google/timesfm-3.0-pytorch", "GOOGLE/TIMESFM-3.0-PYTORCH"):
+    m["base"]["origin"] = {"repo": nombre, "commit": "0" * 40}
+    with zipfile.ZipFile(p, "w") as z:
+        for n, x in dict(BUENO, **{"manifest.json": json.dumps(m)}).items():
+            z.writestr(n, x)
+    lanza(api.LicenceError, lambda: transfer.import_version(s, p, catalogo.of_origin),
+          "ni escribiendo el nombre de otra forma: " + nombre)
+    check(s.versions() == [], "no se guarda")
+prueba("origen que no es un origen", manifiesto=lambda m: m["version"].update(origin="x"))
 lanza(api.Cancelled, lambda: transfer.export_version(a, hija["id"], ruta + "2",
                                                      should_stop=lambda: True), "parar al exportar")
 check(not [f for f in os.listdir(os.path.dirname(ruta)) if f != os.path.basename(ruta)],

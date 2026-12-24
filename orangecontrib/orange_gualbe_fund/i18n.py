@@ -300,6 +300,8 @@ ES = {
         "Este modelo funciona mejor con horizontes de hasta {} pasos, y se piden {}.",
     "The model returned predictions that are not numbers.":
         "El modelo ha devuelto predicciones que no son números.",
+    "The model returned probabilities that do not add up to 1.":
+        "El modelo ha devuelto probabilidades que no suman 1.",
     "The option {} is not valid for this model.":
         "La opción {} no es válida para este modelo.",
     "There are no images.":

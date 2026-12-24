@@ -96,6 +96,7 @@ def check_manifest(m):
               and isinstance(m["licence"]["id"], str)
               and isinstance(m["licence"]["subject"], str)
               and type(m["licence"]["restricted"]) is bool
+              and (m["origin"] is None or isinstance(m["origin"], dict))
               and isinstance(m["adapter"], str) and isinstance(m["options"], dict)
               and isinstance(m["tasks"], list) and isinstance(m["metrics"], list)
               and isinstance(m["forbids"], list) and isinstance(m["notes"], str)

@@ -124,5 +124,22 @@ def finite(a):
     return a
 
 
+ROUNDING = 1e-5               # con los modelos reales, las filas suman 1 ± 3e-7 como mucho
+
+
+def probabilities(p):
+    """Probabilidades por filas, sumando 1 en float64.
+
+    Los modelos calculan en 32 bits y scikit-learn avisa de ese redondeo. Solo se quita el
+    redondeo: unas filas que de verdad no suman 1 son un fallo, y no se disimula.
+    """
+    import numpy as np
+    p = finite(np.asarray(p, dtype=np.float64))
+    total = p.sum(axis=1, keepdims=True)
+    if (p < 0).any() or (abs(total - 1) > ROUNDING).any():
+        raise ModelError("The model returned probabilities that do not add up to 1.")
+    return p / total
+
+
 def batches(n, size):
     return [(i, min(i + size, n)) for i in range(0, n, size)]

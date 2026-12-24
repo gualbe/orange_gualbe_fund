@@ -75,9 +75,12 @@ class BaseChronosPipeline:
             time.sleep(.01)
             if not c.get("sordo"): self.model.layers[0]()
         q, m = [], []
+        cross = kw.get("cross_learning", True)            # como la de Chronos-3
+        mezcla = sum(float(np.nanmean(y["target"] if isinstance(y, dict) else y))
+                     for y in inputs) if cross else 0
         for y in inputs:
             y = y["target"] if isinstance(y, dict) else y
-            last = np.nan_to_num(y[:, -1:]) + c.get("suma", 0)
+            last = np.nan_to_num(y[:, -1:]) + c.get("suma", 0) + mezcla
             if c.get("nan"): last = last * np.nan
             m.append(np.repeat(last, prediction_length, 1))
             q.append(m[-1][:, :, None] + np.array(quantile_levels) - .5)

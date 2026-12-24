@@ -15,7 +15,7 @@ import numpy as np
 
 from . import adapters, sources, transfer
 from .adapters.base import ModelError, Sizes, check_limits
-from .catalog import CLASSIFICATION, REGRESSION, Catalog
+from .catalog import CLASSIFICATION, REGRESSION, Catalog, same_repo
 from .client import Client
 from .engine import Engine
 from .http import Http
@@ -58,7 +58,7 @@ class Models:
         """
         entry = sources.describe(self.http, repo, should_stop)
         for known in self.catalog:
-            if known.repo == entry.repo:
+            if same_repo(known.repo, entry.repo):
                 if known.commit == entry.commit:
                     return known
                 return replace(

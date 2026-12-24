@@ -86,6 +86,7 @@ def describe(http, repo, should_stop=None):
         raise SourceError("{} is not the name of a model.", repo[:80])
     m = http.json("%s/%s?blobs=true" % (API, quote(repo)), should_stop)
     try:
+        repo = m["id"]                    # como lo escribe su autor, aunque se pida de otra forma
         card = m.get("cardData") or {}
         data, tasks = _TASKS.get(m.get("pipeline_tag"), (None, ()))
         if data is None:

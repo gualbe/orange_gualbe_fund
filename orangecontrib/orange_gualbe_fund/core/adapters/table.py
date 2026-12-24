@@ -4,7 +4,7 @@
 """Lo común a los modelos de tablas, que aprenden de las filas de entrenamiento al predecir."""
 import numpy as np
 
-from .base import Adapter, ModelError, finite
+from .base import Adapter, ModelError, finite, probabilities
 
 SMALL = 30000                 # casillas: por debajo, el procesador gana a la GPU (fase 0)
 
@@ -42,7 +42,8 @@ class TableAdapter(Adapter):
                 out[:, present[0]] = 1
             elif len(new):
                 # una clase sin filas de entrenamiento se queda con probabilidad 0
-                out[:, present] = finite(self.classify(model, x, y, new, params, options))
+                out[:, present] = probabilities(
+                    self.classify(model, x, y, new, params, options))
             return {}, {"proba": out}
         levels = [float(q) for q in params.get("quantiles") or ()]
         if any(not 0 < q < 1 for q in levels):

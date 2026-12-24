@@ -40,11 +40,15 @@ class Chronos(SeriesAdapter):
         return out
 
     def predict(self, model, params, arrays, ctx):
+        """Cada serie por separado, salvo que se pida ``cross_learning``: la biblioteca de
+        Chronos-3 las mezcla por defecto, y el pronóstico de una cambia con las que la acompañan.
+        """
         levels, pipeline = self.levels(params), model.extra
+        options = {"cross_learning": False, **self.options(params)}
         self.warn_levels(levels, pipeline.quantiles, ctx)
         q, point = pipeline.predict_quantiles(
             self._inputs(params, arrays), prediction_length=params["horizon"],
-            quantile_levels=levels, **self.options(params))
+            quantile_levels=levels, **options)
         return self.result(levels, [np.asarray(v) for v in q], [np.asarray(v) for v in point])
 
     def embed(self, model, params, arrays, ctx):

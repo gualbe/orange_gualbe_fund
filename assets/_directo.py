@@ -36,10 +36,12 @@ def tabicl(ruta):
 def chronos(ruta):
     from chronos import BaseChronosPipeline
     p = BaseChronosPipeline.from_pretrained(ruta, device_map=DISP)
-    q, m = p.predict_quantiles(SERIES, prediction_length=24, quantile_levels=[.1, .5, .9])
+    # el add-on pronostica cada serie por separado; la biblioteca de Chronos-3, por defecto, no
+    kw = dict(prediction_length=24, quantile_levels=[.1, .5, .9], cross_learning=False)
+    q, m = p.predict_quantiles(SERIES, **kw)
     cov = [{"target": SERIES[0], "past_covariates": {"t": D["cov"][:len(SERIES[0])]},
             "future_covariates": {"t": D["cov"][-24:]}}]
-    qc, _ = p.predict_quantiles(cov, prediction_length=24, quantile_levels=[.1, .5, .9])
+    qc, _ = p.predict_quantiles(cov, **kw)
     return {"cuantiles": np.concatenate([np.asarray(v) for v in q]),
             "punto": np.concatenate([np.asarray(v) for v in m]), "covariable": np.asarray(qc[0])}
 
