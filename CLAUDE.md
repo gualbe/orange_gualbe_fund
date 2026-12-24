@@ -65,6 +65,8 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 | `areas.py` | En qué áreas dicen sus autores que vale un modelo, por sus etiquetas, sus datos y su familia; nunca por el nombre. |
 | `files.py`, `process.py`, `safetensors.py`, `cancel.py` | Escritura atómica, cerrojos entre procesos, lanzar sin `fork`, leer cabeceras, parar. |
 | `reference.py` | `ModelRef`: lo que viaja entre widgets y se guarda. `available`, `default`. |
+| `evaluations.py` | Leer las evaluaciones de un manifiesto, también las antiguas o importadas, y decir si dos son comparables. |
+| `lineage.py` | Parentesco entre versiones y qué cambia de una a otra. |
 | `setup.py` | Qué falta para usar un modelo (`pending`), conseguirlo (`prepare`) y si cabe (`fits_here`). |
 
 Entre el motor y los widgets (sin Qt):
@@ -76,6 +78,9 @@ Entre el motor y los widgets (sin Qt):
 | `images.py`, `imagemap.py` | Columnas de imágenes, carpetas, representación con caché; mapa plano y parecido entre clases. |
 | `series.py`, `forecaster.py` | Leer series de una tabla; pronosticar, y el modelo compatible con Orange3-Timeseries. |
 | `trial.py` | «Probar con mis datos», siempre con referencias sencillas. |
+| `scores.py` | Medidas, y diferencia con su intervalo y su prueba (Nadeau y Bengio; t entre series; Holm). |
+| `references.py` | Referencias: clase más frecuente o media, lineales, CatBoost o árboles de scikit-learn, último valor, ciclo y suavizado. |
+| `evaluate.py` | Evaluar: `Plan` (cortes y huellas), `Evaluation` (parar, seguir, añadir modelos), `repeat`, `tolerance`, `estimate`. |
 | `i18n.py`, `i18n_es.py` | Textos del motor y de la interfaz. `tests/_claves_i18n.py` exige que no falte ni sobre ninguno. |
 
 Carpeta de datos (`files.default_root()`): `~/Library/Application Support/orange_gualbe_fund`, la misma
@@ -105,6 +110,14 @@ Cosas que no se ven en el código a la primera:
   modificados no se puede, y la ayuda lo dice.
 - Test & Score no admite tablas que solo lleven imágenes: hay que pasarlas antes por Foundation Embeddings.
 - HEIC se lee con `pi-heif`, dentro del motor. `generar_bloqueo.py --actualizar` cambia versiones del bloqueo.
+- Los cortes de `evaluate.make_cuts` no se pueden cambiar sin romper la repetición de lo ya guardado:
+  `tests/test_evaluar.py` fija sus huellas (`ESPERADAS`).
+- Un modelo que falla en un corte sale de todas las medias. Una mejora solo se llama mejora si p < 0,05 (`Report.sure`).
+- Repetir da «lo mismo» si la diferencia es menor que una parte en mil o lo que cambian dos filas (`tolerance`).
+  Entre procesador y GPU se ha medido, como mucho, 1e-6 en las medias.
+- El «MAE» de Orange3-Timeseries es la mediana del error, no la media: por eso no coincide con el nuestro.
+- Las tablas de resultados se ponen con `_evaluationview.show`: fija el ancho mínimo para que ninguna cifra se corte.
+  Las capturas hay que mirarlas también con la letra del Mac (`QT_QPA_PLATFORM=cocoa`).
 
 ## Widgets
 
@@ -114,9 +127,12 @@ Cosas que no se ven en el código a la primera:
 | Foundation Learner | `owfoundationlearner.py` / `OWFoundationLearner` | Clasificar y predecir valores con tablas o imágenes. |
 | Foundation Forecaster | `owfoundationforecaster.py` / `OWFoundationForecaster` | Pronóstico de series con su incertidumbre. |
 | Foundation Embeddings | `owfoundationembeddings.py` / `OWFoundationEmbeddings` | Imágenes a números, y mapa con miniaturas. |
+| Model Registry | `owmodelregistry.py` / `OWModelRegistry` | Versiones: parentesco, comparar, estados, exportar, importar, borrar y espacio. |
+| Foundation Evaluation | `owfoundationevaluation.py` / `OWFoundationEvaluation` | Medir modelos junto a sus referencias, guardar y repetir. |
 
 Lo común de los widgets: `_base.py` (`FundWidget`), `_model.py` (`ModelBox`), `_ready.py` (instalar y descargar),
-`_shared.py` (aviso entre widgets, licencias), `_common.py` (piezas).
+`_shared.py` (aviso entre widgets, licencias), `_common.py` (piezas), `_evaluationview.py` (cómo se enseña una
+evaluación).
 
 ## Workflows de ejemplo
 
@@ -143,6 +159,8 @@ PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python assets/verific
 - `verificar_motor.py` tiene además las partes `sesion` (inicio de sesión, con servidor falso), `heic` y `restringidos`
   (esta, solo con `--acepto-las-condiciones` y borrando después `<carpeta>/restringidos`).
 - `tests/_modelos.py`: modelos de mentira para lo que hay por encima del motor. `tests/_qt.py`: abrir y cerrar widgets.
+- `test_evaluar.py`, `test_foundationevaluation.py` y `test_modelregistry.py` son largos: aceptan el nombre de una parte, para
+  lanzarlas a la vez.
 
 `assets/medir_apps.sh`, antes y después, comprueba que las apps no han cambiado. Los tests usan
 `tests/_falso.py` (bibliotecas, ruedas y servidor falsos) y nunca la red ni el almacén del usuario.
@@ -176,5 +194,7 @@ repo no necesitan versión nueva.
 ## Pendientes conocidos
 
 - Fase 4: `Adapter.fit` y la carga de ajustes (`delta`) están previstos y sin construir.
+- El motor aún no usa versiones propias (fase 4): evaluarlas y validarlas solo se ha probado con modelos de mentira.
+- La evaluación de series no usa covariables.
 - Sin probar: Windows, Linux y CUDA; y TabPFN con su inicio de sesión real y sus pesos.
 - SigLIP por nombre, sin interfaz.
