@@ -95,6 +95,7 @@ class OWModelExplorer(FundWidget):
             "chosen_model": _reference})
         self.data = None
         self.found, self.live_entry = None, None     # lo que salió de la búsqueda en vivo
+        self.asking = self.asked = ("", "")          # palabras y tarea: las de ahora y las de found
         self.inside, self.inside_failure = {}, None  # {versión: radiografía}
         self.sizes = {}                              # {repositorio: bytes}, de los ya mirados
         self.trials, self.trial_failure = {}, {}     # con los datos de ahora
@@ -197,6 +198,8 @@ class OWModelExplorer(FundWidget):
         lay.addLayout(row)
         lay.addWidget(self.usable_check)
         self.live_note = Note()
+        self.live_note.setOpenExternalLinks(False)       # los suyos llevan a una ficha de aquí
+        self.live_note.linkActivated.connect(self.show_reviewed)
         lay.addWidget(self.live_note)
         self.table = RowsTable([
             Column("Model", lambda m: m["repo"], width=190),
@@ -456,7 +459,8 @@ class OWModelExplorer(FundWidget):
         self.clear_notes()
         self.trying = ""
         self.live_entry, self.inside_failure = None, None
-        self.launch(_search, self.live_text, self.live_kind, None)
+        self.asking = self.live_text, self.live_kind
+        self.launch(_search, *self.asking, None)
 
     def search_more(self):
         """Los siguientes de la última búsqueda, aunque ya se haya escrito otra cosa."""
@@ -575,7 +579,7 @@ class OWModelExplorer(FundWidget):
     def completed(self, result):
         kind, value = result
         if kind == "found":
-            self.found = value
+            self.found, self.asked = value, self.asking
             self.table.set_rows(self._live_rows(), keep=())
             self.table.scrollToTop()
             self._show_live_note()
@@ -721,7 +725,32 @@ class OWModelExplorer(FundWidget):
                     ", ".join(tr(_PIPELINE_NAMES[k]) for k in found.failures)),
                 msg_text(next(iter(found.failures.values()))),
                 tr("Press More models to ask again.")))))
+        also = self._also()
+        if also:
+            lines.append(tr("Among the reviewed models, these also do it: {}").format(", ".join(
+                "<a href='%s'>%s</a>" % (esc(e.key), esc(e.name)) for e in also)))
         self.live_note.setText("<br>".join(lines))
+
+    def _also(self):
+        """Los revisados que hacen la tarea buscada y no han salido, con los filtros de la lista."""
+        words, kind = self.asked
+        if self.found is None or not kind:
+            return []
+        return [e for e in models().also(kind, self.found.rows, words)
+                if not self.live_area or self.live_area in e.areas]
+
+    def show_reviewed(self, key):
+        """Va a la ficha de un modelo revisado, aunque los filtros de la izquierda lo escondan."""
+        if key not in [e.key for e in self.shown()]:
+            self.search_edit.clear()
+            for combo in (self.data_combo, self.task_combo, self.licence_combo):
+                combo.setCurrentIndex(0)
+            self.data_filter = self.task_filter = self.licence_filter = ""
+            self.fit_check.setChecked(False)
+            self.here_check.setChecked(False)
+            self.show_models()
+        self.tabs.setCurrentIndex(REVIEWED)
+        self._picked(key)
 
     def _show_details(self):
         entry = self.current()

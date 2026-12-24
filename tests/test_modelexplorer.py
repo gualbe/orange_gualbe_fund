@@ -419,8 +419,26 @@ def para_que():
     check(celda("a/ambas", "Task") == "Tablas: clasif. y regr." and celda("a/ambas", "Area") ==
           "Finanzas" and "Área: Finanzas" in w.details.text(), "en español")
     i18n.set_language("en")
-    w.tabs.setCurrentIndex(0)
-    w._picked("tabpfn-3")
+
+    # los revisados que hacen la tarea y no la declaran
+    check("reviewed models, these" not in w.live_note.text(), "con «Any task» no hace falta")
+    w.live_combo.setCurrentIndex(w.live_combo.findData(T[1]))
+    w.live_combo.activated.emit(w.live_combo.currentIndex())
+    check("reviewed models, these" not in w.live_note.text(), "ni antes de buscar")
+    w.search_live()
+    hasta(lambda: w.task is None)
+    nota = w.live_note.text()
+    check("Prior-Labs/tabpfn_3" not in filas() and "href='tabpfn-3'>TabPFN-3</a>" in nota,
+          "TabPFN no declara regresión, y se dice que la hace")
+    elige("energy")
+    check("reviewed models, these" not in w.live_note.text(), "siguiendo el filtro de área")
+    elige("health")
+    check("TabPFN-3</a>" in w.live_note.text() and "TabICL" not in w.live_note.text(), "solo esos")
+    w.search_edit.setText("chronos")
+    pedidas = len(m.http.session.pedidas)
+    w.live_note.linkActivated.emit("tabpfn-3")
+    check(w.tabs.currentIndex() == 0 and w.current().key == "tabpfn-3" and not w.search_text and
+          len(m.http.session.pedidas) == pedidas, "el enlace lleva a su ficha, sin red")
     check("Tables: classification and regression" in w.details.text() and
           "Area: General, Health" in w.details.text(), "y en la ficha de los revisados")
     _qt.cierra(w)

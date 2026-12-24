@@ -24,13 +24,13 @@ API = "https://huggingface.co/api/models"
 FREE = {"apache-2.0": "Apache-2.0", "mit": "MIT", "bsd-3-clause": "BSD-3-Clause",
         "bsd-2-clause": "BSD-2-Clause", "cc0-1.0": "CC0-1.0", "cc-by-4.0": "CC-BY-4.0",
         "isc": "ISC", "unlicense": "Unlicense"}
-_TASKS = {"tabular-classification": (TABLE, (CLASSIFICATION,)),
-          "tabular-regression": (TABLE, (REGRESSION,)),
-          "time-series-forecasting": (SERIES, (FORECAST,)),
-          "image-classification": (IMAGE, (CLASSIFICATION, EMBEDDING)),
-          "image-feature-extraction": (IMAGE, (EMBEDDING,)),
-          "zero-shot-image-classification": (IMAGE, (ZERO_SHOT, EMBEDDING))}
-PIPELINES = tuple(_TASKS)
+TASK_OF = {"tabular-classification": (TABLE, (CLASSIFICATION,)),
+           "tabular-regression": (TABLE, (REGRESSION,)),
+           "time-series-forecasting": (SERIES, (FORECAST,)),
+           "image-classification": (IMAGE, (CLASSIFICATION, EMBEDDING)),
+           "image-feature-extraction": (IMAGE, (EMBEDDING,)),
+           "zero-shot-image-classification": (IMAGE, (ZERO_SHOT, EMBEDDING))}
+PIPELINES = tuple(TASK_OF)
 REPORTS = 6                       # como mucho, conjuntos con resultados que se nombran
 
 
@@ -65,7 +65,7 @@ def search(http, text="", pipeline=None, limit=100, should_stop=None, after=None
     dice), ``safe`` (si ofrece los pesos en formato seguro; ``None``, no se sabe), ``access`` y
     ``adapter`` (``None`` si todavía no se sabe usar).
     """
-    if pipeline is not None and pipeline not in _TASKS:
+    if pipeline is not None and pipeline not in TASK_OF:
         raise ValueError(pipeline)
     if after is not None:
         pages = after.more
@@ -112,7 +112,7 @@ def _page(http, url, should_stop):
         raise SourceError("The server sent an answer that cannot be read.")
     rows = []
     for m in found:
-        if m.get("private") or m.get("pipeline_tag") not in _TASKS:
+        if m.get("private") or m.get("pipeline_tag") not in TASK_OF:
             continue
         tags = [t for t in m.get("tags") or [] if isinstance(t, str)]
         data, tasks, declared = _declared(m["pipeline_tag"], tags)
@@ -135,8 +135,8 @@ def _declared(pipeline, tags):
     """``(datos, tareas, lo declarado)`` de un modelo. La tarea principal dice de qué datos es; las
     demás van en las etiquetas. En imágenes, lo que se puede hacer sale solo de la principal: otra
     declarada se enseña, pero quizá el adaptador no sepa hacerla."""
-    data, tasks = _TASKS[pipeline]
-    also = [_TASKS[t] for t in PIPELINES if t == pipeline or t in tags]
+    data, tasks = TASK_OF[pipeline]
+    also = [TASK_OF[t] for t in PIPELINES if t == pipeline or t in tags]
     if data != IMAGE:
         tasks = tuple(t for d, (t, *_) in also if d == data)
     kinds = [data] + [d for d in DATA_KINDS if d != data]
@@ -195,7 +195,7 @@ def describe(http, repo, should_stop=None):
     try:
         repo = m["id"]                    # como lo escribe su autor, aunque se pida de otra forma
         card = m.get("cardData") or {}
-        if m.get("pipeline_tag") not in _TASKS:
+        if m.get("pipeline_tag") not in TASK_OF:
             raise SourceError("{} is not a model for tables, series or images.", repo)
         tags = m.get("tags") or []
         data, tasks, declared = _declared(m["pipeline_tag"], tags)

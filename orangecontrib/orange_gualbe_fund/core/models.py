@@ -64,6 +64,18 @@ class Models:
                          restricted=known.licence.restricted or m["restricted"])
         return found
 
+    def also(self, pipeline, rows, text=""):
+        """Los del catálogo que hacen la tarea ``pipeline`` y no están en ``rows``, sin usar la red.
+
+        Hugging Face busca por lo que declaran los autores, y algunos no lo declaran todo: TabPFN
+        predice valores y solo dice que clasifica.
+        """
+        data, (task, *_) = sources.TASK_OF[pipeline]
+        words = text.lower().split()
+        return [e for e in self.catalog.filter(data, task)
+                if not any(same_repo(e.repo, m["repo"]) for m in rows)
+                and all(w in " ".join((e.name, e.family, e.repo)).lower() for w in words)]
+
     def describe(self, repo, should_stop=None):
         """Ficha de cualquier modelo de Hugging Face.
 

@@ -233,6 +233,8 @@ ES = {
                                                   "autores.",
     "By its family of models, reviewed for this add-on.":
         "Por su familia de modelos, revisada para este add-on.",
+    "Among the reviewed models, these also do it: {}":
+        "Entre los modelos revisados, también lo hacen: {}",
     "Few of them are so.": "Hay pocos así.",
     "None of them is so.": "No hay ninguno así.",
     "General": "General", "Health": "Salud", "Biology": "Biología",

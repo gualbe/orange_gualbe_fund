@@ -56,7 +56,9 @@ Model Explorer
    *Task* says what each model is for: some tables models only classify, others only predict values,
    and others do both. It is what their authors declare, so a model may do more than it says; those
    of the reviewed list show what has been checked. If you choose one task, the models that declare
-   it as a second task are found too.
+   it as a second task are found too. Some authors do not declare everything: if a reviewed model
+   does that task and is not in the results, as happens with TabPFN and regression, a line above the
+   list says so and takes you to it.
 
    *Area* says where its authors say that a model is useful: health, biology, chemistry and
    materials, finance, energy, climate and Earth (with farming), physics and engineering, commerce,
@@ -132,7 +134,9 @@ Model Explorer
    *Tarea* dice para qué vale cada modelo: de los de tablas, unos solo clasifican, otros solo
    predicen valores y otros hacen las dos cosas. Es lo que declaran sus autores, así que un modelo
    puede hacer más de lo que dice; los de la lista revisada enseñan lo comprobado. Si eliges una
-   tarea, salen también los modelos que la declaran como segunda.
+   tarea, salen también los modelos que la declaran como segunda. Algunos autores no lo declaran
+   todo: si un modelo revisado hace esa tarea y no está en los resultados, como pasa con TabPFN y la
+   regresión, una línea encima de la lista lo dice y te lleva a él.
 
    *Área* dice dónde afirman sus autores que un modelo es útil: salud, biología, química y materiales,
    finanzas, energía, clima y Tierra (con agricultura), física e ingeniería, comercio, transporte,

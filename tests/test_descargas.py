@@ -299,6 +299,12 @@ check(tfm3["adapter"] == "timesfm3" and tfm3["restricted"] and pfn["adapter"] an
 check(pfn["tasks"] == ("classification", "regression") and pfn["declared"] == () and
       list(pfn["areas"]) == list(cat.get("tabpfn-3").areas) and set(pfn["areas"].values()) ==
       {"reviewed"}, "sus tareas y sus áreas son las del catálogo, aunque declaren solo una")
+m = api.Models(carpeta(), http=http.Http(catalogo))
+n, claves = len(catalogo.pedidas), lambda *a: [e.key for e in m.also(*a)]
+check(claves(T[1], []) == ["tabiclv2", "tabfm-1.1", "tabpfn-3.5-fast", "tabpfn-3"] and
+      claves(T[1], [{"repo": "GOOGLE/tabfm-1.1.0-pytorch"}], "tab pfn") == [
+          "tabpfn-3.5-fast", "tabpfn-3"] and claves(T[5], []) == ["siglip2-base"] and
+      len(catalogo.pedidas) == n, "los revisados que hacen una tarea y no han salido, sin red")
 check(tfm3["size"] == cat.get("timesfm-3").size and tfm3["safe"], "también su tamaño")
 check(r["a/grande"]["size"] == 2 * 10 ** 9 and r["a/grande"]["safe"] is True, "tamaño de la lista")
 check(r["a/clip"]["size"] is None and r["a/clip"]["safe"] is True, "sin tamaño, pero con pesos")
