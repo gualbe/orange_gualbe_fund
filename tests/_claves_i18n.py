@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
-"""Los textos en inglés del núcleo que deben estar en ``i18n.ES`` (adaptado de green).
+"""Los textos en inglés que deben estar en ``i18n.ES`` (adaptado de green).
 
-Son el primer argumento de ``tr``, de los mensajes y errores, de ``warn`` y de ``progress``, las
+En los widgets muchos textos van en tablas (columnas, opciones): se recoge toda cadena que parezca
+un texto y se quita lo que no se traduce. En el resto del add-on:
+son el primer argumento de ``tr``, de los mensajes y errores, de ``warn`` y de ``progress``, las
 constantes que se usan como etapas y los límites de ``adapters/base.py``.
 """
 import ast
 import os
+import re
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "orangecontrib",
                     "orange_gualbe_fund")
@@ -15,7 +18,9 @@ LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "S
             "SourceError", "Unreachable", "LoginRequired", "EngineError", "WorkerError",
             "WorkerDied", "BusyError", "WeightsError", "progress", "_say", "__init__"}
 
-NO_SE_TRADUCEN = {"This is a photo of {}."}       # lo lee el modelo, no el usuario
+NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario
+                  "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models"}
+FIJOS = {"name", "description", "icon", "keywords", "priority", "__all__"}   # no se traducen
 
 
 def _textos(n):
@@ -27,20 +32,63 @@ def _textos(n):
         yield from _textos(n.orelse)
 
 
+def _llamada(n):
+    return getattr(n.func, "id", getattr(n.func, "attr", ""))
+
+
+def _parece_texto(s):
+    limpio = s.strip().replace("<b>", "")
+    return len(limpio) > 1 and (
+        limpio[0].isupper() or limpio[0] in "(■" and " " in limpio
+        or limpio[0] in "{1234567890" and len(re.sub("[^a-z]", "", limpio)) > 1
+        or " " in limpio and limpio[0].isalpha()) and not s.startswith("<")
+
+
+def _de_widget(arbol):
+    fuera = set()
+    for n in ast.walk(arbol):
+        if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.Module)) and ast.get_docstring(n):
+            fuera.add(n.body[0].value)
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in FIJOS:
+            fuera.update(ast.walk(n.value))
+        if isinstance(n, ast.Call) and _llamada(n) in (
+                "Input", "Output", "ContinuousVariable", "DiscreteVariable", "StringVariable",
+                "TimeVariable", "getattr", "setattr", "hasattr"):
+            fuera.update(ast.walk(n))
+        if isinstance(n, ast.JoinedStr):
+            fuera.update(ast.walk(n))
+    for n in ast.walk(arbol):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and n not in fuera \
+                and _parece_texto(n.value) and n.value not in NO_SE_TRADUCEN:
+            yield n.value
+
+
 def claves():
     """``{texto: archivo}``."""
-    out = {}
-    for base, _, files in os.walk(os.path.join(RAIZ, "core")):
+    out = {t: "trial.py" for t in ("Accuracy", "Log loss", "RMSE", "R²", "Relative error (MASE)",
+                                   "Mean error (MAE)")}
+    out["Saved options not recognised, set to their default value: {}"] = "_i18n_qt.py"
+    for base, _, files in os.walk(RAIZ):
+        if "_help" in base:
+            continue
         for f in sorted(files):
-            if not f.endswith(".py"):
+            if not f.endswith(".py") or f in ("i18n.py", "i18n_es.py", "_i18n_qt.py") \
+                    or f == "__init__.py" and not base.endswith("adapters"):
                 continue
             with open(os.path.join(base, f), encoding="utf-8") as fh:
                 arbol = ast.parse(fh.read())
+            if os.path.basename(base) == "widgets":
+                for t in _de_widget(arbol):
+                    out.setdefault(t, f)
+                continue
             for n in ast.walk(arbol):
                 textos = []
                 if isinstance(n, ast.Call) and n.args:
                     if getattr(n.func, "id", getattr(n.func, "attr", "")) in LLAMADAS:
                         textos = _textos(n.args[0])
+                elif isinstance(n, ast.For) and isinstance(n.iter, ast.Tuple):     # avisos en tabla
+                    textos = [t for e in n.iter.elts if isinstance(e, ast.Tuple)
+                              for v in e.elts for t in _textos(v) if t.endswith((".", "…"))]
                 elif isinstance(n, ast.Return) and isinstance(n.value, ast.Tuple):
                     textos = _textos(n.value.elts[0])          # (texto, argumentos)
                 elif isinstance(n, (ast.Assign, ast.Tuple)):

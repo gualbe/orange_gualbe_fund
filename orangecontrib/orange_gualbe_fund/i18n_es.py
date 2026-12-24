@@ -1,0 +1,252 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Los textos de la interfaz en español. ``i18n.py`` los junta con los del núcleo."""
+ES = {
+    # - comunes -
+    "Saved options not recognised, set to their default value: {}":
+        "Opciones guardadas que no se reconocen, puestas a su valor por defecto: {}",
+    "Tables": "Tablas",
+    "Time series": "Series temporales",
+    "Images": "Imágenes",
+    "Classification": "Clasificación",
+    "Regression": "Regresión",
+    "Forecasting": "Pronóstico",
+    "Representation": "Representación",
+    "Classification by name": "Clasificación por nombre",
+    "Research only": "Solo investigación",
+    "research only": "solo investigación",
+    "Free to use": "Uso libre",
+    " mil M": " mil M",
+    "{} parameters": "{} parámetros",
+    "{} parameters · {} · {}": "{} parámetros · {} · {}",
+    "Yes": "Sí",
+    "Cancel": "Cancelar",
+    "Delete": "Borrar",
+    "Stop": "Parar",
+    "Any": "Cualquiera",
+    "Model": "Modelo",
+    "Data": "Datos",
+    "Licence": "Licencia",
+    "Size": "Tamaño",
+    "Page": "Página",
+    "There is no free space left on the disk.": "No queda espacio libre en el disco.",
+    "The disk gave an error: {}": "El disco ha dado un error: {}",
+    # - preparar -
+    "It needs about {} GB of memory, and this computer has {}.":
+        "Necesita unos {} GB de memoria, y este ordenador tiene {}.",
+    "It takes {} MB, and there are {} MB free.": "Ocupa {} MB, y hay {} MB libres.",
+    "Downloading the model": "Descargando el modelo",
+    "{} is not on this computer and is not in the catalogue. Import it, or choose another model.":
+        "{} no está en este ordenador ni en el catálogo. Impórtalo o elige otro modelo.",
+    "This add-on cannot use {} yet.": "Este add-on todavía no sabe usar {}.",
+    "The authors of {} ask you to request access on its page, and this add-on cannot do that.":
+        "Los autores de {} piden solicitar acceso en su página, y este add-on no puede hacerlo.",
+    "The engine for {} is not available on this system.":
+        "El motor para {} no está disponible en este sistema.",
+    "Pause": "Pausa",
+    "Resume": "Reanudar",
+    "Starting…": "Empezando…",
+    "Repair the engine": "Reparar el motor",
+    "Install the engine": "Instalar el motor",
+    "Install and download": "Instalar y descargar",
+    "Download the model": "Descargar el modelo",
+    "Install and sign in…": "Instalar e iniciar sesión…",
+    "Sign in and download…": "Iniciar sesión y descargar…",
+    "The engine is damaged. Repairing it downloads only what is wrong.":
+        "El motor está dañado. Al repararlo se descarga solo lo que está mal.",
+    "The engine is missing: the libraries that run the models, apart from Orange. It downloads {} "
+    "and takes {}.":
+        "Falta el motor: las bibliotecas que hacen funcionar los modelos, aparte de Orange. "
+        "Descarga {} y ocupa {}.",
+    "{} is not on this computer: it downloads {}.": "{} no está en este ordenador: descarga {}.",
+    "Your browser will open the website of its authors: sign in there and accept the licence.":
+        "Se abrirá en tu navegador la web de sus autores: inicia sesión allí y acepta la licencia.",
+    "It has terms of use: you will see them before downloading.":
+        "Tiene condiciones de uso: las verás antes de descargar.",
+    "Free space: {}.": "Espacio libre: {}.",
+    "There is not enough free space: {} are needed and there are {}.":
+        "No hay espacio libre suficiente: hacen falta {} y hay {}.",
+    "{} of {}": "{} de {}",
+    "less than a minute left": "queda menos de un minuto",
+    "about {} min left": "quedan unos {} min",
+    "Installed. It takes {}.": "Instalado. Ocupa {}.",
+    "Check and repair": "Comprobar y reparar",
+    "Delete…": "Borrar…",
+    "Checking the engine…": "Comprobando el motor…",
+    "The engine is fine.": "El motor está bien.",
+    "Repaired: {} packages.": "Reparado: {} paquetes.",
+    "Deleting the engine…": "Borrando el motor…",
+    "Delete the engine": "Borrar el motor",
+    "The engine is deleted from this computer, for this version of Python. The models stay, but "
+    "they cannot be used until you install it again.":
+        "El motor se borra de este ordenador, para esta versión de Python. Los modelos se quedan, "
+        "pero no se podrán usar hasta que vuelvas a instalarlo.",
+    # - condiciones de uso -
+    "Terms of use of {}": "Condiciones de uso de {}",
+    "Its licence is not one of the usual free ones: read it before using the model.":
+        "Su licencia no es una de las libres habituales: léela antes de usar el modelo.",
+    "Read the whole text: {}": "Leer el texto completo: {}",
+    "Its authors also ask you to sign in on their website and accept the licence there. Their own "
+    "library opens your browser; this add-on neither sees nor keeps your password.":
+        "Sus autores piden además iniciar sesión en su web y aceptar allí la licencia. Su propia "
+        "biblioteca abre tu navegador; este add-on ni ve ni guarda tu contraseña.",
+    "I accept these terms": "Acepto estas condiciones",
+    # - Model Explorer -
+    "Filter": "Filtro",
+    "Words in the name": "Palabras del nombre",
+    "Data:": "Datos:",
+    "Task:": "Tarea:",
+    "Licence:": "Licencia:",
+    "Fits on my computer": "Cabe en mi ordenador",
+    "By its size, with the memory and the space of this computer. It is an estimate.":
+        "Por su tamaño, con la memoria y el espacio de este ordenador. Es una estimación.",
+    "Already downloaded": "Ya descargados",
+    "Your data": "Tus datos",
+    "Engine": "Motor",
+    "What to look for, or nothing": "Qué buscar, o nada",
+    "Any task": "Cualquier tarea",
+    "Tables: classification": "Tablas: clasificación",
+    "Tables: regression": "Tablas: regresión",
+    "Time series: forecasting": "Series: pronóstico",
+    "Images: classification": "Imágenes: clasificación",
+    "Images: representation": "Imágenes: representación",
+    "Images: classification by name": "Imágenes: clasificación por nombre",
+    "Search in Hugging Face": "Buscar en Hugging Face",
+    "Asking Hugging Face…": "Preguntando a Hugging Face…",
+    "Downloads": "Descargas",
+    "Updated": "Actualizado",
+    "Can be used": "Se puede usar",
+    "Green: free to use. Orange: read its terms.":
+        "Verde: uso libre. Naranja: lee sus condiciones.",
+    "In the last month, according to Hugging Face.": "En el último mes, según Hugging Face.",
+    "Not yet": "Todavía no",
+    "Its authors ask to request access": "Sus autores piden solicitar acceso",
+    "Unknown licence": "Licencia desconocida",
+    "Reviewed models": "Modelos revisados",
+    "More in Hugging Face": "Más en Hugging Face",
+    "Thousands of models that other people publish. Searching asks Hugging Face for a list: your "
+    "data are not sent.":
+        "Miles de modelos que publican otras personas. Al buscar se pide una lista a Hugging Face: "
+        "tus datos no se envían.",
+    "{} models. Choose one and look inside to see its terms and its size. They have not been "
+    "reviewed for this add-on.":
+        "{} modelos. Elige uno y míralo por dentro para ver sus condiciones y su tamaño. No están "
+        "revisados para este add-on.",
+    "Hugging Face has no model that fits. Try with other words, or with any task.":
+        "En Hugging Face no hay ningún modelo así. Prueba con otras palabras o con cualquier "
+        "tarea.",
+    "■ tables &nbsp; ▲ time series &nbsp; ● images &nbsp;&nbsp;&nbsp; <span style='color:{}'>free "
+    "to use</span> &nbsp; <span style='color:{}'>research only</span> &nbsp;&nbsp;&nbsp; filled: on "
+    "this computer":
+        "■ tablas &nbsp; ▲ series &nbsp; ● imágenes &nbsp;&nbsp;&nbsp; <span style='color:{}'>uso "
+        "libre</span> &nbsp; <span style='color:{}'>solo investigación</span> &nbsp;&nbsp;&nbsp; "
+        "relleno: en este ordenador",
+    "{} of {} models": "{} de {} modelos",
+    "Download size": "Tamaño de la descarga",
+    "your data ✓": "tus datos ✓",
+    "Already on this computer": "Ya está en este ordenador",
+    "It can be used with your data": "Se puede usar con tus datos",
+    "Connect data to see which models can use them, and to try the downloaded ones.":
+        "Conecta datos para ver qué modelos los admiten y para probar los descargados.",
+    "{} of the models shown can use them.": "{} de los modelos que se ven los admiten.",
+    "Choose a model to see it.": "Elige un modelo para verlo.",
+    "Its page: {}": "Su página: {}",
+    "Trained with: {}": "Entrenado con: {}",
+    "Not for your data:": "No es para tus datos:",
+    "This add-on does not know how to use this family of models yet.":
+        "Este add-on todavía no sabe usar esta familia de modelos.",
+    "Try with my data": "Probar con mis datos",
+    "Trying it with your data…": "Probándolo con tus datos…",
+    "Tried with your data": "Probado con tus datos",
+    "Look inside (uses the network)": "Mirar por dentro (usa la red)",
+    "Reading its description, without downloading it…":
+        "Leyendo su descripción, sin descargarlo…",
+    "Inside, block by block": "Por dentro, bloque a bloque",
+    "Its layers can be seen once it is downloaded: its file has no index.":
+        "Sus capas se podrán ver cuando esté descargado: su fichero no lleva índice.",
+    "{} smaller blocks": "{} bloques más pequeños",
+    "and {} more": "y {} más",
+    "Delete {}": "Borrar {}",
+    "Delete from this computer…": "Borrar de este ordenador…",
+    "{} is deleted from this computer. To use it again you will have to download it ({}).":
+        "{} se borra de este ordenador. Para volver a usarlo tendrás que descargarlo ({}).",
+    # - probar con los datos -
+    "Accuracy": "Acierto",
+    "Log loss": "Pérdida logarítmica",
+    "RMSE": "RMSE",
+    "R²": "R²",
+    "Relative error (MASE)": "Error relativo (MASE)",
+    "Mean error (MAE)": "Error medio (MAE)",
+    "Logistic regression": "Regresión logística",
+    "Linear regression": "Regresión lineal",
+    "Always the most frequent class": "Siempre la clase más frecuente",
+    "Always the mean": "Siempre la media",
+    "Repeat the last value": "Repetir el último valor",
+    "Repeat the last cycle": "Repetir el último ciclo",
+    "The reference failed: {}": "La referencia ha fallado: {}",
+    "Each row is predicted by a model that has not seen it ({} parts).":
+        "Cada fila la predice un modelo que no la ha visto ({} partes).",
+    "The last {} steps of each series are hidden and then forecast.":
+        "Se esconden los últimos {} pasos de cada serie y se pronostican.",
+    "To try a model, at least {} rows with a known target are needed.":
+        "Para probar un modelo hacen falta al menos {} filas con el objetivo conocido.",
+    "All the rows are of the same class: there is nothing to tell apart.":
+        "Todas las filas son de la misma clase: no hay nada que distinguir.",
+    "The series are too short to hide their end and try the model.":
+        "Las series son demasiado cortas para esconder su final y probar el modelo.",
+    "{} images cannot be used and are left out: {}.":
+        "{} imágenes no se pueden usar y se quedan fuera: {}.",
+    "There is nothing to compare it with.": "No hay con qué compararlo.",
+    "(the lower, the better)": "(cuanto más bajo, mejor)",
+    "In {}{}, it improves on the simple references with these data.":
+        "En {}{}, mejora a las referencias sencillas con estos datos.",
+    "In {}{}, it does not improve on the simple references with these data.":
+        "En {}{}, no mejora a las referencias sencillas con estos datos.",
+    "Tried with {} of {} rows.": "Probado con {} de {} filas.",
+    "Tried with {} of {} series.": "Probado con {} de {} series.",
+    "The model took {}.": "El modelo ha tardado {}.",
+    # - datos -
+    "The data has several targets: choose one with Select Columns.":
+        "Los datos tienen varios objetivos: elige uno con Select Columns.",
+    "The data has no target: choose one with Select Columns.":
+        "Los datos no tienen objetivo: elige uno con Select Columns.",
+    "{} cannot do this task.": "{} no puede hacer esta tarea.",
+    "{} is a model for time series: use it in Foundation Forecaster.":
+        "{} es un modelo de series temporales: úsalo en Foundation Forecaster.",
+    "The data has no column with images.": "Los datos no tienen ninguna columna con imágenes.",
+    "The folder {} does not exist.": "La carpeta {} no existe.",
+    "There are no images in {}.": "No hay imágenes en {}.",
+    "There are more than {} images in the folder.": "Hay más de {} imágenes en la carpeta.",
+    "{} does not give a representation of the images.":
+        "{} no da una representación de las imágenes.",
+    "There is no image file of this computer in this row.":
+        "En esta fila no hay ningún fichero de imagen de este ordenador.",
+    "{} images cannot be used: {}. Remove them, for example with Foundation Embeddings.":
+        "{} imágenes no se pueden usar: {}. Quítalas, por ejemplo con Foundation Embeddings.",
+    "The data has no numeric column to forecast.":
+        "Los datos no tienen ninguna columna numérica que pronosticar.",
+    "The data has a target and no column of time: it is a table, not a series.":
+        "Los datos tienen un objetivo y ninguna columna de tiempo: son una tabla, no una serie.",
+    "Choose at least one column to forecast.": "Elige al menos una columna que pronosticar.",
+    "The series are too short: at least {} values are needed.":
+        "Las series son demasiado cortas: hacen falta al menos {} valores.",
+    "{} series have fewer than {} values and are left out: {}":
+        "{} series tienen menos de {} valores y se quedan fuera: {}",
+    "The rows were not in order of time: they have been sorted.":
+        "Las filas no estaban por orden de tiempo: se han ordenado.",
+    "{} rows repeat a moment of time: the last one of each is used.":
+        "{} filas repiten un instante: se usa la última de cada uno.",
+    "{} rows without a time are not used.": "{} filas sin tiempo no se usan.",
+    "{} steps are missing in the data: the model sees them as gaps.":
+        "Faltan {} pasos en los datos: el modelo los ve como huecos.",
+    "The times are not evenly spaced: the model takes the values as if they were.":
+        "Los instantes no están a la misma distancia: el modelo toma los valores como si lo "
+        "estuvieran.",
+    "The future covariates have none of the chosen columns.":
+        "Las covariables futuras no tienen ninguna de las columnas elegidas.",
+    "The future covariates have no column {}: their rows cannot be matched.":
+        "Las covariables futuras no tienen la columna {}: no se pueden casar sus filas.",
+    "{} is missing in {} of the {} steps ahead: only its past is used.":
+        "{} falta en {} de los {} pasos siguientes: solo se usa su pasado.",
+}

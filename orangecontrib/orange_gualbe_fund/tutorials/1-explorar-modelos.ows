@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<scheme version="2.0" title="Foundation Models 1: qué modelos hay para mis datos" description="Los modelos fundacionales que admiten una tabla, vistos y comparados.">
+	<nodes>
+		<node id="0" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="Orange3" version="" title="File" position="(100, 200)" />
+		<node id="1" name="Model Explorer" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owmodelexplorer.OWModelExplorer" project_name="orange_gualbe_fund" version="" title="Model Explorer" position="(290, 200)" />
+		<node id="2" name="Data Table" qualified_name="Orange.widgets.data.owtable.OWTable" project_name="Orange3" version="" title="Data Table" position="(480, 200)" />
+	</nodes>
+	<links>
+		<link id="0" source_node_id="0" sink_node_id="1" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="1" source_node_id="1" sink_node_id="2" source_channel="Catalogue" sink_channel="Data" enabled="true" source_channel_id="catalogue" sink_channel_id="data" />
+	</links>
+	<annotations>
+		<text id="0" type="text/plain" rect="(180, 40, 260, 90)" font-family="Helvetica" font-size="14">Abre Model Explorer: las fichas sin atenuar son los modelos que admiten estos datos. Nada se descarga hasta que lo pidas.</text>
+	</annotations>
+	<thumbnail />
+	<node_properties>
+		<properties node_id="0" format="pickle">gASVTwEAAAAAAAB9lCiMEmNvbnRyb2xBcmVhVmlzaWJsZZSIjAxyZWNlbnRfcGF0aHOUXZSMHm9y
+YW5nZXdpZGdldC51dGlscy5maWxlZGlhbG9nc5SMClJlY2VudFBhdGiUk5QpgZR9lCiMB2Fic3Bh
+dGiUjACUjAZwcmVmaXiUjA9zYW1wbGUtZGF0YXNldHOUjAdyZWxwYXRolIwRaGVhcnRfZGlzZWFz
+ZS50YWKUjAV0aXRsZZRoCowFc2hlZXSUaAqMC2ZpbGVfZm9ybWF0lE51YmGMC3JlY2VudF91cmxz
+lF2UjBNzYXZlZFdpZGdldEdlb21ldHJ5lE6MC3NoZWV0X25hbWVzlH2UjAZzb3VyY2WUSwCMA3Vy
+bJRoCowNZG9tYWluX2VkaXRvcpR9lIwLX192ZXJzaW9uX1+USwGMEGNvbnRleHRfc2V0dGluZ3OU
+XZR1Lg==
+</properties>
+		<properties node_id="1" format="literal">{'chosen_model': None, 'controlAreaVisible': True, 'data_filter': '', 'left_state': b'', 'licence_filter': '', 'live_kind': '', 'live_text': '', 'only_fitting': False, 'only_here': False, 'savedWidgetGeometry': None, 'search_text': '', 'splitter_state': b'', 'task_filter': '', '__version__': 1}</properties>
+		<properties node_id="2" format="literal">{'auto_commit': True, 'color_by_class': True, 'controlAreaVisible': True, 'savedWidgetGeometry': None, 'select_rows': True, 'show_attribute_labels': True, 'show_distributions': False, 'stored_selection': {'rows': [], 'columns': []}, 'stored_sort': [], '__version__': 1}</properties>
+	</node_properties>
+	<session_state>
+		<window_groups />
+	</session_state>
+</scheme>

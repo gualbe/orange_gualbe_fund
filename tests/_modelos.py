@@ -1,0 +1,196 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Modelos de mentira para probar lo que hay por encima del motor.
+
+El almacén, el catálogo y las comprobaciones son los de verdad; el motor dice que está listo y las
+cuentas las hace numpy, al momento. Lo del proceso motor se prueba en ``test_proceso.py``.
+"""
+import os
+import threading
+import time
+
+import numpy as np
+
+from _falso import safetensors
+from _util import carpeta
+
+from orangecontrib.orange_gualbe_fund import api, runtime
+from orangecontrib.orange_gualbe_fund.core import setup, sources
+from orangecontrib.orange_gualbe_fund.core.cancel import check
+from orangecontrib.orange_gualbe_fund.core.client import Answer
+
+
+class Motor:
+    """``estado`` es lo que contesta ``status``. Instalar y reparar lo dejan listo."""
+    problem = None
+    parts = ("base", "tabpfn")
+
+    def __init__(self, estado=api.READY):
+        self.estado, self.llamadas, self.pausa = {p: estado for p in self.parts}, [], 0
+
+    def status(self, part="base"):
+        return self.estado[part]
+
+    def plan(self, part="base"):
+        return type("Plan", (), dict(download=200 * 10 ** 6, installed=800 * 10 ** 6))()
+
+    def install(self, part="base", http=None, progress=None, should_stop=None):
+        self.llamadas.append(("install", part))
+        for i in range(self.pausa):
+            check(should_stop)
+            progress and progress("Downloading the engine…", i * 10 ** 6, self.pausa * 10 ** 6)
+            time.sleep(.01)
+        self.estado[part] = api.READY
+
+    def repair(self, part="base", http=None, progress=None, should_stop=None):
+        self.llamadas.append(("repair", part))
+        self.estado[part] = api.READY
+        return ["torch"]
+
+    def remove(self, part=None):
+        self.llamadas.append(("remove", part))
+        self.estado = {p: api.MISSING for p in self.parts}
+
+    def size_on_disk(self):
+        return {"cp311": 800 * 10 ** 6}
+
+
+class Cliente:
+    """Contesta como el proceso motor. ``pedidos`` son las peticiones; ``falla``, un error que
+    dar; ``tarda``, segundos; ``cerrado``, las veces que se ha cerrado."""
+
+    def __init__(self):
+        self.pedidos, self.falla, self.tarda, self.cerrado = [], None, 0, 0
+        self.avisos, self.lock = (), threading.Lock()
+
+    def close(self, wait=True):
+        self.cerrado += 1
+
+    def request(self, op, params=None, arrays=None, progress=None, should_stop=None):
+        with self.lock:
+            self.pedidos.append((op, params, arrays))
+            fin = time.monotonic() + self.tarda
+            while time.monotonic() < fin:
+                check(should_stop)
+                progress and progress("Computing…", 1, 2)
+                time.sleep(.005)
+            check(should_stop)
+            if self.falla is not None:
+                raise self.falla
+            data, out = self._contesta(op, params, arrays)
+        return Answer(data, out, "cpu", .01, tuple(self.avisos))
+
+    def _contesta(self, op, params, a):
+        if "paths" in params:
+            return self._imagenes(params["paths"])
+        if "series" in params:
+            return self._series(params, a)
+        x, y, new = np.nan_to_num(a["X_train"]), a["y_train"], np.nan_to_num(a["X_test"])
+        s = x.std(axis=0) + 1e-9
+        d = np.stack([(((x - r) / s) ** 2).sum(axis=1) for r in new])
+        cerca = np.argsort(d, axis=1, kind="stable")[:, :5]
+        if params["task"] == api.REGRESSION:
+            return {}, {"prediction": y[cerca].mean(axis=1)}
+        p = np.stack([(y[cerca] == k).mean(axis=1) for k in range(params["classes"])], axis=1)
+        return {}, {"proba": p}
+
+    @staticmethod
+    def _imagenes(rutas):
+        from PIL import Image
+        filas, fallos = np.full((len(rutas), 6), np.nan, dtype=np.float32), []
+        for i, r in enumerate(rutas):
+            try:
+                with Image.open(r) as im:
+                    m = np.asarray(im.convert("RGB").resize((8, 8)), dtype=float)
+                filas[i] = np.hstack([m.mean(axis=(0, 1)), m.std(axis=(0, 1))])
+            except FileNotFoundError:
+                fallos.append([i, "The file does not exist.", []])
+            except Exception:  # pylint: disable=broad-except
+                fallos.append([i, "It is not an image, or its format is not supported.", []])
+        return {"failures": fallos}, {} if len(fallos) == len(rutas) else {"embedding": filas}
+
+    @staticmethod
+    def _series(params, a):
+        """El último valor, y un abanico que se abre."""
+        h, q = params["horizon"], np.array(params["quantiles"])
+        filas, puntos = [], []
+        for i in range(params["series"]):
+            for y in a["target/%d" % i]:
+                y = y[np.isfinite(y)]
+                paso = np.abs(np.diff(y)).mean() if len(y) > 1 else 0
+                ancho = paso * np.sqrt(np.arange(1, h + 1))
+                puntos.append(np.full(h, y[-1]))
+                filas.append(y[-1] + ancho[:, None] * (q - .5)[None] * 2)
+        return {"quantiles": list(q)}, {"quantiles": np.array(filas),
+                                        "prediction": np.array(puntos)}
+
+
+class Modelos(api.Models):
+    """``descargados``: claves del catálogo que ya están. La red es ``http`` (nada, si no)."""
+
+    def __init__(self, *descargados, motor=api.READY, http=None):
+        super().__init__(carpeta(), http=http or object(), client=Cliente())
+        self.engine = Motor(motor)
+        self.bajadas, self.pausa = [], 0
+        for k in descargados:
+            self.guarda(self.ficha(k))
+
+    def ficha(self, key):
+        return next(e for e in self.catalog if e.key == key)
+
+    def guarda(self, entry):
+        """Una versión con la identidad del catálogo y unos pesos diminutos."""
+        path = os.path.join(carpeta(), "m")
+        with open(path, "wb") as f:
+            f.write(safetensors(layer__0__a=np.zeros((4, 4)), layer__1__a=np.zeros((4, 4)),
+                                head__w=np.zeros((2, len(entry.key)))))
+        return sources._save(self.store, entry, {"model.safetensors": path}, None)
+
+    def download(self, entry, progress=None, should_stop=None):
+        self.store.require_accepted(entry.licence_record())
+        self.bajadas.append(entry.key)
+        for i in range(self.pausa):
+            check(should_stop)
+            progress and progress(i * 10 ** 6, self.pausa * 10 ** 6)
+            time.sleep(.01)
+        return self.guarda(entry)
+
+    def sign_in(self, entry, progress=None, should_stop=None):
+        self.bajadas.append("login " + entry.key)
+        return self.guarda(entry)
+
+
+def usa(*descargados, **kw):
+    """Pone unos modelos falsos en lugar de los del usuario y los devuelve."""
+    from orangecontrib.orange_gualbe_fund import images
+    images.cache.clear()
+    m = Modelos(*descargados, **kw)
+    runtime.use(m)
+    return m
+
+
+def ref(m, key):
+    return api.ModelRef.of_entry(m.ficha(key))
+
+
+def espacio(bytes_):
+    """Simula el espacio libre del disco. Devuelve la función que lo deja como estaba."""
+    antes, setup.free_space = setup.free_space, lambda _: bytes_
+
+    def deshaz():
+        setup.free_space = antes
+    return deshaz
+
+
+def fotos(clases=("gatos ñ", "perros"), n=6):
+    """Carpeta con una subcarpeta por clase y fotos lisas de colores distintos por clase."""
+    from PIL import Image
+    base, azar = os.path.join(carpeta(), "mis fotos"), np.random.default_rng(0)
+    for k, c in enumerate(clases):
+        os.makedirs(os.path.join(base, c))
+        for i in range(n):
+            color = [30 + 150 * (k == j) + int(azar.integers(40)) for j in range(3)]
+            Image.new("RGB", (24, 16), tuple(color)).save(
+                os.path.join(base, c, "foto %d á.png" % i))
+    return base

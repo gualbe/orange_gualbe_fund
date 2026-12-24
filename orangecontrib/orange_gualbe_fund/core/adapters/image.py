@@ -92,6 +92,8 @@ class ImageAdapter(Adapter):
                     out[k] = np.full((n, v.shape[1]), np.nan, dtype=np.float32)
                 out[k][rows] = v
         if not out:
+            if params.get("strict") is False:
+                return {"failures": failures}, {}
             raise ModelError("None of the images can be opened: {}",
                              LocalizedMessage(failures[0][1], *failures[0][2]))
         ok = np.ones(n, dtype=bool)

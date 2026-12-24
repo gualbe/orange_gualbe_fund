@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Imágenes en tablas de Orange: qué columna las lleva, leer una carpeta y representarlas.
+
+La columna lleva las marcas de Image Analytics (``type`` = ``image`` y ``origin``), así que las
+tablas valen en los dos sentidos. No hace falta tenerlo instalado.
+"""
+import os
+import threading
+from collections import OrderedDict
+from urllib.parse import urlparse
+from urllib.request import url2pathname
+
+import numpy as np
+
+from Orange.data import DiscreteVariable, Domain, StringVariable, Table
+
+from . import runtime
+from .core.adapters.base import ModelError
+from .core.cancel import check
+from .i18n import LocalizedMessage
+
+EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif",
+              ".hif")
+MAX_CACHE = 256 << 20
+MAX_IMAGES = 200000
+
+
+# -- tablas ----------------------------------------------------------------------------------
+
+def image_variables(domain):
+    """Columnas de texto que pueden llevar imágenes: primero, las marcadas como tales."""
+    found = [v for v in domain.metas + domain.variables
+             if isinstance(v, StringVariable)
+             or v.is_discrete and v.attributes.get("type") == "image"]
+    return sorted(found, key=lambda v: v.attributes.get("type") != "image")
+
+
+def find_variable(data, name=""):
+    """La columna de imágenes ``name`` o, si no se dice, la que lo parezca. O ``None``."""
+    found = image_variables(data.domain)
+    if name:
+        return next((v for v in found if v.name == name), None)
+    for v in found:
+        if v.attributes.get("type") == "image":
+            return v
+        some = [str(t) for t in data.get_column(v)[:50] if str(t) not in ("", "?", "nan")]
+        if v.is_string and some and all(t.lower().endswith(EXTENSIONS) for t in some):
+            return v
+    return None
+
+
+def paths(data, var):
+    """Ruta de cada imagen; ``None`` si falta o no es un fichero de este ordenador."""
+    origin, out = str(var.attributes.get("origin") or ""), []
+    column = data.get_column(var)
+    for value in column:
+        text = "" if value is None else (
+            ("" if value != value else var.values[int(value)]) if var.is_discrete else str(value))
+        if text in ("", "?", "nan"):
+            out.append(None)
+            continue
+        kind = urlparse(text).scheme
+        if kind == "file":
+            text = url2pathname(urlparse(text).path)
+        elif len(kind) > 1:                      # una letra es una unidad de Windows
+            out.append(None)
+            continue
+        else:
+            base = origin
+            if urlparse(origin).scheme == "file":
+                base = url2pathname(urlparse(origin).path)
+            elif len(urlparse(origin).scheme) > 1:
+                out.append(None)
+                continue
+            text = os.path.join(base, text)
+        out.append(os.path.normpath(text))
+    return out
+
+
+def read_folder(folder, should_stop=None):
+    """Tabla con las imágenes de una carpeta. Cada subcarpeta es una clase.
+
+    Si solo hay imágenes sueltas, la tabla no lleva clase. No abre las imágenes.
+    """
+    if not os.path.isdir(folder):
+        raise ModelError("The folder {} does not exist.", folder)
+    rows = []
+    for here, folders, names in os.walk(folder):
+        check(should_stop)
+        folders[:] = sorted(d for d in folders if not d.startswith("."))
+        inside = os.path.relpath(here, folder)
+        label = None if inside == os.curdir else inside.split(os.sep)[0]
+        for n in sorted(names):
+            if n.lower().endswith(EXTENSIONS) and not n.startswith("."):
+                rows.append((label, os.path.normpath(os.path.join(inside, n))))
+        if len(rows) > MAX_IMAGES:
+            raise ModelError("There are more than {} images in the folder.", MAX_IMAGES)
+    if not rows:
+        raise ModelError("There are no images in {}.", folder)
+    labels = sorted({r for r, _ in rows if r is not None})
+    name, image = StringVariable("image name"), StringVariable("image")
+    image.attributes = {"type": "image", "origin": os.path.abspath(folder)}
+    target = DiscreteVariable("category", labels) if labels else None
+    y = np.array([labels.index(r) if r is not None else np.nan for r, _ in rows], dtype=float)
+    metas = np.array([[os.path.splitext(os.path.basename(p))[0], p] for _, p in rows],
+                     dtype=object)
+    table = Table.from_numpy(Domain([], target, [name, image]), np.empty((len(rows), 0)),
+                             y if target else None, metas)
+    table.name = os.path.basename(os.path.normpath(folder))
+    return table
+
+
+# -- representación ----------------------------------------------------------------------------
+
+class _Cache:
+    """Representaciones ya calculadas en esta sesión: con 10 particiones, se calculan una vez."""
+
+    def __init__(self, limit=MAX_CACHE):
+        self.limit, self.used = limit, 0
+        self.rows, self.lock = OrderedDict(), threading.Lock()
+
+    def get(self, key):
+        with self.lock:
+            if key in self.rows:
+                self.rows.move_to_end(key)
+                return self.rows[key]
+            return None
+
+    def put(self, key, row):
+        with self.lock:
+            if key not in self.rows:
+                self.rows[key] = row
+                self.used += row.nbytes + 200
+                while self.used > self.limit and len(self.rows) > 1:
+                    self.used -= self.rows.popitem(last=False)[1].nbytes + 200
+
+    def clear(self):
+        with self.lock:
+            self.rows.clear()
+            self.used = 0
+
+
+cache = _Cache()
+
+
+def _stamp(path):
+    try:
+        s = os.stat(path)
+        return s.st_mtime_ns, s.st_size
+    except OSError:
+        return None
+
+
+def embed(ref, files, device="auto"):
+    """``(matriz, fallos)``: una fila por imagen, con NaN en las que fallan.
+
+    ``fallos`` es ``[(número, LocalizedMessage)]``. Una imagen que ya se representó con esa
+    versión, y no ha cambiado, no se vuelve a calcular.
+    """
+    if not ref.embeds:
+        raise ModelError("{} does not give a representation of the images.", ref.name)
+    keys = [None if p is None else (ref.version, p, _stamp(p)) for p in files]
+    rows = [None if k is None else cache.get(k) for k in keys]
+    failures = {i: LocalizedMessage("There is no image file of this computer in this row.")
+                for i, p in enumerate(files) if p is None}
+    first = {}
+    for i, k in enumerate(keys):
+        if k is not None and rows[i] is None:
+            first.setdefault(k, i)
+    if first:
+        order = list(first)
+        answer = runtime.models().embed_images(
+            ref.version, [k[1] for k in order], strict=False, device=device, **runtime.hooks())
+        runtime.tell(answer.warnings)
+        wrong = {order[i]: LocalizedMessage(text, *fmt)
+                 for i, text, fmt in answer.data["failures"]}
+        fresh = {}
+        if "embedding" in answer.arrays:
+            matrix = np.asarray(answer.arrays["embedding"], dtype=np.float32)
+            for i, k in enumerate(order):
+                if k not in wrong:
+                    fresh[k] = matrix[i].copy()
+                    cache.put(k, fresh[k])
+        for i, k in enumerate(keys):
+            if k is not None and rows[i] is None:
+                if k in wrong:
+                    failures[i] = wrong[k]
+                else:
+                    rows[i] = fresh[k]
+    size = next((len(r) for r in rows if r is not None), 0)
+    out = np.full((len(files), size), np.nan)
+    for i, r in enumerate(rows):
+        if r is not None:
+            out[i] = r
+    return out, sorted(failures.items())
+
+
+def explain(files, failures, limit=3):
+    """Las imágenes que fallan y por qué, en una línea."""
+    from .i18n import msg_text
+    text = "; ".join("%s: %s" % (os.path.basename(files[i]) if files[i] else "#%d" % (i + 1),
+                                 msg_text(why).rstrip("."))
+                     for i, why in failures[:limit])
+    return text + ("…" if len(failures) > limit else "")

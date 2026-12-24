@@ -1,19 +1,55 @@
 orange_gualbe_fund
-========================================
+==================
 
-Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining
+.. container:: lang-en
 
-Para empezar con un caso resuelto, abre **Help → Example Workflows** en el menú de
-Orange: los ejemplos de este add-on empiezan por «Foundation Models».
+   **Foundation Models** add-on for Orange Data Mining: use models that others have already
+   trained with huge amounts of data, for your tables, time series and images, without writing
+   code and without sending your data anywhere.
+
+   - **Model Explorer** shows the available models, what they are for, how big they are and
+     under which terms, and downloads and tries them.
+
+   **The engine.** These models need libraries that Orange does not include. The add-on installs
+   them apart, in its own folder, when you press **Install**: about 230 MB to download and 0.9 GB
+   on disk. Your Orange is not changed, and you can repair or delete the engine from Model
+   Explorer.
+
+   **When it uses the network.** Only when you press a button that says so: to install the
+   engine, download a model, look inside one that is not downloaded, or search. Opening a saved
+   workflow downloads nothing. Your data never leave this computer.
+
+   Every widget has a language selector (English / Español) in its status bar; this help follows
+   it, and also has its own buttons at the top of each page.
+
+.. container:: lang-es
+
+   Add-on **Foundation Models** para Orange Data Mining: usa modelos que otros ya han entrenado
+   con enormes cantidades de datos, para tus tablas, series temporales e imágenes, sin escribir
+   código y sin enviar tus datos a ninguna parte.
+
+   - **Model Explorer** enseña los modelos que hay, para qué sirven, cuánto ocupan y con qué
+     condiciones, y los descarga y los prueba.
+
+   **El motor.** Estos modelos necesitan bibliotecas que Orange no trae. El add-on las instala
+   aparte, en su propia carpeta, cuando pulsas **Instalar**: unos 230 MB de descarga y 0,9 GB en
+   el disco. Tu Orange no cambia, y el motor se puede reparar o borrar desde Model Explorer.
+
+   **Cuándo usa la red.** Solo al pulsar un botón que lo dice: para instalar el motor, descargar
+   un modelo, mirar por dentro uno sin descargar o buscar. Abrir un flujo guardado no descarga
+   nada. Tus datos no salen de este ordenador.
+
+   Cada widget tiene un selector de idioma (English / Español) en su barra de estado; esta ayuda
+   lo sigue, y además tiene sus propios botones arriba de cada página.
 
 .. toctree::
    :maxdepth: 1
    :caption: Widgets
 
-   widgets/ejemplo
+   widgets/modelexplorer
 
 .. toctree::
    :maxdepth: 1
-   :caption: Acerca de
+   :caption: About / Acerca de
 
    licencia

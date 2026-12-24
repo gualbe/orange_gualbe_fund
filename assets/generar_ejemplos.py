@@ -17,22 +17,28 @@ widgets. Los datos propios van junto a los .ows y se declaran en ``package-data`
 import os
 import sys
 
-from ejemplos_lienzo import abre, datos_de_orange, dibuja, genera, termina
+from ejemplos_lienzo import abre, datos_de_orange, dibuja, genera, temporal, termina
+
+from orangecontrib.orange_gualbe_fund.core import files
+
+_VACIO = temporal()
+files.default_root = lambda: _VACIO        # sin mirar los modelos que tenga este ordenador
 
 EJEMPLOS = [
-    # Sustitúyelo, junto con el widget Ejemplo, por los ejemplos reales
+    # Los definitivos, de la fase 5. Ninguno puede necesitar el motor ni un modelo descargado.
     dict(
-        fichero="1-ejemplo.ows",
-        titulo="Foundation Models 1: primer ejemplo",
-        descripcion="El widget de la plantilla reenvía los datos de iris.",
+        fichero="1-explorar-modelos.ows",
+        titulo="Foundation Models 1: qué modelos hay para mis datos",
+        descripcion="Los modelos fundacionales que admiten una tabla, vistos y comparados.",
         nodos={
-            "datos": ("OWFile", None, (100, 200), datos_de_orange("iris.tab")),
-            "ejemplo": ("OWEjemplo", None, (290, 200), {}),
+            "datos": ("OWFile", None, (100, 200), datos_de_orange("heart_disease.tab")),
+            "explora": ("OWModelExplorer", None, (290, 200), {}),
             "tabla": ("OWTable", None, (480, 200), {}),
         },
-        enlaces=[("datos", "Data", "ejemplo", "Data"),
-                 ("ejemplo", "Data", "tabla", "Data")],
-        notas=[(180, 60, 240, 70, "Abre Data Table: llegan las 150 flores.")]),
+        enlaces=[("datos", "Data", "explora", "Data"),
+                 ("explora", "Catalogue", "tabla", "Data")],
+        notas=[(180, 40, 260, 90, "Abre Model Explorer: las fichas sin atenuar son los modelos que "
+                                  "admiten estos datos. Nada se descarga hasta que lo pidas.")]),
 ]
 
 

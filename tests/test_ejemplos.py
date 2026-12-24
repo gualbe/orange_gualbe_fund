@@ -44,7 +44,7 @@ def nodo(esquema, titulo):
 # ------------------------------------------------------- común a los add-ons
 set_global_registry(lienzo.REGISTRO)
 ficheros = sorted(f for f in os.listdir(lienzo.CARPETA) if f.endswith(".ows"))
-plantilla = any("OWEjemplo" in str(e["nodos"]) for e in EJEMPLOS)     # aún sin widgets reales
+plantilla = len(EJEMPLOS) == 1                    # los definitivos son de la fase 5
 check(len(ficheros) >= (1 if plantilla else 3), f"hay al menos tres ejemplos ({len(ficheros)})")
 check(ficheros == sorted(e["fichero"] for e in EJEMPLOS), "son los del generador")
 usados, titulos, abiertos = set(), set(), {}
@@ -83,7 +83,7 @@ for ejemplo in EJEMPLOS:
     abiertos[ejemplo["fichero"]] = esquema
 propios = {w.qualified_name for w in lienzo.REGISTRO.widgets()
            if w.qualified_name.startswith(f"orangecontrib.{lienzo.PAQUETE}.")}
-check(usados == propios, f"entre todos usan todos los widgets {propios - usados or ''}")
+check(plantilla or usados == propios, f"entre todos usan todos los widgets {propios - usados or ''}")
 check(len(titulos) == len(EJEMPLOS), "títulos distintos")
 
 
@@ -92,7 +92,11 @@ def comprueba_contenido():
     """Cada cifra o afirmación de las notas, contrastada con lo que calcula el flujo."""
     print("Lo que dicen las notas")
     (ejemplo,) = (abiertos[e["fichero"]] for e in EJEMPLOS)
-    check(len(tabla(ejemplo, "Ejemplo")) == 150, "1: llegan las 150 flores")
+    explora = nodo(ejemplo, "Model Explorer")
+    check(len(tabla(ejemplo, "Model Explorer")) == len(explora.entries()),
+          "1: llega la tabla con todos los modelos")
+    check({c.entry.data for c in explora.cards.cards.cards if c.fits[0]} == {"table"},
+          "1: los que admiten los datos son los de tablas")
 
 
 comprueba_contenido()

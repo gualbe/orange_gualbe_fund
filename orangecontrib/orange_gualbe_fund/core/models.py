@@ -167,9 +167,11 @@ class Models:
             params["template"] = str(template)
         return self._run("predict", version, "image", params, arrays, **kw)
 
-    def embed_images(self, version, images, **kw):
-        """``embedding``: una fila por imagen."""
+    def embed_images(self, version, images, strict=True, **kw):
+        """``embedding``: una fila por imagen. Si no se puede abrir ninguna es un error, salvo con
+        ``strict=False``: entonces solo salen las causas, en ``data["failures"]``."""
         params, arrays = _images(images)
+        params["strict"] = bool(strict)
         return self._run("embed", version, "image", params, arrays, **kw)
 
 

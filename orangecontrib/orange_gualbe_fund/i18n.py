@@ -364,3 +364,7 @@ ES = {
     "The image is damaged: {}":
         "La imagen está dañada: {}",
 }
+
+from .i18n_es import ES as _ES_UI  # noqa: E402
+
+ES.update(_ES_UI)

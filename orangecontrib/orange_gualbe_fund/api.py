@@ -6,8 +6,8 @@
 No importa Qt ni PyTorch. Lo que no está aquí puede cambiar sin avisar.
 """
 from .core.cancel import Cancelled  # noqa: F401
-from .core.catalog import (CLASSIFICATION, EMBEDDING, FORECAST, IMAGE, REGRESSION,  # noqa: F401
-                           SERIES, TABLE, ZERO_SHOT, Catalog, Entry, Licence)
+from .core.catalog import (CLASSIFICATION, DIRECT, EMBEDDING, FORECAST, GATED,  # noqa: F401
+                           IMAGE, LOGIN, REGRESSION, SERIES, TABLE, ZERO_SHOT, Catalog, Entry, Licence)
 from .core.client import Answer, Client, WorkerDied, WorkerError  # noqa: F401
 from .core.adapters.base import ModelError  # noqa: F401
 from .core.engine import (DAMAGED, MISSING, OUTDATED, READY, UNSUPPORTED,  # noqa: F401
@@ -15,7 +15,9 @@ from .core.engine import (DAMAGED, MISSING, OUTDATED, READY, UNSUPPORTED,  # noq
 from .core.files import BusyError, fingerprint  # noqa: F401
 from .core.http import Http, SourceError, Unreachable  # noqa: F401
 from .core.models import Models, Series  # noqa: F401
-from .core.sources import LoginRequired, anatomy, missing, search  # noqa: F401
+from .core.reference import ModelRef, available, default  # noqa: F401
+from .core.setup import Pending, fits_here, pending, prepare  # noqa: F401
+from .core.sources import PIPELINES, LoginRequired, anatomy, missing, search  # noqa: F401
 from .core.store import (ACTIVE, ARCHIVED, BASE, DRAFT, OWN, VALIDATED,  # noqa: F401
                          LicenceError, Store, StoreError, new_manifest)
 from .core.transfer import EXTENSION  # noqa: F401
