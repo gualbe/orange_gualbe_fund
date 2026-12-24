@@ -8,6 +8,9 @@
 Resuelve con uv para cada sistema y cada Python, con las mismas versiones en todos, y elige la
 rueda de cada paquete. No descarga las ruedas: de cada una lee solo su índice, para saber
 cuánto ocupa instalada. Después de cambiarlo hay que pasar ``assets/verificar_motor.py``.
+
+Las versiones que ya están en el bloqueo se conservan, para que añadir un paquete no cambie los
+demás. Con ``--actualizar`` se resuelven todas de nuevo.
 """
 import io
 import json
@@ -28,7 +31,7 @@ DESTINO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "orange
                        "orange_gualbe_fund", "core", "engine.lock.json")
 BASE = ["torch==2.16.0", "torchvision", "transformers==5.27.1", "safetensors", "tabicl==2.2.1",
         "chronos-forecasting==3.0.0", "timm==1.0.32", "peft==0.22.0", "timesfm==3.0.2",
-        "tabfm==1.0.1", "xgboost"]
+        "tabfm==1.0.1", "xgboost", "pi-heif==1.4.0"]
 EXTRAS = {"tabpfn": ["tabpfn==10.5.0"]}
 PYTHON = ("3.11", "3.12")
 MANYLINUX = ["manylinux_2_%d_x86_64" % n for n in range(28, 4, -1)] + [
@@ -109,14 +112,30 @@ def elige(paquete, python, plataformas):
     return min(ruedas)[1:]
 
 
-def main(uv):
+def fijadas():
+    """Las versiones del bloqueo actual."""
+    with open(DESTINO, encoding="utf-8") as f:
+        return sorted({"%s==%s" % (p["name"], p["version"])
+                       for p in json.load(f)["files"].values()})
+
+
+def main(uv, actualizar=False):
     todo = BASE + [p for v in EXTRAS.values() for p in v]
     ficheros, objetivos = {}, {}
     with tempfile.TemporaryDirectory() as tmp:
         restr = os.path.join(tmp, "restricciones.txt")
-        with open(restr, "w") as f:         # las versiones de la primera valen para todas
-            f.write("\n".join("%s==%s" % (p["name"], p["version"]) for p in resuelve(
-                uv, tmp, todo, PYTHON[0], SISTEMAS["macos-arm64"][0])))
+        antes = None
+        if not actualizar:
+            antes = os.path.join(tmp, "antes.txt")
+            with open(antes, "w") as f:
+                f.write("\n".join(fijadas()))
+        # las versiones de la primera valen para todas
+        primera = resuelve(uv, tmp, todo, PYTHON[0], SISTEMAS["macos-arm64"][0], antes)
+        with open(restr, "w") as f:
+            f.write("\n".join(["%s==%s" % (p["name"], p["version"]) for p in primera]
+                              + ([] if actualizar else [
+                                  v for v in fijadas() if v.split("==")[0] not in
+                                  {canonicalize_name(p["name"]) for p in primera}])))
         for sistema, (plataforma, etiquetas) in SISTEMAS.items():
             for python in PYTHON:
                 partes, base = {}, set()
@@ -151,4 +170,4 @@ def main(uv):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "--actualizar" in sys.argv[2:])

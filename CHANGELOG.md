@@ -10,3 +10,8 @@ Primera versión (en construcción, sin publicar).
 - Núcleo sin interfaz: motor con PyTorch en una carpeta y un proceso aparte, almacén versionado
   de modelos, catálogo de 20 modelos con búsqueda en Hugging Face, exportación e importación, y
   adaptadores de TabICL, TabFM, Chronos-2, Chronos-3, TimesFM 3, DINOv2, SigLIP 2 y timm.
+- Los modelos del catálogo se reconocen por la huella de sus pesos: un fichero importado que no diga de
+  dónde sale, o lo invente, conserva las condiciones de uso del modelo. Unos pesos modificados no se
+  reconocen.
+- Fotos HEIC del iPhone, y pronósticos de TimesFM que no cambian con las series que los acompañan.
+- TabPFN: inicio de sesión en la web de sus autores, con su propia biblioteca y sin terminal.

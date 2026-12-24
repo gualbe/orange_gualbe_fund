@@ -104,7 +104,9 @@ class LocalizedMessage:
         return self.key.format(*self.fmt)
 
     def text(self):
-        return tr(self.key).format(*self.fmt)
+        """En el idioma activo, también los mensajes que lleve dentro."""
+        return tr(self.key).format(*(v.text() if isinstance(v, LocalizedMessage) else v
+                                     for v in self.fmt))
 
     def __repr__(self):
         return "LocalizedMessage(%r, %r)" % (self.key, self.fmt)
@@ -335,6 +337,30 @@ ES = {
         "Este modelo no da intervalos de predicción.",
     "The training data has only one class, so it is always predicted.":
         "Los datos de entrenamiento solo tienen una clase, así que siempre se predice esa.",
-    "TabPFN is not available yet: it needs to sign in with its authors.":
-        "TabPFN todavía no está disponible: necesita iniciar sesión con sus autores.",
+    "{} needs one more part of the engine: install it first.":
+        "{} necesita una parte más del motor: instálala antes.",
+    "Its authors have changed {} since it was reviewed: update the add-on.":
+        "Sus autores han cambiado {} desde que se revisó: actualiza el add-on.",
+    "{} could not be obtained: {}":
+        "No se ha podido conseguir {}: {}",
+    "Waiting for you to sign in, in the browser…":
+        "Esperando a que inicies sesión en el navegador…",
+    "Downloading the model…":
+        "Descargando el modelo…",
+    "The file does not exist.":
+        "El fichero no existe.",
+    "The file cannot be read: it is protected.":
+        "El fichero no se puede leer: está protegido.",
+    "It is a folder, not an image.":
+        "Es una carpeta, no una imagen.",
+    "The image is too large: up to {} million pixels.":
+        "La imagen es demasiado grande: hasta {} millones de píxeles.",
+    "The engine cannot open this HEIC photo: convert it to JPEG, for example with Export in "
+    "Preview.":
+        "El motor no puede abrir esta foto HEIC: conviértela a JPEG, por ejemplo con Exportar en "
+        "Vista Previa.",
+    "It is not an image, or its format is not supported.":
+        "No es una imagen, o su formato no se admite.",
+    "The image is damaged: {}":
+        "La imagen está dañada: {}",
 }

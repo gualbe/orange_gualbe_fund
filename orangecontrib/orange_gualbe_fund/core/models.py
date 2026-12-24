@@ -54,12 +54,14 @@ class Models:
         """Ficha de cualquier modelo de Hugging Face.
 
         Si está en el catálogo, es la del catálogo; y si su autor lo ha cambiado desde que se
-        revisó, conserva sus condiciones y la vía para conseguirlo.
+        revisó, o es una copia de sus pesos en otro repositorio, conserva sus condiciones y la vía
+        para conseguirlo.
         """
         entry = sources.describe(self.http, repo, should_stop)
+        copied = self.catalog.of_weights(entry.weights)
         for known in self.catalog:
-            if same_repo(known.repo, entry.repo):
-                if known.commit == entry.commit:
+            if same_repo(known.repo, entry.repo) or known is copied:
+                if known.commit == entry.commit and same_repo(known.repo, entry.repo):
                     return known
                 return replace(
                     entry, adapter=known.adapter, options=known.options, limits=known.limits,
@@ -72,13 +74,23 @@ class Models:
     def download(self, entry, progress=None, should_stop=None):
         return sources.download(self.store, entry, self.http, self.client, progress, should_stop)
 
+    def sign_in(self, entry, progress=None, should_stop=None):
+        """Consigue un modelo de los que piden iniciar sesión, con la biblioteca de sus autores.
+
+        Abre el navegador del usuario, que inicia sesión y acepta la licencia en la web de ellos.
+        Al volver, esa misma biblioteca baja los pesos. ``progress(etapa, hecho, total)``.
+        """
+        with Client(self.engine, network=True) as client:
+            return sources.sign_in(self.store, entry, self.engine, client, self.client, progress,
+                                   should_stop)
+
     def export_version(self, version, path, include_base=True, progress=None, should_stop=None):
         return transfer.export_version(self.store, version, path, include_base, progress,
                                        should_stop)
 
     def import_version(self, path, progress=None, should_stop=None):
         return transfer.import_version(self.store, path, self.catalog.of_origin, progress,
-                                       should_stop)
+                                       should_stop, by_weights=self.catalog.of_weights)
 
     def limits(self, manifest):
         """Límites recomendados del modelo del que sale una versión."""

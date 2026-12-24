@@ -8,6 +8,21 @@ from .base import Loaded
 from .series import SeriesAdapter
 
 
+def alike(items, patch, longest):
+    """Índices de las series que se pueden calcular juntas sin que cambie ninguna.
+
+    La biblioteca rellena las de una tanda hasta la más larga, redondeada a tramos de ``patch``
+    pasos, y ese relleno mueve el pronóstico de las cortas (1,3 % de su desviación típica con una
+    ocho veces más larga). Las que ocupan los mismos tramos no necesitan más relleno que solas.
+    """
+    groups = {}
+    for i, (y, _, _) in enumerate(items):
+        known = ~np.isnan(y).all(axis=0)               # la biblioteca quita los huecos del principio
+        steps = y.shape[1] - int(np.argmax(known))
+        groups.setdefault((min(-(-steps // patch) * patch, longest), len(y)), []).append(i)
+    return list(groups.values())
+
+
 class TimesFM3(SeriesAdapter):
     OPTIONS = {"use_symmetric_averaging": bool, "use_znorm": bool, "make_positive": bool}
 
@@ -26,12 +41,20 @@ class TimesFM3(SeriesAdapter):
         both = [names.index(n) for n in future]
         known = list(model.extra.config.quantiles)
         self.warn_levels(levels, known, ctx)
-        out = list(model.extra.predict_batch(
-            contexts=[y for y, _, _ in items], horizon=params["horizon"],
-            past_only_covariates=[p[only_past] if only_past else None for _, p, _ in items],
-            past_future_covariates=[np.concatenate([p[both], f], axis=1) if both else None
-                                    for _, p, f in items],
-            return_quantiles=True, **self.options(params)))
+        out, options, done = [None] * len(items), self.options(params), 0
+        for group in alike(items, model.extra.config.input_patch_length,
+                           model.extra.global_context):
+            ctx.progress("Computing…", done, len(items))
+            some = [items[i] for i in group]
+            for i, o in zip(group, model.extra.predict_batch(
+                    contexts=[y for y, _, _ in some], horizon=params["horizon"],
+                    past_only_covariates=[p[only_past] if only_past else None
+                                          for _, p, _ in some],
+                    past_future_covariates=[np.concatenate([p[both], f], axis=1) if both else None
+                                            for _, p, f in some],
+                    return_quantiles=True, **options)):
+                out[i] = o
+            done += len(group)
         quantiles, point = [], []
         for (y, _, _), o in zip(items, out):
             shape = (len(y), params["horizon"])

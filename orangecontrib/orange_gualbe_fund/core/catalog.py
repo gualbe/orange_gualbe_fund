@@ -86,6 +86,14 @@ class Entry:
         return sum(f.size for f in self.files)
 
     @property
+    def weights(self):
+        """Huellas SHA-256 de sus ficheros de pesos, tal como llegan y ya convertidos."""
+        found = [f.digest for f in self.files if f.target.endswith(".safetensors") or f.convert]
+        for f in self.files:
+            found += [d for n, d in f.converted.items() if n.endswith(".safetensors")]
+        return frozenset(found)
+
+    @property
     def page(self):
         return "https://huggingface.co/" + self.repo
 
@@ -185,6 +193,16 @@ class Catalog:
             if same_repo(origin.get("repo"), e.repo):
                 return replace(e, files=(), reviewed=False)
         return None
+
+    def of_weights(self, digests):
+        """La entrada a la que pertenecen unos pesos por su huella, o ``None``.
+
+        Sirve para lo que llega sin decir de dónde sale, o mintiendo. Unos pesos modificados,
+        aunque sea en un bit, tienen otra huella y no se reconocen.
+        """
+        digests = set(digests)
+        found = [e for e in self.entries if e.weights & digests]
+        return next((e for e in found if e.licence.restricted), found[0] if found else None)
 
     def filter(self, data=None, task=None, restricted=None, max_bytes=None):
         return [e for e in self.entries

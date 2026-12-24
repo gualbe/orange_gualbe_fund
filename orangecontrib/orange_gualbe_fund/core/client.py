@@ -169,7 +169,7 @@ class Client:
                 if message["key"] is None:
                     raise WorkerError("The model failed: {}", message["cause"],
                                       cause=message["cause"])
-                raise WorkerError(message["key"], *message["fmt"])
+                raise WorkerError(message["key"], *map(_rich, message["fmt"]))
             else:
                 return Answer(message["data"], arrays, message["device"], message["seconds"],
                               tuple(LocalizedMessage(k, *f) for k, f in message["warnings"]))
@@ -197,6 +197,9 @@ class Client:
                    HF_HOME=os.path.join(self._tmp, "hf"), HF_HUB_DISABLE_TELEMETRY="1",
                    DO_NOT_TRACK="1", TOKENIZERS_PARALLELISM="false",
                    MPLCONFIGDIR=os.path.join(self._tmp, "mpl"))
+        if self.network:                # el Python de las apps no sabe dónde están las autoridades
+            env.update({"SSL_CERT_FILE": c for c in (
+                os.path.join(p, "certifi", "cacert.pem") for p in paths) if os.path.exists(c)})
         if sys.platform == "darwin":
             # XGBoost no trae OpenMP en Mac: que use el de PyTorch, y así solo hay uno
             env["DYLD_FALLBACK_LIBRARY_PATH"] = ":".join(
@@ -310,6 +313,13 @@ class Client:
                 self._stop()
             finally:
                 self._lock.release()
+
+
+def _rich(value):
+    """El argumento de un mensaje como salió del proceso: un texto, u otro mensaje."""
+    if isinstance(value, dict):
+        return LocalizedMessage(value["key"], *map(_rich, value["fmt"]))
+    return value
 
 
 def _listen(stream, answers):

@@ -46,6 +46,8 @@ def convert(kind, path, folder, name):
 
     import torch
     from safetensors.torch import save_file
+    if kind == "tabpfn":
+        return get(kind).convert(path, folder, name)
     if kind != "tabicl":
         raise ModelError("This model needs a newer version of the add-on.")
     try:

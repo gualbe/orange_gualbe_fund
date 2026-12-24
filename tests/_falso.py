@@ -177,3 +177,49 @@ class Servidor:
             a, b = int(rango[1]), int(rango[2]) + 1 if rango[2] else len(r)
             return Respuesta(206, r[a:b], corta=corta)
         return Respuesta(200, r, corta=corta)
+
+
+# -- TabPFN: una biblioteca que pide iniciar sesión como la de verdad ------------------------
+
+TABPFN = {
+    "tabpfn/__init__.py": "",
+    "tabpfn/constants.py": "class ModelVersion(str): pass\n",
+    # lo mismo que la 10.5: hace falta terminal, abre el navegador y espera a que la web responda
+    "tabpfn/browser_auth.py": """
+import http.server, json, os, select, sys, threading, urllib.request
+SITE = json.load(open(os.path.join(os.path.dirname(__file__), "site.json")))["url"]
+TOKEN = os.path.join(os.path.expanduser("~"), ".cache", "tabpfn", "auth_token")
+def ensure_license_accepted(hf_repo_id):
+    if os.path.exists(TOKEN): return True
+    if not sys.stdin.isatty(): raise RuntimeError("There is no interactive terminal available.")
+    got, done = [None], threading.Event()
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            got[0] = self.path.split("token=")[1]; self.send_response(200); self.end_headers()
+            done.set()
+        def log_message(self, *a): pass
+    s = http.server.HTTPServer(("127.0.0.1", 0), H); s.timeout = .05
+    def serve():
+        while not done.is_set(): s.handle_request()
+    threading.Thread(target=serve, daemon=True).start()
+    urllib.request.urlopen(SITE + "/login?repo=%s&callback=http://127.0.0.1:%d"
+                           % (hf_repo_id, s.server_address[1])).read()       # el navegador
+    while not done.is_set():
+        if select.select([sys.stdin], [], [], .05)[0] and not sys.stdin.readline():
+            break
+    if got[0] is None: raise RuntimeError("There is no interactive terminal available.")
+    if got[0] == "mala": raise RuntimeError("You are logged in, but the license has not been accepted.")
+    os.makedirs(os.path.dirname(TOKEN), exist_ok=True)
+    with open(TOKEN, "w") as f: f.write(got[0])
+    return True
+""",
+    "tabpfn/model_loading.py": """
+import urllib.request
+from .browser_auth import SITE, ensure_license_accepted
+def download_model(to, *, version, which, model_name=None):
+    try:
+        ensure_license_accepted("x")
+        to.write_bytes(urllib.request.urlopen(SITE + "/w/" + model_name).read())
+        return "ok"
+    except Exception as e: return [e]
+"""}

@@ -6,12 +6,13 @@ import os
 import re
 from urllib.parse import quote, urlencode
 
-from . import safetensors
+from . import adapters, safetensors
 from .catalog import (CLASSIFICATION, DIRECT, EMBEDDING, FORECAST, GATED, IMAGE, LOGIN,
                       REGRESSION, SERIES, TABLE, ZERO_SHOT, Entry, Licence, RemoteFile,
                       check_entry)
+from .engine import READY, EngineError
 from .files import free_space
-from .http import Http, SourceError
+from .http import Digest, Http, SourceError
 from .store import ACTIVE, ALLOWED, BASE, Store, StoreError, new_manifest
 
 API = "https://huggingface.co/api/models"
@@ -211,14 +212,64 @@ def download(store: Store, entry: Entry, http: Http = None, client=None, progres
                     store.restore(entry.version_id, name, contents[name])
             m = store.get(entry.version_id)
         else:
-            m = store.add(new_manifest(
-                entry.name, entry.adapter, entry.tasks, entry.licence_record(), kind=BASE,
-                state=ACTIVE, origin=entry.origin(), forbids=list(entry.forbids),
-                options=dict(entry.options)), contents, entry.version_id, should_stop)
+            m = _save(store, entry, contents, should_stop)
     for path in paths.values():               # las que ya estaban o se han convertido
         if isinstance(path, str) and os.path.exists(path):
             os.remove(path)
     return m
+
+
+def _save(store, entry, contents, should_stop):
+    return store.add(new_manifest(
+        entry.name, entry.adapter, entry.tasks, entry.licence_record(), kind=BASE,
+        state=ACTIVE, origin=entry.origin(), forbids=list(entry.forbids),
+        options=dict(entry.options)), contents, entry.version_id, should_stop)
+
+
+def sign_in(store, entry, engine, client, converter, progress=None, should_stop=None):
+    """Consigue un modelo de acceso ``LOGIN`` por la vía de sus autores (``Models.sign_in``).
+
+    ``client`` es un proceso motor con red, solo para esto; ``converter``, el de siempre. La sesión
+    la lleva la biblioteca de los autores: por aquí no pasa ninguna credencial.
+    """
+    store.require_accepted(entry.licence_record())
+    if entry.access != LOGIN:
+        raise ValueError(entry.key)
+    if engine.status(adapters.get(entry.adapter).extra) != READY:
+        raise EngineError("{} needs one more part of the engine: install it first.", entry.family)
+    damaged = _damaged(store, entry, should_stop)
+    if damaged is not None and not damaged:
+        return store.get(entry.version_id)
+    if entry.size * 2.2 > free_space(store.root):           # lo bajado y lo convertido
+        raise StoreError("There is not enough free space: {} MB are needed.",
+                         int(entry.size * 2.2) >> 20)
+    with store.staging() as tmp:
+        client.request("obtain", {
+            "adapter": entry.adapter, "options": entry.options, "repo": entry.repo,
+            "files": {f.path: f.size for f in entry.files}, "folder": tmp}, None, progress,
+            should_stop)
+        contents = {}
+        for n, f in enumerate(entry.files):
+            path = os.path.join(tmp, f.path)
+            digest = Digest(f.digest, f.size)
+            with open(path, "rb") as source:
+                for block in iter(lambda: source.read(1 << 20), b""):
+                    digest.update(block)
+            if not digest.matches():
+                raise SourceError("Its authors have changed {} since it was reviewed: update the "
+                                  "add-on.", entry.name)
+            if f.convert:
+                target = os.path.join(tmp, str(n))
+                os.mkdir(target)
+                contents.update(converter.convert(f.convert, path, target, f.name,
+                                                  should_stop=should_stop))
+            else:
+                contents[f.target] = path
+        if damaged:
+            for name in damaged:
+                store.restore(entry.version_id, name, contents[name])
+            return store.get(entry.version_id)
+        return _save(store, entry, contents, should_stop)
 
 
 def _damaged(store, entry, should_stop):

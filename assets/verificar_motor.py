@@ -4,7 +4,8 @@
 """Comprobaciones con el motor y los modelos de verdad. Usa la red y unos 6 GB de disco.
 
     PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python \\
-        assets/verificar_motor.py <carpeta> [preparar] [ciclo] [proceso] [modelos] [zip]
+        assets/verificar_motor.py <carpeta> [preparar] [ciclo] [proceso] [modelos] [zip] [sesion] \\
+        [heic]
     ... assets/verificar_motor.py <carpeta> restringidos --acepto-las-condiciones
 
 Hay que repetirlo con el Python de Orange-Gualbe.app; la carpeta puede ser la misma y sirve para
@@ -388,6 +389,116 @@ def zip_():
 
 # -- los de uso restringido, con sus pesos ---------------------------------------------------------
 
+def sesion():
+    """TabPFN con su biblioteca de verdad y una web de sus autores de mentira. No inicia ninguna
+    sesión ni baja sus pesos: el modelo es uno diminuto y sin entrenar (``_diminuto.py``)."""
+    import hashlib
+    import http.server
+    import stat
+    from dataclasses import replace
+    from orangecontrib.orange_gualbe_fund.core import client as cl
+    m = api.Models(os.path.join(TMP, "sesion"))
+    m.engine = api.Engine(RAIZ)
+    m.client = api.Client(m.engine)
+    if m.engine.status("tabpfn") != api.READY:
+        m.engine.install("tabpfn")
+    rutas = [os.path.join(m.engine.path(p), "site") for p in ("base", "tabpfn")]
+    peso = os.path.join(TMP, "diminuto.safetensors")
+    lanzar("_diminuto.py", ":".join(rutas), peso)
+    with open(peso, "rb") as f:
+        pesos = f.read()
+    huella, pedidas = hashlib.sha256(pesos).hexdigest(), []
+    ficha = m.catalog.get("tabpfn-3.5-fast")
+    fichero = replace(ficha.files[0], size=len(pesos), digest=huella)
+    entrada = replace(ficha, files=(fichero,))
+
+    class Web(http.server.BaseHTTPRequestHandler):
+        """Su servidor de sesiones y Hugging Face, para un usuario que acepta."""
+
+        def do_HEAD(self):
+            self.do_GET(False)
+
+        def do_GET(self, cuerpo=True):
+            pedidas.append(self.path.split("?")[0])
+            datos, extra = b'{"accepted": true}', {}
+            if "/resolve/" in self.path:
+                datos = pesos if fichero.path in self.path else b"{}"
+                extra = {"ETag": '"%s"' % hashlib.sha256(datos).hexdigest(),
+                         "X-Repo-Commit": ficha.commit}
+            self.send_response(200)
+            for k, x in dict(extra, **{"Content-Length": len(datos)}).items():
+                self.send_header(k, str(x))
+            self.end_headers()
+            if cuerpo:
+                self.wfile.write(datos)
+
+        def log_message(self, *a):
+            pass
+    web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Web)
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d" % web.server_address[1]
+    navegador = os.path.join(TMP, "navegador.py")            # el usuario: entra, acepta y vuelve
+    with open(navegador, "w", encoding="utf-8") as f:
+        f.write("#!%s -IS\nimport sys, urllib.request as u\nd = sys.argv[1]\n"
+                "assert d.startswith(%r)\n"
+                "u.urlopen(d.split('callback=')[1] + '/?token=ey-de-mentira').read()\n"
+                % (python_executable(), url + "/login?hf_repo_id=tabpfn_3_5"))
+    os.chmod(navegador, stat.S_IRWXU)
+    casa = os.path.join(TMP, "casa")
+    os.mkdir(casa)
+    antes = dict(os.environ)
+    cl._ENVIRONMENT += ("BROWSER", "TABPFN_AUTH_GUI_URL", "TABPFN_AUTH_API_URL", "HF_ENDPOINT")
+    os.environ.update(HOME=casa, BROWSER=navegador, TABPFN_AUTH_GUI_URL=url,
+                      TABPFN_AUTH_API_URL=url, HF_ENDPOINT=url)
+    try:
+        lanza(api.LoginRequired, lambda: m.download(entrada) if m.store.accept(
+            entrada.licence_record()) is None else None, "TabPFN no se baja por la vía normal")
+        v = m.sign_in(entrada, lambda etapa, hecho, total: None)
+        check(m.store.verify(v["id"]) == [] and v["licence"]["restricted"],
+              "su biblioteca abre el navegador sin terminal, comprueba la sesión y baja el modelo")
+        check(os.path.exists(os.path.join(casa, ".cache", "tabpfn", "auth_token")),
+              "la credencial la guarda ella")
+        check(any(p.startswith("/protected") for p in pedidas) and any(
+            p.startswith("/account/license") for p in pedidas), "tras preguntar a su servidor")
+    finally:
+        os.environ.clear()
+        os.environ.update(antes)
+        web.shutdown()
+    rng = np.random.default_rng(0)
+    x, new = rng.normal(size=(60, 5)), rng.normal(size=(11, 5))
+    x[3, 2] = np.nan
+    x[:, 4] = rng.integers(0, 3, 60)
+    new[:, 4] = 1
+    for disp in ("cpu", "gpu"):
+        r = m.predict_table(v["id"], x, np.arange(60) % 3, new, "classification", classes=4,
+                            categorical=[4], device=disp)
+        p = r.arrays["proba"]
+        check(p.shape == (11, 4) and (p[:, 3] == 0).all(), "TabPFN clasifica (%s)" % r.device)
+        r = m.predict_table(v["id"], x, x[:, 0] * 100, new, "regression", quantiles=[.1, .9],
+                            device=disp)
+        q = r.arrays["quantiles"]
+        check(r.arrays["prediction"].shape == (11,) and (q[:, 0] <= q[:, 1]).all(),
+              "y da valores con su intervalo (%s)" % r.device)
+    m.close()
+
+
+def heic():
+    """Una foto como las del iPhone, hecha con la herramienta de macOS."""
+    from PIL import Image
+    m = api.Models(RAIZ)
+    claro = os.path.join(TMP, "año nuevo.png")
+    Image.fromarray((np.indices((300, 400)).sum(0)[..., None] % 256).astype(np.uint8).repeat(
+        3, 2)).save(claro)
+    foto = claro[:-4] + ".HEIC"
+    subprocess.run(["sips", "-s", "format", "heic", claro, "--out", foto], check=True,
+                   capture_output=True)
+    r = m.embed_images(VERSION["dinov2-small"], [claro, foto])
+    a, b = r.arrays["embedding"]
+    check(not r.data["failures"] and a @ b / np.linalg.norm(a) / np.linalg.norm(b) > .98,
+          "una foto HEIC da lo mismo que en PNG")
+    m.close()
+
+
 def pico(m):
     """Lo más que ha ocupado el proceso motor, contando la GPU. Solo en Mac."""
     if sys.platform != "darwin":
@@ -505,7 +616,7 @@ if __name__ == "__main__":
     TMP = tempfile.mkdtemp(prefix="fund-verificar-")
     acepto = "--acepto-las-condiciones" in sys.argv
     partes = [a for a in sys.argv[2:] if not a.startswith("--")] or [
-        "preparar", "ciclo", "proceso", "modelos", "zip"]
+        "preparar", "ciclo", "proceso", "modelos", "zip", "sesion", "heic"]
     if "restringidos" in partes and not acepto:
         sys.exit("Lee las condiciones de los cuatro modelos y añade --acepto-las-condiciones.")
     VERSION = {}
@@ -516,7 +627,7 @@ if __name__ == "__main__":
                 cat = api.Catalog()
                 VERSION.update({k: cat.get(k).version_id for k in LIBRES})
             {"preparar": preparar, "ciclo": ciclo, "proceso": proceso, "modelos": modelos,
-             "zip": zip_, "restringidos": restringidos}[parte]()
+             "zip": zip_, "sesion": sesion, "heic": heic, "restringidos": restringidos}[parte]()
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
     fin()

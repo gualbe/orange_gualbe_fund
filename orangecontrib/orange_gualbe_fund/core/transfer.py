@@ -9,7 +9,8 @@
     files/base/<nombre>     los del modelo base, si se incluyen
 
 Al importar no se cree nada de lo que dice el zip: el contenido tiene que ser exactamente el
-declarado, ni un fichero más, y con sus tamaños y huellas.
+declarado, ni un fichero más, y con sus tamaños y huellas. Un modelo del catálogo se reconoce por
+la huella de sus pesos aunque el zip no diga de dónde sale; unos pesos modificados, no.
 """
 import copy
 import hashlib
@@ -22,7 +23,7 @@ from ..i18n import LocalizedMessage
 from . import files as fs
 from . import safetensors
 from .cancel import check
-from .store import BASE, DRAFT, VALIDATED, StoreError, check_manifest
+from .store import ACTIVE, BASE, DRAFT, VALIDATED, StoreError, check_manifest
 
 FORMAT = 1
 EXTENSION = ".fundmodel"
@@ -201,12 +202,13 @@ def _extract(z, part, m, folder, step, should_stop):
 
 
 def import_version(store, path, known=None, progress=None, should_stop=None,
-                   max_bytes=MAX_BYTES):
+                   max_bytes=MAX_BYTES, by_weights=None):
     """Guarda en el almacén la versión de un zip y devuelve su manifiesto.
 
     ``known(origin)``: entrada del catálogo de ese origen, o ``None``. El catálogo manda sobre
     lo que diga el zip: ni un modelo restringido puede llegar como libre, ni unos pesos
-    cambiados hacerse pasar por los de sus autores.
+    cambiados hacerse pasar por los de sus autores. ``by_weights(huellas)``: entrada del catálogo a
+    la que pertenecen unos pesos, o ``None``; vale para los que no dicen su origen o lo inventan.
     """
     done = [0]
     try:
@@ -215,9 +217,11 @@ def import_version(store, path, known=None, progress=None, should_stop=None,
             with_base, total = _check_entries(z, m, base, max_bytes)
             for part in (base, m):
                 if part is not None:
-                    _apply_catalogue(part, known)
-            if base is not None and base["licence"]["restricted"]:
-                m["licence"] = copy.deepcopy(base["licence"])
+                    _apply_catalogue(part, known, by_weights)
+            if base is not None:
+                m["forbids"] = sorted(set(m["forbids"]) | set(base["forbids"]))
+                if base["licence"]["restricted"]:
+                    m["licence"] = copy.deepcopy(base["licence"])
             store.require_accepted(m["licence"])
             if total * 1.05 > fs.free_space(store.root):
                 raise StoreError("There is not enough free space: {} MB are needed.",
@@ -231,20 +235,31 @@ def import_version(store, path, known=None, progress=None, should_stop=None,
                 contents = _extract(z, "version", m, folder, step, should_stop)
                 if with_base:
                     extracted = _extract(z, "base", base, folder, step, should_stop)
-                    m["base"] = _add(store, base, extracted, known, should_stop)["id"]
+                    m["base"] = _add(store, base, extracted, known, by_weights,
+                                     should_stop)["id"]
                 elif base is not None:
                     m["base"] = _find_base(store, base)
-                return _add(store, m, contents, known, should_stop)
+                return _add(store, m, contents, known, by_weights, should_stop)
     except (zipfile.BadZipFile, NotImplementedError, EOFError, RuntimeError,
             UnicodeDecodeError) as e:
         raise _Damaged() from e
 
 
-def _apply_catalogue(m, known):
-    entry = known(m["origin"]) if known and m["origin"] else None
-    if entry is not None:
-        m["licence"], m["forbids"] = entry.licence_record(), sorted(
-            set(m["forbids"]) | set(entry.forbids))
+def _entries(m, known, by_weights):
+    """Las fichas del catálogo que corresponden a una versión: por su origen y por sus pesos.
+
+    Las huellas del manifiesto valen, porque al extraer se comprueba que el contenido las tiene.
+    """
+    return (known(m["origin"]) if known and m["origin"] else None,
+            by_weights([f["sha256"] for f in m["files"].values()]) if by_weights else None)
+
+
+def _apply_catalogue(m, known, by_weights):
+    entries = [e for e in _entries(m, known, by_weights) if e is not None]
+    for entry in entries:
+        m["forbids"] = sorted(set(m["forbids"]) | set(entry.forbids))
+    if entries:                  # si no coinciden, manda la que tiene condiciones
+        m["licence"] = max(entries, key=lambda e: e.licence.restricted).licence_record()
 
 
 def _same(a, b):
@@ -261,8 +276,8 @@ def _find_base(store, base):
     raise error
 
 
-def _add(store, m, contents, known, should_stop):
-    entry = known(m["origin"]) if known and m["origin"] else None
+def _add(store, m, contents, known, by_weights, should_stop):
+    entry, same = _entries(m, known, by_weights)
     for here in store.versions():
         if here["base"] == m["base"] and here["adapter"] == m["adapter"] and _same(here, m):
             return here                                       # ya estaba
@@ -273,6 +288,11 @@ def _add(store, m, contents, known, should_stop):
         reviewed = entry is not None and entry.reviewed
         if reviewed and not entry.matches(contents):
             raise StoreError("These are not the original weights of {}.", entry.name)
+        if not reviewed and same is not None and same.matches(contents):
+            entry, reviewed = same, True                     # es ese modelo, diga lo que diga
+        if reviewed:                                         # igual que si se hubiera descargado
+            m.update(name=entry.name, adapter=entry.adapter, tasks=list(entry.tasks),
+                     options=dict(entry.options), origin=entry.origin(), state=ACTIVE)
         # fuera del catálogo no se puede confirmar, así que no lleva el nombre de una descarga
         version = entry.version_id if reviewed else None
     else:

@@ -157,6 +157,76 @@ for nombre in ("google/timesfm-3.0-pytorch", "GOOGLE/TIMESFM-3.0-PYTORCH"):
     lanza(api.LicenceError, lambda: transfer.import_version(s, p, catalogo.of_origin),
           "ni escribiendo el nombre de otra forma: " + nombre)
     check(s.versions() == [], "no se guarda")
+
+# -- sin origen, o inventado: se reconocen por la huella de sus pesos --------------------------
+
+def por_huella(digests):
+    return entrada if base["files"]["model.safetensors"]["sha256"] in digests else None
+
+
+def importa(manifiesto, cambia=(), acepta=True, por=por_huella, **kw):
+    """Un zip sin restricciones declaradas, cambiado, en un almacén nuevo."""
+    al, spec = api.Store(carpeta()), json.loads(BUENO["manifest.json"])
+    if acepta:
+        al.accept(entrada.licence_record())
+    for parte in ("version", "base"):
+        spec[parte].update(licence=copy.deepcopy(LIBRE), forbids=[], origin=None)
+    manifiesto(spec)
+    ruta_ = os.path.join(carpeta(), "x.zip")
+    with zipfile.ZipFile(ruta_, "w") as z_:
+        for n_, x_ in dict(BUENO, **dict(cambia, **{"manifest.json": json.dumps(spec)})).items():
+            if spec["base"] or not n_.startswith("files/base"):
+                z_.writestr(n_, x_)
+    return al, transfer.import_version(al, ruta_, conocido, by_weights=por, **kw)
+
+
+for que, origen in (("sin origen", None), ("con un origen inventado",
+                                            {"repo": "yo/mio", "commit": "1" * 40})):
+    lanza(api.LicenceError, lambda: importa(lambda m: m["base"].update(origin=origen),
+                                            acepta=False), que + ", la base pide sus condiciones")
+    al, v = importa(lambda m: m["base"].update(origin=origen, name="Otro", adapter="timm"))
+    b_ = al.get(v["base"])
+    check(v["licence"]["restricted"] and v["forbids"] == ["distribution"]
+          and b_["id"] == entrada.version_id and b_["name"] == "Base"
+          and b_["adapter"] == "chronos" and b_["origin"]["repo"] == "a/nc",
+          que + ", queda como el modelo del catálogo que es")
+
+
+def pesos_de_la_base(m):
+    """Una versión propia, sin base, que en realidad son los pesos restringidos."""
+    m["version"].update(base=None, files=m["base"]["files"])
+    m["base"] = None
+
+
+dentro = {"files/version/" + n: BUENO["files/base/" + n] for n in base["files"]}
+al, v = importa(pesos_de_la_base, dentro)
+check(v["licence"]["restricted"] and v["forbids"] == ["distribution"],
+      "también si dice que es una versión propia")
+otra_ficha = copy.deepcopy(json.loads(BUENO["files/base/config.json"]))
+suelto = json.dumps(dict(otra_ficha, x=1)).encode()
+
+
+def otra_configuracion(m):
+    m["base"]["files"]["config.json"] = {"sha256": sha(suelto), "size": len(suelto)}
+
+
+al, v = importa(otra_configuracion, {"files/base/config.json": suelto})
+check(v["licence"]["restricted"] and v["base"] != entrada.version_id,
+      "con otra configuración, las mismas condiciones pero sin su nombre")
+
+
+def modificados(m):
+    m["base"]["files"]["model.safetensors"] = {"sha256": sha(otro), "size": len(otro)}
+
+
+al, v = importa(modificados, {"files/base/model.safetensors": otro})
+check(not v["licence"]["restricted"], "unos pesos modificados no se reconocen (límite conocido)")
+tfm, tab = catalogo.get("timesfm-3"), catalogo.get("tabiclv2")
+huella = next(f.digest for f in tfm.files if f.path.endswith(".safetensors"))
+hecho = next(f for f in tab.files if f.convert).converted["classifier.safetensors"]
+check(catalogo.of_weights([huella]).key == "timesfm-3"
+      and catalogo.of_weights(["1" * 64, hecho]).key == "tabiclv2"
+      and catalogo.of_weights(["1" * 64]) is None, "el catálogo reconoce sus pesos por la huella")
 prueba("origen que no es un origen", manifiesto=lambda m: m["version"].update(origin="x"))
 lanza(api.Cancelled, lambda: transfer.export_version(a, hija["id"], ruta + "2",
                                                      should_stop=lambda: True), "parar al exportar")

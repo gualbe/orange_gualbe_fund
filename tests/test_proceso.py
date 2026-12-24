@@ -109,8 +109,16 @@ def main():
     mezcla = {"options": {"cross_learning": True}}
     check(not np.allclose(pide([sola], **mezcla), pide([sola, otra], **mezcla)),
           "y se pueden mezclar si se pide")
+    varias, cargas = [version(m, suma=i) for i in range(4)], []
+    for _ in range(3):                     # como al comparar varios modelos por particiones
+        for una in varias:
+            m.predict_series(una, [sola], 2, progress=lambda e, h, t: cargas.append(h)
+                             if e.startswith("Loading") and h else None)
+    check(len(cargas) == 4, "cuatro modelos por turnos se cargan una vez cada uno")
+    for i in range(4, 9):
+        m.predict_series(version(m, suma=i), [sola], 2)
     n = len(m.client.request("status").data["models"])
-    check(n <= 2, "como mucho dos modelos cargados")
+    check(n == 6, "pero no se acumulan sin límite")
 
     # errores claros
     P = lambda v, s_=None, h_=2, **kw: m.predict_series(v, s_ or [api.Series([1., 2., 3.])], h_, **kw)

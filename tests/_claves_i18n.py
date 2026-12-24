@@ -41,6 +41,8 @@ def claves():
                 if isinstance(n, ast.Call) and n.args:
                     if getattr(n.func, "id", getattr(n.func, "attr", "")) in LLAMADAS:
                         textos = _textos(n.args[0])
+                elif isinstance(n, ast.Return) and isinstance(n.value, ast.Tuple):
+                    textos = _textos(n.value.elts[0])          # (texto, argumentos)
                 elif isinstance(n, (ast.Assign, ast.Tuple)):
                     valores = n.elts if isinstance(n, ast.Tuple) else [n.value]
                     textos = [t for v in valores for t in _textos(v)

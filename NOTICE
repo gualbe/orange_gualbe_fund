@@ -74,8 +74,9 @@ add-on downloads from PyPI the packages listed in core/engine.lock.json, each
 under its own license, and keeps them apart in the user's data folder. Among
 them: PyTorch and torchvision (BSD-3-Clause and others), Transformers,
 safetensors, chronos-forecasting, timm, PEFT, TimesFM, TabFM and XGBoost
-(Apache-2.0), TabICL (BSD-3-Clause) and, as an optional part, tabpfn. In macOS,
-XGBoost uses the OpenMP library distributed with PyTorch.
+(Apache-2.0), TabICL (BSD-3-Clause), pi-heif (BSD-3-Clause; it contains the
+libraries libheif and libde265, under the LGPL, version 3) and, as an optional
+part, tabpfn. In macOS, XGBoost uses the OpenMP library distributed with PyTorch.
 
 Pretrained models are never included either. They are downloaded from Hugging
 Face, when the user asks for it, each under the license recorded in

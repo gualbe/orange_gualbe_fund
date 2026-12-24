@@ -41,6 +41,7 @@
     "packaging-26.4-py3-none-any.whl",
     "pandas-3.1.2-cp311-cp311-macosx_11_0_arm64.whl",
     "peft-0.22.0-py3-none-any.whl",
+    "pi_heif-1.4.0-cp311-cp311-macosx_11_0_arm64.whl",
     "pillow-13.0.0-cp311-cp311-macosx_11_0_arm64.whl",
     "psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl",
     "pydantic-2.14.4-py3-none-any.whl",
@@ -130,6 +131,7 @@
     "packaging-26.4-py3-none-any.whl",
     "pandas-3.1.2-cp312-cp312-macosx_11_0_arm64.whl",
     "peft-0.22.0-py3-none-any.whl",
+    "pi_heif-1.4.0-cp312-cp312-macosx_11_0_arm64.whl",
     "pillow-13.0.0-cp312-cp312-macosx_11_0_arm64.whl",
     "psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl",
     "pydantic-2.14.4-py3-none-any.whl",
@@ -220,6 +222,7 @@
     "packaging-26.4-py3-none-any.whl",
     "pandas-3.1.2-cp311-cp311-win_amd64.whl",
     "peft-0.22.0-py3-none-any.whl",
+    "pi_heif-1.4.0-cp311-cp311-win_amd64.whl",
     "pillow-13.0.0-cp311-cp311-win_amd64.whl",
     "psutil-7.2.2-cp37-abi3-win_amd64.whl",
     "pydantic-2.14.4-py3-none-any.whl",
@@ -308,6 +311,7 @@
     "packaging-26.4-py3-none-any.whl",
     "pandas-3.1.2-cp312-cp312-win_amd64.whl",
     "peft-0.22.0-py3-none-any.whl",
+    "pi_heif-1.4.0-cp312-cp312-win_amd64.whl",
     "pillow-13.0.0-cp312-cp312-win_amd64.whl",
     "psutil-7.2.2-cp37-abi3-win_amd64.whl",
     "pydantic-2.14.4-py3-none-any.whl",
@@ -414,6 +418,7 @@
     "packaging-26.4-py3-none-any.whl",
     "pandas-3.1.2-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
     "peft-0.22.0-py3-none-any.whl",
+    "pi_heif-1.4.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
     "pillow-13.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
     "psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl",
     "pydantic-2.14.4-py3-none-any.whl",
@@ -521,6 +526,7 @@
     "packaging-26.4-py3-none-any.whl",
     "pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
     "peft-0.22.0-py3-none-any.whl",
+    "pi_heif-1.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
     "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
     "psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl",
     "pydantic-2.14.4-py3-none-any.whl",
@@ -1457,6 +1463,54 @@
    "size": 886740,
    "sha256": "397f09710e3e1b6ad730211468839aa271732b51a50e99d4f44f2a6e8d9a9f0b",
    "installed": 3146616
+  },
+  "pi_heif-1.4.0-cp311-cp311-macosx_11_0_arm64.whl": {
+   "name": "pi-heif",
+   "version": "1.4.0",
+   "url": "https://files.pythonhosted.org/packages/e2/71/d027a0d3102cdf76da416a30754baabc6f94ae1b84dc9c467e572f9808f1/pi_heif-1.4.0-cp311-cp311-macosx_11_0_arm64.whl",
+   "size": 959643,
+   "sha256": "dafa2ea7e7ff594f64fa60e0cd25b3dea9d200277d7aed9fb2b73835fa41fb6d",
+   "installed": 2752214
+  },
+  "pi_heif-1.4.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+   "name": "pi-heif",
+   "version": "1.4.0",
+   "url": "https://files.pythonhosted.org/packages/fb/b7/864ed7b2c1663b004e8bff2fe0cab23710839a636c65d405047b71a33678/pi_heif-1.4.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "size": 1488131,
+   "sha256": "48554de1080094557f75d090bac1b8004850f11b2be91efe7de9d51d6d620f81",
+   "installed": 4138961
+  },
+  "pi_heif-1.4.0-cp311-cp311-win_amd64.whl": {
+   "name": "pi-heif",
+   "version": "1.4.0",
+   "url": "https://files.pythonhosted.org/packages/16/19/b5047514725f4708d82dd6b1184694e5d32e3fc432558485c540f84da0f1/pi_heif-1.4.0-cp311-cp311-win_amd64.whl",
+   "size": 2383130,
+   "sha256": "9b568e747e31dfc4ca09d5464e8d9475eb5958bf5289767c38280920f6454ba0",
+   "installed": 6065194
+  },
+  "pi_heif-1.4.0-cp312-cp312-macosx_11_0_arm64.whl": {
+   "name": "pi-heif",
+   "version": "1.4.0",
+   "url": "https://files.pythonhosted.org/packages/dc/8e/5367ffae4518b884218d3a49e28edcb0dbd28e71ed67a7eb0a1c82ac4f0c/pi_heif-1.4.0-cp312-cp312-macosx_11_0_arm64.whl",
+   "size": 959618,
+   "sha256": "04d5b253bc463839beb50ac9fdf9f13a79125ee80346a53030f43962e565f928",
+   "installed": 2752214
+  },
+  "pi_heif-1.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+   "name": "pi-heif",
+   "version": "1.4.0",
+   "url": "https://files.pythonhosted.org/packages/20/49/7d95867e0190e7396a4ee2d7951483d03c02d803f05d22cf90d401a6157d/pi_heif-1.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "size": 1487485,
+   "sha256": "482bf2d9b26f4e3399a304bb8d14e01aaf0b806f22615e2cc98a0bdbda895d22",
+   "installed": 4134865
+  },
+  "pi_heif-1.4.0-cp312-cp312-win_amd64.whl": {
+   "name": "pi-heif",
+   "version": "1.4.0",
+   "url": "https://files.pythonhosted.org/packages/3b/63/d3b8597da25b0dd62e587a7089ce40dbbaa72449b2680f26220fb6a7688a/pi_heif-1.4.0-cp312-cp312-win_amd64.whl",
+   "size": 2383230,
+   "sha256": "81cb473227b2da35bfd7c69a12764f664d91e44b0ec2547cdfe5ca6b8b52cab9",
+   "installed": 6065194
   },
   "pillow-13.0.0-cp311-cp311-macosx_11_0_arm64.whl": {
    "name": "pillow",

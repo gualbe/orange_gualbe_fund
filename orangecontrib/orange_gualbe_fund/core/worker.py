@@ -22,7 +22,8 @@ import traceback
 import types
 from collections import OrderedDict
 
-KEEP = 2                       # modelos cargados a la vez
+KEEP = 6                       # modelos cargados a la vez, como mucho…
+SHARE = .25                    # …y mientras sus pesos no pasen de esta parte de la memoria
 GPU_SHARE = .6                 # parte de la memoria de la GPU, si no se dice otra cosa
 
 
@@ -96,7 +97,7 @@ class Server:
         from orangecontrib.orange_gualbe_fund.core import protocol
         self.protocol, self.config, self.inp, self.out = protocol, config, inp, out
         self.requests, self.cancelled = queue.Queue(), set()
-        self.models = OrderedDict()
+        self.models, self.sizes = OrderedDict(), {}
         self._writing = threading.Lock()
         self._torch = None
 
@@ -146,7 +147,7 @@ class Server:
             self.send({"type": "cancelled", "id": ctx.id})
         except LocalizedError as e:
             self.send({"type": "error", "id": ctx.id, "key": e.message.key,
-                       "fmt": [str(v) for v in e.message.fmt]})
+                       "fmt": [_plain(v) for v in e.message.fmt]})
         except Exception as e:  # pylint: disable=broad-except
             traceback.print_exc()
             text = " ".join(str(e).split())[:500]
@@ -191,19 +192,28 @@ class Server:
         """El modelo cargado, de la memoria o del disco."""
         key = (spec["id"], part, device)
         if key not in self.models:
-            while len(self.models) >= KEEP:
-                self.models.popitem(last=False)
+            # comparar varios modelos por particiones no debe cargarlos en cada una
+            size = sum(os.path.getsize(f["path"]) for group in ("files", "delta")
+                       for n, f in (spec[group] or {}).items()
+                       if group == "delta" or adapter.needs(part, n, spec["files"]))
+            budget = SHARE * _total_ram()
+            while self.models and (len(self.models) >= KEEP or size + sum(
+                    self.sizes[k] for k in self.models) > budget):
+                self.sizes.pop(self.models.popitem(last=False)[0])
                 self.tidy()
             ctx.progress("Loading the model…", 0, 1)
             folder = tempfile.mkdtemp(dir=self.config["tmp"])
             try:
                 delta = None
-                self._gather(spec["files"], os.path.join(folder, "model"), part, ctx)
+                self._gather({n: f for n, f in spec["files"].items()
+                              if adapter.needs(part, n, spec["files"])},
+                             os.path.join(folder, "model"), ctx)
                 if spec["delta"]:
                     delta = os.path.join(folder, "delta")
-                    self._gather(spec["delta"], delta, "", ctx)
+                    self._gather(spec["delta"], delta, ctx)
                 self.models[key] = adapter.load(
                     os.path.join(folder, "model"), delta, spec["options"], part, device, ctx)
+                self.sizes[key] = size
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
             ctx.progress("Loading the model…", 1, 1)
@@ -211,12 +221,10 @@ class Server:
         return self.models[key]
 
     @staticmethod
-    def _gather(files, folder, part, ctx):
+    def _gather(files, folder, ctx):
         """Pone los ficheros con su nombre en una carpeta, tras comprobar su huella."""
         from orangecontrib.orange_gualbe_fund.core.adapters.base import ModelError
         for name, f in files.items():
-            if part and not name.startswith(part):
-                continue
             digest = hashlib.sha256()
             with open(f["path"], "rb") as source:
                 for block in iter(lambda: source.read(1 << 22), b""):
@@ -264,6 +272,7 @@ class Server:
             data = None                  # fuera del except, que retiene los tensores del error
         if data is None:
             self.models.pop((spec["id"], part, device), None)
+            self.sizes.pop((spec["id"], part, device), None)
             self.tidy()
             ctx.warn("The GPU could not do it, so the processor was used.")
             device = "cpu"
@@ -278,8 +287,14 @@ class Server:
     def do_embed(self, params, arrays, ctx):
         return self._use("embed", params, arrays, ctx)
 
+    def do_obtain(self, params, arrays, ctx):
+        """Consigue los pesos de un modelo con la biblioteca de sus autores."""
+        from orangecontrib.orange_gualbe_fund.core import adapters
+        return adapters.get(params["adapter"]).obtain(params, ctx), {}, None
+
     def do_unload(self, params, arrays, ctx):
         self.models.clear()
+        self.sizes.clear()
         return {}, {}, None
 
     def do_status(self, params, arrays, ctx):
@@ -323,6 +338,22 @@ class Server:
                 ctx.check()
             time.sleep(.01)
         return {}, arrays, None
+
+
+def _plain(value):
+    """Un argumento de un mensaje, que puede ser otro mensaje."""
+    from orangecontrib.orange_gualbe_fund.i18n import LocalizedMessage
+    if isinstance(value, LocalizedMessage):
+        return {"key": value.key, "fmt": [_plain(v) for v in value.fmt]}
+    return str(value)
+
+
+def _total_ram():
+    try:
+        import psutil
+        return psutil.virtual_memory().total
+    except Exception:  # pylint: disable=broad-except
+        return 8 << 30
 
 
 def _share(limit_gb, total):

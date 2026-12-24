@@ -73,6 +73,10 @@ class Adapter:
         """Qué ficheros de la versión hacen falta: los que empiezan así ("": todos)."""
         return ""
 
+    def needs(self, part, name, names):
+        """Si el fichero ``name``, de todos los de la versión, hace falta para ``part``."""
+        return name.startswith(part)
+
     def wants_gpu(self, gpu, options, params, arrays):
         """Si con estos datos compensa la GPU (``mps`` o ``cuda``)."""
         return True
@@ -82,6 +86,10 @@ class Adapter:
     def load(self, folder, delta, options, part, device, ctx):
         """``Loaded`` desde una carpeta con los ficheros. ``delta``: carpeta con el ajuste."""
         raise NotImplementedError
+
+    def obtain(self, params, ctx):
+        """Consigue los pesos con la biblioteca de sus autores, para los que lo exigen."""
+        raise self._cannot()
 
     def predict(self, model, params, arrays, ctx):
         """``(datos, matrices)`` de una predicción."""

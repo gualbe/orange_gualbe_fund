@@ -2,9 +2,10 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Lo común de los adaptadores, sin motor: probabilidades de tablas y de imágenes."""
-from _util import check, fin, lanza
+from _util import carpeta, check, fin, lanza
 
 import contextlib
+import os
 import sys
 import types
 import warnings
@@ -12,10 +13,11 @@ import warnings
 import numpy as np
 from sklearn.metrics import log_loss
 
-from orangecontrib.orange_gualbe_fund import api
+from orangecontrib.orange_gualbe_fund import api, i18n
 from orangecontrib.orange_gualbe_fund.core.adapters.base import probabilities
 from orangecontrib.orange_gualbe_fund.core.adapters.image import ImageAdapter
 from orangecontrib.orange_gualbe_fund.core.adapters.table import TableAdapter
+from orangecontrib.orange_gualbe_fund.core.adapters.timesfm3 import alike
 
 rng = np.random.default_rng(0)
 
@@ -68,6 +70,14 @@ lanza(api.ModelError, lambda: tabla(bruto * np.nan), "NaN", "not numbers")
 lanza(api.ModelError, lambda: probabilities(np.zeros((2, 3))), "todo ceros", "add up")
 
 
+# -- TimesFM: qué series se pueden calcular juntas ------------------------------------------
+serie = lambda n, huecos=0, variables=1: (np.r_[[np.nan] * huecos, np.ones(n)][None].repeat(
+    variables, 0), None, None)
+check(alike([serie(120), serie(100), serie(200), serie(97), serie(60, 150), serie(9000),
+             serie(9999), serie(120, variables=2)], 32, 1024)
+      == [[0, 1, 3], [2], [4], [5, 6], [7]], "juntas, solo las que no necesitan más relleno")
+
+
 # -- imágenes, con un PyTorch de mentira para esta parte ------------------------------------
 class Tensor(np.ndarray):
     def float(self):
@@ -98,6 +108,27 @@ try:
           "imágenes: 1000 clases que suman 1")
     check(np.isnan(p[3]).all() and [f[0] for f in data["failures"]] == [3],
           "una imagen rota sigue con NaN y su causa")
+    check(data["failures"][0][1].startswith("The image is damaged"), "con su causa traducible")
+    from orangecontrib.orange_gualbe_fund.core.adapters.image import why_not
+    d = carpeta()
+    for nombre, contenido, texto in (("a.jpg", b"hola", "not an image"), ("b.heic", b"x", "HEIC"),
+                                     ("no hay.png", None, "does not exist")):
+        ruta = os.path.join(d, nombre)
+        if contenido:
+            with open(ruta, "wb") as f:
+                f.write(contenido)
+        try:
+            ImageAdapter._open(ruta)
+        except Exception as e:  # pylint: disable=broad-except
+            check(texto in why_not(ruta, e)[0], "%s: %s" % (nombre, why_not(ruta, e)[0]))
+    try:
+        ImageAdapter().run(None, {"paths": [os.path.join(d, "a.jpg")]}, {},
+                           types.SimpleNamespace(progress=lambda *a: None), None)
+    except api.ModelError as e:
+        i18n.set_language("es", persist=False)
+        check(e.text() == "No se puede abrir ninguna de las imágenes: No es una imagen, o su "
+              "formato no se admite.", "un mensaje dentro de otro, los dos traducidos")
+        i18n.set_language("en", persist=False)
     lanza(api.ModelError, lambda: imagenes(softmax32(5, 3) * .9), "imágenes: un resultado malo",
           "add up")
 finally:
