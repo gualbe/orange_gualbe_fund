@@ -27,6 +27,7 @@ class Pending:
     install: tuple = ()                    # partes del motor que faltan
     repair: tuple = ()                     # y las que están dañadas
     entry: Optional[Entry] = None          # modelo por descargar
+    listed: Optional[dict] = None          # o su fila de la búsqueda: falta pedir su ficha
     accept: bool = False                   # hay que aceptar antes sus condiciones
     login: bool = False                    # se consigue iniciando sesión en la web de sus autores
     download: int = 0                      # bytes por bajar
@@ -36,23 +37,26 @@ class Pending:
 
     @property
     def ready(self):
-        return not (self.problem or self.install or self.repair or self.entry)
+        return not (self.problem or self.install or self.repair or self.entry or self.listed)
 
     @property
     def fits(self):
         return self.free >= self.space
 
 
-def pending(models, ref=None, entry=None):
-    """``Pending`` de un modelo (una referencia o su ficha), o del motor solo."""
+def pending(models, ref=None, entry=None, listed=None):
+    """``Pending`` de un modelo (una referencia, su ficha o, si aún no se tiene, su fila de la
+    búsqueda, con el tamaño aproximado o ``None``), o del motor solo."""
     engine, store = models.engine, models.store
     out = {"ref": ref, "free": free_space(store.root)}
     if engine.problem:
         return Pending(problem=engine.problem, **out)
     parts, known = ["base"], ref is not None or entry is not None
     version = entry.version_id if entry is not None else ref.version if ref is not None else None
-    manifest = None
-    if known:
+    manifest = name = None
+    if listed is not None and not known:
+        name = listed["adapter"]
+    elif known:
         try:
             manifest = store.get(version)
             _complete(store, manifest)
@@ -73,12 +77,12 @@ def pending(models, ref=None, entry=None):
                 return Pending(problem=ModelError(
                     "The authors of {} ask you to request access on its page, and this add-on "
                     "cannot do that.", entry.name), **out)
-        extra = getattr(adapters.get(name), "extra", "base")
-        if extra != "base":
-            if extra not in engine.parts:
-                return Pending(problem=ModelError(
-                    "The engine for {} is not available on this system.", name), **out)
-            parts.append(extra)
+    extra = getattr(adapters.get(name), "extra", "base") if name else "base"
+    if extra != "base":
+        if extra not in engine.parts:
+            return Pending(problem=ModelError(
+                "The engine for {} is not available on this system.", name), **out)
+        parts.append(extra)
     states = {p: engine.status(p) for p in parts}
     out["install"] = tuple(p for p in parts if states[p] not in (READY, DAMAGED))
     out["repair"] = tuple(p for p in parts if states[p] == DAMAGED)
@@ -98,6 +102,11 @@ def pending(models, ref=None, entry=None):
         down, space = down + left, space + int(left * (2.2 if twice else 1.05))
         out.update(entry=entry, login=entry.access != DIRECT,
                    accept=not store.is_accepted(entry.licence_record()))
+    elif listed is not None and not known:
+        sizes["model"] = listed["size"]
+        left = listed["size"] or 0
+        down, space = down + left, space + int(left * 1.05)
+        out.update(listed=listed, accept=listed["restricted"])
     return Pending(download=down, space=space, sizes=sizes, **out)
 
 
@@ -121,6 +130,8 @@ def prepare(models, what, progress=None, should_stop=None):
     """
     if what.problem:
         raise what.problem
+    if what.listed is not None:
+        raise ValueError("falta su ficha")
     if what.entry is not None:
         models.store.require_accepted(what.entry.licence_record())
     for part in what.repair:
@@ -163,14 +174,17 @@ def needed_memory(size):
     return ENGINE_MEMORY + int(1.5 * size)
 
 
-def fits_here(models, entry):
-    """``None`` si un modelo cabe en este ordenador, o el mensaje de por qué no."""
+def fits_here(models, entry=None, size=None):
+    """``None`` si un modelo cabe en este ordenador, o el mensaje de por qué no. Sin su ficha, por
+    su tamaño (``size``), solo se mira la memoria."""
     from ..i18n import LocalizedMessage
     memory = total_memory()
-    need = needed_memory(entry.size)
+    need = needed_memory(entry.size if entry is not None else size)
     if memory is not None and need > .6 * memory:
         return LocalizedMessage("It needs about {} GB of memory, and this computer has {}.",
                                 round(need / 2 ** 30, 1), round(memory / 2 ** 30))
+    if entry is None:
+        return None
     left, _ = sources.missing(models.store, entry)
     free = free_space(models.store.root)
     if left * 1.05 > free:

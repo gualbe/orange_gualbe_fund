@@ -237,15 +237,35 @@ class HuggingFace(Servidor):
     """La lista de modelos de Hugging Face: filtra por la tarea principal (``pipeline_tag``) o por
     todas las etiquetas (``filter``), y por palabras, y va por páginas.
 
-    ``fallan``: ``{tarea: Respuesta o excepción}``.
+    ``fallan``: ``{tarea o repositorio: Respuesta o excepción}``. También da la ficha de cada uno,
+    con unos pesos de ``pesos[repositorio]`` bytes; espera a ``deja``, si lo hay.
     """
     def __init__(self, modelos, pagina=100):
         super().__init__({})
         self.modelos, self.pagina, self.fallan = modelos, pagina, {}
+        self.pesos, self.deja = {}, None
+
+    def _ficha(self, repo):
+        if self.deja is not None:
+            self.deja.wait(10)
+        r = self.fallan.get(repo)
+        if isinstance(r, Exception):
+            raise r
+        m = next((m for m in self.modelos if m["id"] == repo), None)
+        if r is not None or m is None:
+            return r or Respuesta(404)
+        lic = next((t[8:] for t in m["tags"] if t.startswith("license:")), None)
+        return Respuesta(200, json.dumps(dict(
+            m, sha="b" * 40, cardData={"license": lic} if lic else {}, siblings=[
+                {"rfilename": "config.json", "size": 20, "blobId": "c" * 40},
+                {"rfilename": "model.safetensors", "size": self.pesos.get(repo, 5 * 10 ** 6),
+                 "lfs": {"sha256": "d" * 64}}])).encode())
 
     def request(self, method, url, headers=None, **kw):
         self.pedidas.append((url, dict(headers or {})))
         q = parse_qs(urlsplit(url).query)
+        if "blobs" in q:
+            return self._ficha(url.split("/api/models/")[1].split("?")[0])
         principal, filtro = q.get("pipeline_tag", [None])[0], q.get("filter", [None])[0]
         tarea, desde = principal or filtro, int(q.get("cursor", ["0"])[0])
         r = self.fallan.get(tarea)

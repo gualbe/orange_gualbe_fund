@@ -10,7 +10,7 @@ from orangewidget.utils.signals import PartialSummary, summarize
 from .. import api
 from ..i18n import localized, tr
 from ..runtime import models
-from ._common import GREEN, ORANGE, Note, esc
+from ._common import GREEN, ORANGE, Note, esc, size
 
 DATA_LABELS = {api.TABLE: "Tables", api.SERIES: "Time series", api.IMAGE: "Images"}
 TASK_LABELS = {api.CLASSIFICATION: "Classification", api.REGRESSION: "Regression",
@@ -78,7 +78,7 @@ def licence_line(ref):
 class LicenceDialog(QDialog):
     """Enseña las condiciones de un modelo restringido. Solo el botón las acepta."""
 
-    def __init__(self, entry, parent=None):
+    def __init__(self, entry, parent=None, download=None):
         super().__init__(parent)
         self.setWindowTitle(tr("Terms of use of {}").format(entry.name))
         lic = entry.licence
@@ -92,6 +92,9 @@ class LicenceDialog(QDialog):
                 "Its authors also ask you to sign in on their website and accept the licence "
                 "there. Their own library opens your browser; this add-on neither sees nor keeps "
                 "your password."))
+        if download:
+            text += "<br><br>" + esc(tr("If you accept them, it downloads {}.").format(
+                size(download)))
         note = Note(text)
         note.setMinimumWidth(460)
         self.buttons = QDialogButtonBox()
@@ -110,12 +113,13 @@ class LicenceDialog(QDialog):
         self.setWindowModality(Qt.WindowModality.WindowModal)
 
 
-def ask_licence(entry, parent=None):
-    """``True`` si las condiciones de un modelo están aceptadas; si no lo están, las enseña."""
+def ask_licence(entry, parent=None, download=None):
+    """``True`` si las condiciones de un modelo están aceptadas; si no lo están, las enseña, con lo
+    que se va a descargar (``download``, en bytes)."""
     record, store = entry.licence_record(), models().store
     if store.is_accepted(record):
         return True
-    if LicenceDialog(entry, parent).exec() != QDialog.DialogCode.Accepted:
+    if LicenceDialog(entry, parent, download).exec() != QDialog.DialogCode.Accepted:
         return False
     store.accept(record)
     bus.changed.emit()

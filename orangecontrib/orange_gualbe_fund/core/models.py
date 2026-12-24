@@ -56,13 +56,17 @@ class Models:
         y la vía para conseguirlos."""
         found = sources.search(self.http, text, pipeline, should_stop=should_stop, after=after)
         for m in found.rows:
-            known = next((e for e in self.catalog if same_repo(e.repo, m["repo"])), None)
+            known = self.reviewed(m["repo"])
             if known is not None:
                 m.update(adapter=known.adapter, access=known.access, size=known.size, safe=True,
                          tasks=known.tasks, declared=(),
                          areas=dict.fromkeys(known.areas, areas.REVIEWED),
                          restricted=known.licence.restricted or m["restricted"])
         return found
+
+    def reviewed(self, repo):
+        """El modelo del catálogo de un repositorio, o ``None``. Sin red."""
+        return next((e for e in self.catalog if same_repo(e.repo, repo)), None)
 
     def also(self, pipeline, rows, text=""):
         """Los del catálogo que hacen la tarea ``pipeline`` y no están en ``rows``, sin usar la red.

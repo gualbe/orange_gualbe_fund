@@ -16,7 +16,7 @@ from ..core.cancel import Cancelled
 from ..i18n import LocalizedError, msg_text, tr
 from ..runtime import models
 from ._base import readable
-from ._common import RED, Note, esc, size
+from ._common import ORANGE, RED, Note, esc, size
 from ._concurrent import ReleasingConcurrentMixin
 from ._shared import ask_licence, bus
 
@@ -64,14 +64,32 @@ def _prepare(what, state):
     return api.prepare(models(), what, progress, state.is_interruption_requested)
 
 
-class ReadyBox(QWidget):
-    """``look(ref)`` enseña lo que falta; si no falta nada, desaparece."""
-    done = Signal()                 # ya se puede usar
+def _describe(repo, state):
+    return models().describe(repo, state.is_interruption_requested)
 
-    def __init__(self, parent=None):
+
+# Cuánto más grande que lo que decía la lista tiene que ser un modelo para volver a preguntar
+MORE, MUCH = 1.1, 10 * 10 ** 6
+
+
+class ReadyBox(QWidget):
+    """``look(ref)`` enseña lo que falta; si no falta nada, desaparece.
+
+    Con ``use``, es la de Model Explorer: una para cada modelo, que sigue trabajando aunque se esté
+    viendo otro (``away``); los botones los pone el widget, y sirve también una fila de la búsqueda
+    (``listed``), de la que pide la ficha al pulsar.
+    """
+    done = Signal()                 # ya se puede usar
+    shown = Signal()                # ha cambiado lo que enseña
+    described = Signal(object)      # ha llegado la ficha de una fila
+
+    def __init__(self, parent=None, use=False):
         super().__init__(parent)
-        self.ref = self.entry = self.what = self.failure = None
+        self.ref = self.entry = self.listed = self.what = self.failure = None
         self.wanted = self.paused = False
+        self.use, self.away, self.unseen = use, False, False
+        self.asking = None          # "size" o "terms": espera otro clic, y por qué
+        self.said = None            # los bytes que decía la lista
         self._place = self._start = None
         self.note, self.bar = Note(), QProgressBar()
         self.bar.setRange(0, 1000)
@@ -92,23 +110,44 @@ class ReadyBox(QWidget):
         lay.addWidget(self.progress)
         lay.addLayout(row)
         self.job = Job(self, self._finished, self._failed, self._moved)
+        self.finder = Job(self, self._found, self._failed)
         bus.changed.connect(self.refresh)
         self.hide()
 
     @property
     def working(self):
-        return self.job.task is not None
+        return self.job.task is not None or self.finder.task is not None
 
     @property
     def ready(self):
         return self.what is not None and self.what.ready
 
-    def look(self, ref=None, entry=None):
+    @property
+    def can_go(self):
+        what = self.what
+        return not self.working and what is not None and not what.ready and not what.problem \
+            and what.fits
+
+    @property
+    def percent(self):
+        """Por dónde va la descarga, o ``None`` si aún no se sabe."""
+        if self._place is None or not self._place[2] or self._place[2] <= 1:
+            return None
+        return int(100 * self._place[1] / self._place[2])
+
+    @property
+    def title(self):
+        return self.entry.name if self.entry is not None else self.listed["repo"].split("/")[1]
+
+    def look(self, ref=None, entry=None, listed=None):
         """Mira qué falta para usar un modelo (o el motor solo, sin ninguno). ``bool``: si está."""
-        if (ref, entry) != (self.ref, self.entry):
+        if self.use and self.working:           # es la de este modelo: ya sabe lo que hace
+            self.show_state()
+            return False
+        if not self.use and (ref, entry) != (self.ref, self.entry):
             self.stop()
             self.paused, self.failure = False, None
-        self.ref, self.entry, self.wanted = ref, entry, True
+        self.ref, self.entry, self.listed, self.wanted = ref, entry, listed, True
         return self.refresh()
 
     def clear(self):
@@ -121,7 +160,7 @@ class ReadyBox(QWidget):
             return self.ready
         before = self.ready
         try:
-            self.what = api.pending(models(), self.ref, self.entry)
+            self.what = api.pending(models(), self.ref, self.entry, self.listed)
         except (LocalizedError, OSError) as e:
             self.what = api.Pending(problem=e)
         self.show_state()
@@ -138,15 +177,49 @@ class ReadyBox(QWidget):
         self.refresh()
         if self.ready or self.what.problem:
             return
-        if self.what.entry is not None and not ask_licence(self.what.entry, self.window()):
+        if self.what.listed is None:
+            self._begin()
+            return
+        self.said = self.what.sizes["model"]
+        self.paused, self.failure, self._place, self._start = False, None, None, None
+        self.finder.start(_describe, self.listed["repo"])
+        self.show_state()
+
+    def _found(self, entry):
+        """Ha llegado la ficha de una fila: sigue, salvo que haya algo que el usuario no sabía."""
+        self.entry = entry
+        self.refresh()
+        self.described.emit(entry)
+        what = self.what
+        if self.ready:
+            bus.changed.emit()
+            return
+        if not what.problem and what.fits:
+            need = what.sizes.get("model", 0)
+            if what.accept:                         # las condiciones dicen también el tamaño
+                self.asking = "terms" if self.away else None
+            elif self.said is None or need > max(MORE * self.said, self.said + MUCH):
+                self.asking = "size"
+            if self.asking is None:
+                self._begin()
+                return
+        self.unseen = self.away
+        self.show_state()
+
+    def _begin(self):
+        what = self.what
+        self.asking = None
+        if what.entry is not None and not ask_licence(what.entry, self.window(), what.download):
+            self.show_state()
             return
         self.paused, self.failure, self._place, self._start = False, None, None, None
-        self.job.start(_prepare, self.what)
+        self.job.start(_prepare, what)
         self.show_state()
 
     def stop(self):
         if self.working:
             self.job.cancel()
+            self.finder.cancel()
             self.paused = True
             self.show_state()
 
@@ -154,8 +227,10 @@ class ReadyBox(QWidget):
         stage, done, total, now = place
         if self._start is None or self._start[0] != stage or done < self._start[1]:
             self._start = stage, done, now
-        self._place = place
+        before, self._place = self.percent, place
         self._show_progress()
+        if self.percent != before:
+            self.shown.emit()
 
     def _finished(self, _):
         self.paused = False
@@ -165,7 +240,7 @@ class ReadyBox(QWidget):
         if not isinstance(error, (LocalizedError, OSError)):
             self.show_state()
             raise error
-        self.failure = readable(error)
+        self.failure, self.unseen = readable(error), self.away
         self._after()
 
     def _after(self):
@@ -180,6 +255,7 @@ class ReadyBox(QWidget):
             pass
         self.wanted = False
         self.job.shutdown()
+        self.finder.shutdown()
 
     # -- enseñarlo -----------------------------------------------------------------------
 
@@ -191,27 +267,31 @@ class ReadyBox(QWidget):
         working, what = self.working, self.what
         self.setVisible(working or what is not None and not what.ready)
         if what is None:
+            self.shown.emit()
             return
         self.bar.setVisible(working)
         self.progress.setVisible(working)
-        self.stop_button.setVisible(working)
+        self.stop_button.setVisible(working and not self.use)
         self.stop_button.setText(tr("Pause"))
-        self.go_button.setVisible(not working and not what.problem and what.fits)
-        self.go_button.setText(self._verb())
+        self.go_button.setVisible(self.can_go and not self.use)
+        self.go_button.setText(self.verb())
         self.note.setText(self._story())
         if working:
             self._show_progress()
+        self.shown.emit()
 
-    def _verb(self):
+    def verb(self):
         what = self.what
         if self.paused:
             return tr("Resume")
         if what.repair:
             return tr("Repair the engine")
-        if what.entry is None:
+        if what.entry is None and what.listed is None:
             return tr("Install the engine")
         if what.login:
             return tr("Install and sign in…" if what.install else "Sign in and download…")
+        if self.use:
+            return tr("Download and use")
         return tr("Install and download" if what.install else "Download the model")
 
     def _story(self):
@@ -228,11 +308,22 @@ class ReadyBox(QWidget):
             lines.append(tr("The engine is missing: the libraries that run the models, apart from "
                             "Orange. It downloads {} and takes {}.").format(
                                 size(down), size(on_disk)))
-        if what.entry is not None:
-            name = "<b>%s</b>" % esc(what.entry.name)
+        if what.entry is not None or what.listed is not None:
+            name = "<b>%s</b>" % esc(self.title if self.use else what.entry.name)
             left = what.sizes["model"]
-            lines.append(tr("{} is not on this computer: it downloads {}.").format(
-                name, size(left)))
+            if left is None:
+                lines.append(tr("{} is not on this computer. The list does not say how much it "
+                                "downloads: you will see it before it starts.").format(name))
+            else:
+                lines.append(tr("{} is not on this computer: it downloads {}.").format(
+                    name, size(left) if what.entry is not None else tr("about {}").format(
+                        size(left))))
+            if self.asking == "size":
+                lines.append("<span style='color:%s'>%s</span>" % (ORANGE, (
+                    tr("The list did not say its size. If you agree, press the button again.")
+                    if self.said is None else
+                    tr("It is bigger than the list said ({}). If you agree, press the button "
+                       "again.").format(size(self.said)))))
             if what.login:
                 lines.append(tr("Your browser will open the website of its authors: sign in there "
                                 "and accept the licence."))
@@ -249,7 +340,8 @@ class ReadyBox(QWidget):
     def _show_progress(self):
         if self._place is None:
             self.bar.setRange(0, 0)
-            self.progress.setText(tr("Starting…"))
+            self.progress.setText(tr("Asking for its description…" if self.finder.task is not None
+                                     else "Starting…"))
             return
         stage, done, total, now = self._place
         text = tr(stage)

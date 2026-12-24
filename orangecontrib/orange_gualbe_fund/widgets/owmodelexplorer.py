@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Model Explorer: ver, comparar, descargar y probar modelos preentrenados."""
+from dataclasses import replace
 from datetime import datetime
 
 import numpy as np
@@ -94,7 +95,8 @@ class OWModelExplorer(FundWidget):
             "live_kind": one_of(("", *api.PIPELINES)), "live_area": one_of(("", *api.AREAS)),
             "chosen_model": _reference})
         self.data = None
-        self.found, self.live_entry = None, None     # lo que salió de la búsqueda en vivo
+        self.found = None                            # lo que salió de la búsqueda en vivo
+        self.described = {}                          # {repositorio: ficha}, de los ya pedidos
         self.asking = self.asked = ("", "")          # palabras y tarea: las de ahora y las de found
         self.inside, self.inside_failure = {}, None  # {versión: radiografía}
         self.sizes = {}                              # {repositorio: bytes}, de los ya mirados
@@ -246,17 +248,33 @@ class OWModelExplorer(FundWidget):
         self.details, self.more = Note(), Note()
         self.anatomy = AnatomyView()
         self.inside_note, self.trial_note = Note(), Note()
-        self.boxes = {}                              # una por modelo: ver otro no para la descarga
+        self.elsewhere = Note()                      # lo que pasa con los que no se están viendo
+        self.elsewhere.setOpenExternalLinks(False)
+        self.elsewhere.linkActivated.connect(self._elsewhere_link)
+        self.why_note, self.sent_note = Note(), Note()
+        self.boxes, self.box = {}, None              # una por modelo: ver otro no para la descarga
+        self.arrived = {}                            # {versión: nombre}: descargados sin verlos
         self.box_place = QVBoxLayout()
+        self.go_button = QPushButton()
+        self.go_button.setAutoDefault(False)
+        self.go_button.clicked.connect(lambda: self.box.go())
+        self.pause_button = self._button("Pause", lambda: self.box.stop())
         self.try_button = self._button("Try with my data", self.try_model)
-        self.inside_button = self._button("Look inside (uses the network)", self.look_inside)
+        self.inside_button = self._button("Look inside", self.look_inside)
+        self.bind(self.inside_button.setToolTip,
+                  "It draws its layers. It uses the network, but it does not download the model.")
+        actions = QHBoxLayout()
+        for b in (self.go_button, self.pause_button, self.inside_button):
+            actions.addWidget(b, 1)
         self.delete_button = self._button("Delete from this computer…", self.delete_model)
         side = QWidget()
         lay = QVBoxLayout(side)
-        lay.addWidget(self.details)
+        for w in (self.elsewhere, self.details, self.why_note):
+            lay.addWidget(w)
         lay.addLayout(self.box_place)
-        for w in (self.try_button, self.trial_note, self.more, self.inside_button,
-                  self.inside_note, self.anatomy, self.delete_button):
+        lay.addLayout(actions)
+        for w in (self.sent_note, self.try_button, self.trial_note, self.more, self.inside_note,
+                  self.anatomy, self.delete_button):
             lay.addWidget(w)
         lay.addStretch(1)
         scroll = QScrollArea()
@@ -286,28 +304,60 @@ class OWModelExplorer(FundWidget):
     def sizeHint(self):
         return QSize(1340, 800)
 
-    def _box(self, entry):
-        """Enseña la caja de descarga de un modelo y esconde las demás, que siguen a lo suyo."""
-        version = entry.version_id if entry is not None else None
-        for v, b in list(self.boxes.items()):
-            if v == version:
+    def _show_box(self, entry=None, row=None):
+        """Enseña la caja de descarga de un modelo (por su ficha o su fila) y esconde las demás,
+        que siguen a lo suyo."""
+        key = self._box_key(entry, row)
+        self.box = self.boxes.get(key)
+        for k, b in list(self.boxes.items()):
+            if k == key:
                 continue
-            if b.working or b.paused:
+            b.away = True
+            if b.working or b.paused or b.unseen:
                 b.setMaximumHeight(0)
             else:
                 b.shutdown()
                 b.hide()
                 b.deleteLater()
-                del self.boxes[v]
-        if entry is None:
-            return None
-        box = self.boxes.get(version)
-        if box is None:
-            box = self.boxes[version] = ReadyBox()
+                del self.boxes[k]
+        if key is None:
+            return
+        if self.box is None:
+            box = self.box = self.boxes[key] = ReadyBox(use=True)
+            box.shown.connect(lambda: self._box_shown(box))
+            box.done.connect(lambda: self._box_done(box))
+            box.described.connect(self._described)
             self.box_place.addWidget(box)
-        box.setMaximumHeight(16777215)
-        box.look(entry=entry)
-        return box
+        self.box.away = self.box.unseen = False
+        self.box.setMaximumHeight(16777215)
+        self.box.look(entry=entry, listed=row)
+
+    def _box_key(self, entry, row):
+        """La misma en las dos pestañas para los revisados; los demás de la búsqueda, por su
+        repositorio, que se sabe antes que su versión."""
+        if row is not None and models().reviewed(row["repo"]) is None:
+            return row["repo"].lower()
+        return entry.version_id if entry is not None else None
+
+    def _box_shown(self, box):
+        if box is self.box:
+            self._show_buttons()
+        else:
+            self._show_elsewhere()
+
+    def _box_done(self, box):
+        if box is not self.box:
+            self.arrived[box.entry.version_id] = box.entry.name
+
+    def _described(self, entry):
+        """La ficha de una fila, pedida al descargarla o al mirarla por dentro."""
+        key, row = entry.repo.lower(), self._live_row()
+        self.described[key] = entry
+        if self.sizes.get(key) != entry.size:
+            self.sizes[key] = entry.size
+            self._show_live()
+        if self.tabs.currentIndex() == LIVE and row is not None and row["repo"].lower() == key:
+            self._current_changed()
 
     # - controles -
     def _choice(self, form, title, attr, labels):
@@ -414,15 +464,29 @@ class OWModelExplorer(FundWidget):
             self._draw_map()
 
     def current(self):
-        """La ficha que se enseña, o ``None``. En la búsqueda en vivo, tras mirar por dentro."""
+        """La ficha que se enseña, o ``None``. En la búsqueda en vivo se tiene sin preguntar si el
+        modelo está revisado o descargado; si no, después de descargarlo o de mirarlo."""
         if self.tabs.currentIndex() == LIVE:
             row = self._live_row()
-            if row is None or self.live_entry is None \
-                    or self.live_entry.repo.lower() != row["repo"].lower():
+            if row is None:
                 return None
-            return self.live_entry
+            entry = models().reviewed(row["repo"]) or self.described.get(row["repo"].lower())
+            if entry is not None and (entry.reviewed or entry.version_id in self.here):
+                return entry
+            return self._kept(row) or entry
         key = self.chosen_key
         return next((e for e in self.entries() if e.key == key), None)
+
+    def _kept(self, row):
+        """La ficha del modelo de una fila si está descargado, con lo que dice la búsqueda."""
+        for e in reversed(self.own):
+            if e.repo.lower() == row["repo"].lower():
+                try:
+                    models().store.spec(e.version_id)
+                except (LocalizedError, OSError):       # le falta algo: se vuelve a descargar
+                    continue
+                return replace(e, areas=tuple(row["areas"]), declared=row["declared"])
+        return None
 
     def _live_row(self):
         rows = self.table.selected()
@@ -446,19 +510,21 @@ class OWModelExplorer(FundWidget):
         self.send_model()
 
     def send_model(self):
-        """Del catálogo sale aunque no esté descargado: quien lo use sabrá conseguirlo."""
         entry = self.current()
-        usable = entry is not None and entry.adapter and (
+        self.Outputs.model.send(api.ModelRef.of_entry(entry) if self._sent(entry) else None)
+
+    def _sent(self, entry):
+        """Si se envía. Del catálogo sale aunque no esté descargado: quien lo use sabrá
+        conseguirlo."""
+        return entry is not None and bool(entry.adapter) and (
             entry.version_id in self.here or any(
                 e.version_id == entry.version_id for e in models().catalog))
-        self.Outputs.model.send(api.ModelRef.of_entry(entry) if usable else None)
 
     # - búsqueda en vivo -
     def search_live(self):
         """La red se usa aquí y en ``search_more``, al pulsar, y en «Look inside» y «Download»."""
         self.clear_notes()
-        self.trying = ""
-        self.live_entry, self.inside_failure = None, None
+        self.trying, self.inside_failure = "", None
         self.asking = self.live_text, self.live_kind
         self.launch(_search, *self.asking, None)
 
@@ -475,7 +541,8 @@ class OWModelExplorer(FundWidget):
         if self._size_of(m) is None:
             return tr("Hugging Face does not give its size in the list. It may be seen when "
                       "looking inside.")
-        return tr("Exact size of the download.") if m["repo"].lower() in self.sizes else tr(
+        return tr("Exact size of the download.") if m["repo"].lower() in self.sizes \
+            or models().reviewed(m["repo"]) is not None else tr(
             "Approximate, according to Hugging Face. The exact one, when looking inside.")
 
     def _usable_set(self, on):
@@ -512,14 +579,11 @@ class OWModelExplorer(FundWidget):
 
     def _seen(self, result):
         entry, found = result
-        if self.tabs.currentIndex() == LIVE and self._live_row() is not None \
-                and self._live_row()["repo"].lower() == entry.repo.lower():
-            self.live_entry = entry
         self.inside[entry.version_id] = found
-        if self.sizes.get(entry.repo.lower()) != entry.size:
-            self.sizes[entry.repo.lower()] = entry.size
-            self._show_live()
-        self._current_changed()
+        if entry.reviewed or entry.version_id in self.here:
+            self._show_details()
+        else:
+            self._described(entry)
 
     def _not_seen(self, error):
         if not isinstance(error, (LocalizedError, OSError)):
@@ -608,6 +672,7 @@ class OWModelExplorer(FundWidget):
 
     def _stored_changed(self):
         self.show_models()
+        self.arrived = {v: name for v, name in self.arrived.items() if v in self.here}
         self._current_changed()
 
     def onDeleteWidget(self):
@@ -712,8 +777,8 @@ class OWModelExplorer(FundWidget):
                     tr("This add-on cannot use any of them yet."),
                     tr("Ask for more, or see them all.") if more else tr("See them all."))))
             if shown:
-                lines.append(tr("Choose one and look inside to see its terms and its size. They "
-                                "have not been reviewed for this add-on."))
+                lines.append(tr("Choose one to download it or to look inside. They have not been "
+                                "reviewed for this add-on."))
         elif found.failures:
             lines = [tr("The tasks that did answer have no model that fits.")]
         else:
@@ -757,14 +822,19 @@ class OWModelExplorer(FundWidget):
         row = self._live_row() if self.tabs.currentIndex() == LIVE else None
         for w in (self.try_button, self.trial_note, self.delete_button, self.more):
             w.hide()
+        why = self._cannot(entry, row)
+        self.why_note.setText(why)
+        self.why_note.setVisible(bool(why))
+        if why:
+            self._show_box()
+        else:
+            self._show_box(entry, row)
+        self._show_sent(entry, row, why)
+        self._show_buttons()
+        self._show_elsewhere()
         if entry is None:
-            self._box(None)
-            if row is None:
-                self.details.setText(tr("Choose a model to see it."))
-            else:
-                self.details.setText("<br>".join([
-                    "<b>%s</b>" % esc(row["repo"]), *_purpose(_works(row), row["areas"]),
-                    chip(row["restricted"], row["licence"] or tr("Unknown licence"))]))
+            self.details.setText(tr("Choose a model to see it.") if row is None else
+                                 self._row_story(row))
             self._show_inside()
             return
         here = entry.version_id in self.here
@@ -774,16 +844,128 @@ class OWModelExplorer(FundWidget):
             about.append(tr("Trained with: {}").format(localized(entry.trained_on)))
         self.more.setText("<br>".join(esc(t) for t in about))
         self.more.setVisible(bool(about))
-        if entry.adapter is None:
-            self._box(None)
-            self.more.setText("<br>".join([self.more.text()] * bool(about) + [tr(
-                "This add-on does not know how to use this family of models yet.")]))
-            self.more.show()
-        else:
-            self._box(entry)
         self.delete_button.setVisible(here)
         self._show_trial(entry)
         self._show_inside()
+
+    def _cannot(self, entry, row):
+        """Por qué no se puede usar el modelo que se ve, o nada si se puede."""
+        if entry is not None and (entry.version_id in self.here or entry.reviewed):
+            return ""
+        if entry is None and row is None:
+            return ""
+        adapter, access, page = (row["adapter"], row["access"], _page(row)) if entry is None else (
+            entry.adapter, entry.access, entry.page)
+        if adapter is None:
+            text_ = tr("This add-on does not know how to use this family of models yet.")
+        elif entry is None and row["safe"] is False:
+            text_ = tr("Its main folder has no weights in the safe format (.safetensors).")
+        elif access == api.GATED:
+            text_ = tr("Its authors ask to request access on its page, and this add-on cannot do "
+                       "that.")
+            return "<span style='color:%s'>%s</span> <a href='%s'>%s</a>" % (
+                ORANGE, esc(text_), esc(page), esc(tr("Go to its page")))
+        else:
+            return ""
+        return "<span style='color:%s'>%s</span>" % (ORANGE, esc(text_))
+
+    def _show_buttons(self):
+        """Los de la caja que se ve, junto a «Look inside», que no depende de ella."""
+        box = self.box
+        self.go_button.setVisible(box is not None and box.can_go)
+        self.pause_button.setVisible(box is not None and box.working)
+        if box is not None and box.what is not None:
+            self.go_button.setText(box.verb())
+
+    def _show_sent(self, entry, row, why):
+        """Si el modelo sale hacia los demás widgets: sin él, usan el que tienen por defecto."""
+        waiting = self.box is not None and (self.box.what is None or self.box.what.entry
+                                            is not None)
+        if entry is None and row is None:
+            line = tr("Nothing is sent to other widgets until you choose a model.")
+        elif why:
+            line = tr("Nothing is sent to other widgets: this model cannot be used.")
+        elif not self._sent(entry):
+            line = tr("Nothing is sent to other widgets until it is downloaded.")
+        elif waiting:
+            line = tr("It is sent to other widgets, but they cannot use it until it is "
+                      "downloaded.")
+        else:
+            line = "<span style='color:%s'>✓</span> %s" % (FREE, tr(
+                "On this computer. It is being sent to other widgets."))
+        self.sent_note.setText(line)
+
+    def _show_elsewhere(self):
+        """Lo que pasa con los modelos que no se están viendo: descargas, avisos y los que han
+        llegado, que no se envían en lugar del elegido."""
+        entry, lines = self.current(), []
+        if entry is not None:
+            self.arrived.pop(entry.version_id, None)
+        for key, b in self.boxes.items():
+            if b is self.box or b.what is None:
+                continue
+            name = _link("go", key, b.title) if self._reachable(key) else "<b>%s</b>" % esc(
+                b.title)
+            if b.working:
+                lines.append("%s %s" % (
+                    tr("Downloading {} meanwhile.").format(name) if b.percent is None else
+                    tr("Downloading {} meanwhile: {} %.").format(name, b.percent),
+                    _link("pause", key, tr("Pause"))))
+            elif b.unseen:
+                lines.append(tr("{} is waiting for you to confirm its download.").format(name)
+                             if b.asking else tr("{} has not been downloaded.").format(name))
+        for version, name in self.arrived.items():
+            lines.append("%s %s" % (
+                tr("{} is now on this computer. It is not sent, because it is not the chosen "
+                   "one.").format("<b>%s</b>" % esc(name)), _link("go", version, tr("Choose it"))))
+        self.elsewhere.setText("<br>".join(lines))
+        self.elsewhere.setVisible(bool(lines))
+
+    def _live_of(self, key):
+        """La fila de la búsqueda de una caja o de una versión guardada."""
+        repo = next((e.repo.lower() for e in self.entries() if e.version_id == key), key)
+        return next((m for m in (self.found.rows if self.found is not None else ())
+                     if m["repo"].lower() == repo), None)
+
+    def _reachable(self, key):
+        return self._live_of(key) is not None or any(
+            e.version_id == key for e in self.entries())
+
+    def _elsewhere_link(self, link):
+        what, key = link.split(":", 1)
+        if what == "pause":
+            if key in self.boxes:
+                self.boxes[key].stop()
+            return
+        row = self._live_of(key)
+        entry = next((e for e in self.entries() if e.version_id == key), None)
+        if entry is not None and (row is None or self.tabs.currentIndex() == REVIEWED):
+            self.show_reviewed(entry.key)
+        elif row is not None:
+            self.tabs.setCurrentIndex(LIVE)
+            if row["repo"] not in [m["repo"] for m in self.table.rows_model.rows]:
+                self._see_all()
+            self.table.select_keys([row["repo"]])
+            self._live_chosen()
+
+    def _row_story(self, row):
+        """Lo que se sabe de una fila sin preguntar nada."""
+        facts, amount = [], self._size_of(row)
+        if amount:
+            facts.append(tr("about {}").format(size(amount)))
+        if row["updated"]:
+            facts.append(row["updated"][:10])
+        lines = ["<span style='font-size:large'><b>%s</b></span>" % esc(row["repo"].split("/")[1]),
+                 *_purpose(_works(row), row["areas"])]
+        if facts:
+            lines.append(" · ".join(facts))
+        lines += [chip(row["restricted"], row["licence"] or tr("Unknown licence")),
+                  "<a href='%s'>%s</a>" % (esc(_page(row)), esc(
+                      tr("Its page: {}").format(row["repo"])))]
+        why = api.fits_here(models(), size=amount) if amount else None
+        if why is not None:
+            lines.append("<span style='color:%s'>%s</span>" % (ORANGE, esc(msg_text(why))))
+        return "<br>".join(lines)
 
     def _story(self, e):
         lic = e.licence
@@ -833,20 +1015,23 @@ class OWModelExplorer(FundWidget):
         self.trial_note.setVisible(bool(working or failure is not None or result))
 
     def _can_run(self, entry):
-        box = self.boxes.get(entry.version_id)
-        return box is not None and box.ready
+        return self.box is not None and self.box.ready
 
     def _show_inside(self):
         entry = self.current()
+        row = self._live_row() if self.tabs.currentIndex() == LIVE else None
         looking = self.look.task is not None
-        live = self.tabs.currentIndex() == LIVE and self._live_row() is not None
         found = None
         if entry is not None:
             found = self.inside.get(entry.version_id)
             if not found and entry.version_id in self.here:
                 found = self.inside[entry.version_id] = self._own_anatomy(entry) or {}
+            if found is None and not any(f.path.endswith(".safetensors") for f in entry.files):
+                found = {}                       # no hay nada que mirar hasta descargarlo
+        can = entry is not None or row is not None and row["safe"] is not False \
+            and row["access"] != api.GATED
         self.anatomy.set_anatomy(found)
-        self.inside_button.setVisible(found is None and (entry is not None or live))
+        self.inside_button.setVisible(found is None and can)
         self.inside_button.setEnabled(not looking)
         note = ""
         if looking:
@@ -922,6 +1107,14 @@ _PIPELINE_NAMES = {
     "image-classification": "Images: classification",
     "image-feature-extraction": "Images: representation",
     "zero-shot-image-classification": "Images: classification by name"}
+
+
+def _page(m):
+    return "https://huggingface.co/" + m["repo"]
+
+
+def _link(what, key, text_):
+    return "<a href='%s:%s'>%s</a>" % (what, esc(key), esc(text_))
 
 
 def _works(m):
@@ -1002,7 +1195,7 @@ def _entry_of(m, all_):
         origin.get("commit") or "", (_Kept(sum(f["size"] for f in m["files"].values())),),
         api.Licence(lic["id"], lic.get("name") or lic["id"], lic.get("url") or "",
                     lic["restricted"], lic.get("text_id"), lic.get("summary") or {}),
-        m["adapter"], published=(m["created"] or "")[:10], reviewed=False)
+        m["adapter"], published=(m["created"] or "")[:10], forbids=ref.forbids, reviewed=False)
 
 
 class _Stored(api.Entry):

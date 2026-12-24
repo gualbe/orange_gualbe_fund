@@ -8,14 +8,16 @@ import time
 import _qt
 from _util import check, fin
 from _falso import HuggingFace, Respuesta, ficha
-from _modelos import usa
+from _modelos import espacio, usa
 
 from AnyQt.QtCore import Qt
+from AnyQt.QtWidgets import QDialog
 from Orange.data import Table
 
 from orangecontrib.orange_gualbe_fund import api, i18n
 from orangecontrib.orange_gualbe_fund.core.catalog import RemoteFile
 from orangecontrib.orange_gualbe_fund.core.http import Http
+from orangecontrib.orange_gualbe_fund.widgets import _shared
 from orangecontrib.orange_gualbe_fund.widgets.owmodelexplorer import LIVE, OWModelExplorer
 
 
@@ -148,14 +150,14 @@ def descargar():
     m = usa()
     w, sale = _qt.abre(OWModelExplorer)
     w._picked("tabiclv2")
-    caja = w._box(w.current())
+    caja = w.box
     m.pausa = 100
     caja.go()
     hasta(lambda: caja.working and caja._place is not None)
     w._picked("dinov2-small")
-    check(caja.working and w._box(w.current()) is not caja, "mirar otro no para la descarga")
+    check(caja.working and w.box is not caja, "mirar otro no para la descarga")
     w._picked("tabiclv2")
-    check(w._box(w.current()) is caja, "y al volver se ve su progreso")
+    check(w.box is caja, "y al volver se ve su progreso")
     check(hasta(lambda: caja.ready) and visible(w.delete_button) and
           next(c for c in w.cards.cards.cards if c.key == "tabiclv2").here, "acaba y se marca")
     otro, sale2 = _qt.abre(OWModelExplorer)
@@ -165,8 +167,8 @@ def descargar():
           "borrar: los demás widgets se enteran")
     _qt.cierra(otro)
     m.pausa = 1000
-    w._box(w.current()).go()
-    hasta(lambda: w._box(w.current()).working)
+    w.box.go()
+    hasta(lambda: w.box.working)
     _qt.cierra(w)
     check(not m.store.versions(), "cerrar a mitad de la descarga no deja un modelo a medias")
 
@@ -314,7 +316,8 @@ def columnas():
     hasta(lambda: w.task is None)
     modelo = w.table.rows_model
     titulos = [c.title for c in modelo.columns]
-    check(titulos[:6] == ["Model", "Usable", "Task", "Area", "Size", "Updated"], "a la vista: %s" % titulos)
+    check(titulos[:6] == ["Model", "Usable", "Task", "Area", "Size", "Updated"],
+          "a la vista: %s" % titulos)
 
     def celda(repo, titulo, papel=Qt.ItemDataRole.DisplayRole):
         n = [r["repo"] for r in modelo.rows].index(repo)
@@ -444,6 +447,260 @@ def para_que():
     _qt.cierra(w)
 
 
+def botones():
+    """«Download and use» y «Look inside» en la búsqueda en vivo: los dos, y cada uno por su lado."""
+    F, IMG = "image-feature-extraction", "image-classification"
+    pesos = [{"rfilename": "model.safetensors"}]
+    MB = 10 ** 6
+
+    def foto(repo, n, tam=5 * MB, **mas):
+        return ficha(repo, IMG, n, "timm", siblings=pesos,
+                     **{**({"safetensors": {"totalFileSize": tam}} if tam else {}), **mas})
+    hf = HuggingFace([
+        foto("timm/uno", 90), foto("timm/dos", 89), foto("timm/tres", 88), foto("timm/sin", 87, None),
+        foto("timm/crece", 86), foto("timm/lic", 85, tags=[IMG, "license:other"]),
+        foto("timm/pide", 84, gated="manual"),
+        ficha("timm/malo", IMG, 83, "timm", siblings=[{"rfilename": "pytorch_model.bin"}]),
+        ficha("raro/otro", F, 82, "cosa", siblings=pesos), foto("timm/lic2", 81, tags=[IMG]),
+        ficha("Prior-Labs/tabpfn_3", "tabular-classification", 60),
+        ficha("facebook/dinov2-small", F, 50, "transformers", siblings=pesos)])
+    hf.pesos = {"timm/crece": 80 * MB}
+    m = usa(http=Http(hf))
+    w, sale = _qt.abre(OWModelExplorer)
+    w.tabs.setCurrentIndex(LIVE)
+    check("until you choose" in w.sent_note.text(), "sin elegir, dice que no se envía nada")
+    w.search_live()
+    hasta(lambda: w.task is None)
+
+    def elige(repo):
+        w.table.select_keys([repo])
+        w._live_chosen()
+
+    def quieta():
+        return hasta(lambda: not w.box.working)
+
+    def ve():
+        return visible(w.go_button), visible(w.pause_button), visible(w.inside_button)
+    fichas = lambda: sum("blobs" in u for u, _ in hf.pedidas)
+    antes = api.anatomy
+    api.anatomy = lambda http, entry, stop=None: {}
+    respuestas, vistas = [], []
+    exec_ = _shared.LicenceDialog.exec
+    _shared.LicenceDialog.exec = lambda d: (vistas.append(d), respuestas.pop(0))[1]
+    try:
+        # descargar sin mirar
+        elige("timm/uno")
+        check(ve() == (True, False, True) and w.go_button.text() == "Download and use" and
+              w.inside_button.text() == "Look inside" and "about 5.0 MB" in w.box.note.text() and
+              "until it is downloaded" in w.sent_note.text() and not fichas(),
+              "los dos botones y el tamaño, sin preguntar nada: %s" % w.box.note.text())
+        w.go_button.click()
+        check(ve() == (False, True, True) and w.inside_button.isEnabled(), "trabajando: pausa")
+        check(quieta() and hasta(lambda: sale["model"] is not None) and
+              sale["model"].name == "uno" and fichas() == 1 and m.bajadas == ["timm/uno"] and
+              ve() == (False, False, False) and "It is being sent" in w.sent_note.text() and
+              not w.arrived, "un clic: ficha, descarga y se envía")
+
+        # mirar sin descargar
+        elige("timm/dos")
+        check(sale["model"] is None, "otro sin descargar: no se envía nada")
+        w.inside_button.click()
+        check(hasta(lambda: w.look.task is None) and m.bajadas == ["timm/uno"] and
+              ve() == (True, False, False) and "downloads 5.0 MB" in w.box.note.text() and
+              sale["model"] is None, "mirar no descarga, y se sigue pudiendo descargar")
+        w.go_button.click()
+        check(quieta() and hasta(lambda: sale["model"] is not None) and fichas() == 2,
+              "mirar y descargar: la ficha no se pide otra vez")
+
+        # los dos a la vez, en los dos órdenes
+        for repo, primero, segundo in (("timm/tres", w.go_button, w.inside_button),
+                                       ("timm/sin", w.inside_button, w.go_button)):
+            elige(repo)
+            hf.deja = threading.Event()
+            primero.click()
+            segundo.click()
+            check(w.box.working and w.look.task is not None, "los dos trabajan a la vez")
+            hf.deja.set()
+            hf.deja = None
+            check(quieta() and hasta(lambda: w.look.task is None), "y acaban los dos")
+            if repo == "timm/tres":
+                check(hasta(lambda: sale["model"] is not None and sale["model"].name == "tres") and
+                      m.bajadas[-1] == repo, "sin estorbarse")
+        # sin tamaño en la lista
+        check(w.box.asking == "size" and "did not say its size" in w.box.note.text() and
+              "downloads 5.0 MB" in w.box.note.text() and "timm/sin" not in m.bajadas and
+              ve()[0], "sin tamaño en la lista: lo enseña y espera")
+        w.go_button.click()
+        check(quieta() and hasta(lambda: sale["model"] is not None) and m.bajadas[-1] == "timm/sin",
+              "y con otro clic, descarga")
+        elige("timm/crece")
+        w.go_button.click()
+        check(quieta() and w.box.asking == "size" and "bigger than the list said (5.0 MB)" in
+              w.box.note.text() and "80 MB" in w.box.note.text() and "timm/crece" not in m.bajadas,
+              "mucho más grande de lo que decía: también")
+
+        # condiciones: rechazadas y aceptadas
+        elige("timm/lic")
+        check("terms of use" in w.box.note.text(), "avisa de que tiene condiciones")
+        respuestas.append(QDialog.DialogCode.Rejected)
+        w.go_button.click()
+        check(quieta() and hasta(lambda: len(vistas) == 1) and "timm/lic" not in m.bajadas and
+              ve()[0] and sale["model"] is None, "rechazadas: no se descarga ni se envía")
+        respuestas.append(QDialog.DialogCode.Accepted)
+        w.go_button.click()
+        check(quieta() and hasta(lambda: sale["model"] is not None) and sale["model"].restricted and
+              m.bajadas[-1] == "timm/lic", "aceptadas: sí, y sale como restringido")
+        # si la ficha llega cuando se está viendo otro, no salta ninguna ventana
+        elige("timm/lic2")
+        hf.deja = threading.Event()
+        w.go_button.click()
+        elige("timm/uno")
+        hf.deja.set()
+        hf.deja = None
+        check(hasta(lambda: "waiting for you" in w.elsewhere.text()) and len(vistas) == 2 and
+              sale["model"].name == "uno", "con condiciones y viendo otro: espera y lo dice")
+        w.elsewhere.linkActivated.emit("go:timm/lic2")
+        check(w._live_row()["repo"] == "timm/lic2" and ve()[0] and not visible(w.elsewhere),
+              "y el enlace lleva a él")
+
+        # los que no se pueden usar
+        elige("timm/pide")
+        check(ve() == (False, False, False) and "request access" in w.why_note.text() and
+              "https://huggingface.co/timm/pide" in w.why_note.text() and
+              "cannot be used" in w.sent_note.text(), "a petición: el motivo y su página")
+        elige("timm/malo")
+        check(ve() == (False, False, False) and ".safetensors" in w.why_note.text(), "no seguro")
+        elige("raro/otro")
+        check(ve() == (False, False, True) and "does not know" in w.why_note.text(),
+              "todavía no: el motivo, y se puede mirar")
+        n = fichas()
+        elige("Prior-Labs/tabpfn_3")
+        check(ve() == (True, False, False) and w.go_button.text() == "Sign in and download…" and
+              sale["model"].key == "tabpfn-3" and "cannot use it until" in w.sent_note.text(),
+              "TabPFN: iniciar sesión, como en los revisados")
+        w.tabs.setCurrentIndex(0)
+        w._picked("tabpfn-3")
+        check(ve() == (True, False, False) and w.go_button.text() == "Sign in and download…",
+              "que tienen los mismos botones")
+        w._picked("dinov2-small")
+        caja = w.box
+        check(ve() == (True, False, True) and w.go_button.text() == "Download and use", "también")
+        m.pausa = 1000
+        w.go_button.click()
+        w.tabs.setCurrentIndex(LIVE)
+        elige("facebook/dinov2-small")
+        check(w.box is caja and visible(w.pause_button) and fichas() == n,
+              "y la misma descarga en las dos pestañas")
+    finally:
+        api.anatomy, _shared.LicenceDialog.exec = antes, exec_
+    _qt.cierra(w)
+
+
+def en_segundo_plano():
+    """Cambiar de fila a media descarga, pausar, y los fallos."""
+    IMG, pesos = "image-classification", [{"rfilename": "model.safetensors"}]
+    hf = HuggingFace([ficha("timm/%s" % r, IMG, n, "timm", siblings=pesos,
+                            safetensors={"totalFileSize": 5 * 10 ** 6})
+                      for n, r in enumerate(("cinco", "cuatro", "tres", "dos", "uno"))])
+    m = usa(http=Http(hf))
+    w, sale = _qt.abre(OWModelExplorer)
+    w.tabs.setCurrentIndex(LIVE)
+    w.search_live()
+    hasta(lambda: w.task is None)
+
+    def elige(repo):
+        w.table.select_keys([repo])
+        w._live_chosen()
+    m.pausa = 60
+    elige("timm/uno")
+    w.go_button.click()
+    caja = w.box
+    hasta(lambda: caja.percent)
+    elige("timm/dos")
+    check(caja.working and w.box is not caja and "Downloading" in w.elsewhere.text() and
+          "uno" in w.elsewhere.text() and visible(w.go_button), "cambiar de fila no la para")
+    check(hasta(lambda: "now on this computer" in w.elsewhere.text()) and sale["model"] is None and
+          "until it is downloaded" in w.sent_note.text(),
+          "al acabar no se envía en lugar del elegido, y lo dice")
+    version = next(iter(w.arrived))
+    w.elsewhere.linkActivated.emit("go:" + version)
+    check(sale["model"].name == "uno" and not w.arrived and not visible(w.elsewhere),
+          "el enlace lo elige y entonces se envía")
+
+    # pausa y reanudar, también de lejos y con la ficha a medias
+    elige("timm/dos")
+    w.go_button.click()
+    hasta(lambda: w.box.percent)
+    w.pause_button.click()
+    check(not w.box.working and w.go_button.text() == "Resume" and visible(w.go_button), "pausa")
+    elige("timm/tres")
+    elige("timm/dos")
+    check(w.go_button.text() == "Resume", "que se recuerda al ver otro")
+    w.go_button.click()
+    caja = w.box
+    hasta(lambda: caja.percent)
+    elige("timm/tres")
+    w.elsewhere.linkActivated.emit("pause:timm/dos")
+    check(not caja.working and caja.paused and not visible(w.elsewhere), "pausa desde lejos")
+    elige("timm/dos")
+    m.pausa = 0
+    w.go_button.click()
+    check(hasta(lambda: sale["model"] is not None) and sale["model"].name == "dos", "y reanudar")
+    elige("timm/tres")
+    hf.deja = threading.Event()
+    w.go_button.click()
+    w.pause_button.click()
+    hf.deja.set()
+    hf.deja = None
+    _qt.eventos(20)
+    check(not w.box.working and w.box.paused and "timm/tres" not in m.bajadas,
+          "pausa mientras se pide la ficha")
+
+    # sin red y sin espacio: en el mismo sitio
+    hf.fallan["timm/tres"] = api.Unreachable("huggingface.co")
+    w.go_button.click()
+    check(hasta(lambda: not w.box.working) and "huggingface.co" in w.box.note.text() and
+          visible(w.go_button) and not w.Error.active, "sin red, y se puede repetir: %s" %
+          w.box.note.text())
+    w.go_button.click()
+    elige("timm/uno")
+    check(hasta(lambda: "tres" in w.elsewhere.text() and "not been downloaded" in
+                w.elsewhere.text()), "si falla viendo otro, se dice")
+    del hf.fallan["timm/tres"]
+    deshaz = espacio(10 ** 6)
+    elige("timm/cuatro")
+    check("not enough free space" in w.box.note.text() and not visible(w.go_button) and
+          visible(w.inside_button), "si no cabe, se sabe antes de pulsar")
+    deshaz()
+    m.engine.estado = dict.fromkeys(m.engine.parts, api.MISSING)
+    elige("timm/cinco")
+    elige("timm/cuatro")
+    check("200 MB" in w.box.note.text() and "about 5.0 MB" in w.box.note.text(),
+          "sin motor: dice lo que cuestan los dos")
+    w.go_button.click()
+    check(hasta(lambda: sale["model"] is not None) and ("install", "base") in m.engine.llamadas,
+          "y con el mismo clic lo instala")
+    ajustes = w.settingsHandler.pack_data(w)
+    check(not {"described", "boxes"} & set(ajustes), "nada de esto se guarda en el flujo")
+    _qt.cierra(w)
+
+    # ya descargado, en otra sesión y sin red
+    hf.fallan = {"timm/uno": api.Unreachable("huggingface.co")}
+    w, sale = _qt.abre(OWModelExplorer)
+    w.tabs.setCurrentIndex(LIVE)
+    w.search_live()
+    hasta(lambda: w.task is None)
+    n = len(hf.pedidas)
+    elige("timm/uno")
+    check(sale["model"] is not None and sale["model"].name == "uno" and len(hf.pedidas) == n and
+          "It is being sent" in w.sent_note.text() and not visible(w.go_button) and
+          visible(w.delete_button) and w.anatomy.parts, "ya descargado: se envía sin red")
+    w.really_delete(w.current())
+    check(sale["model"] is None and visible(w.go_button) and "about" in w.box.note.text(),
+          "al borrarlo deja de enviarse y se puede volver a descargar")
+    _qt.cierra(w)
+
+
 def aspecto():
     usa("tabiclv2")
     w, _ = _qt.abre(OWModelExplorer)
@@ -472,7 +729,8 @@ def aspecto():
 
 
 if __name__ == "__main__":
-    for parte in (catalogo, datos, descargar, dentro, en_vivo, columnas, para_que, aspecto):
+    for parte in (catalogo, datos, descargar, dentro, en_vivo, columnas, para_que,
+                  botones, en_segundo_plano, aspecto):
         print("-", parte.__name__)
         parte()
     fin()

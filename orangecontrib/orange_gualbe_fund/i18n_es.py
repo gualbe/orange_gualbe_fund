@@ -51,6 +51,17 @@ ES = {
     "Install the engine": "Instalar el motor",
     "Install and download": "Instalar y descargar",
     "Download the model": "Descargar el modelo",
+    "Download and use": "Descargar y usar",
+    "about {}": "unos {}",
+    "Asking for its description…": "Pidiendo su ficha…",
+    "If you accept them, it downloads {}.": "Si las aceptas, descarga {}.",
+    "{} is not on this computer. The list does not say how much it downloads: you will see it "
+    "before it starts.":
+        "{} no está en este ordenador. La lista no dice cuánto descarga: lo verás antes de empezar.",
+    "The list did not say its size. If you agree, press the button again.":
+        "La lista no decía su tamaño. Si te parece bien, vuelve a pulsar el botón.",
+    "It is bigger than the list said ({}). If you agree, press the button again.":
+        "Es más grande de lo que decía la lista ({}). Si te parece bien, vuelve a pulsar el botón.",
     "Install and sign in…": "Instalar e iniciar sesión…",
     "Sign in and download…": "Iniciar sesión y descargar…",
     "The engine is damaged. Repairing it downloads only what is wrong.":
@@ -285,10 +296,8 @@ ES = {
         "En las tareas que han respondido no hay ningún modelo así.",
     "Not everything could be asked ({}).": "No se ha podido preguntar por todo ({}).",
     "Press More models to ask again.": "Pulsa Más modelos para volver a preguntar.",
-    "Choose one and look inside to see its terms and its size. They have not been reviewed for this "
-    "add-on.":
-        "Elige uno y míralo por dentro para ver sus condiciones y su tamaño. No están revisados "
-        "para este add-on.",
+    "Choose one to download it or to look inside. They have not been reviewed for this add-on.":
+        "Elige uno para descargarlo o mirarlo por dentro. No están revisados para este add-on.",
     "Hugging Face has no model that fits. Try with other words, or with any task.":
         "En Hugging Face no hay ningún modelo así. Prueba con otras palabras o con cualquier "
         "tarea.",
@@ -315,7 +324,29 @@ ES = {
     "Try with my data": "Probar con mis datos",
     "Trying it with your data…": "Probándolo con tus datos…",
     "Tried with your data": "Probado con tus datos",
-    "Look inside (uses the network)": "Mirar por dentro (usa la red)",
+    "Look inside": "Mirar por dentro",
+    "It draws its layers. It uses the network, but it does not download the model.":
+        "Dibuja sus capas. Usa la red, pero no descarga el modelo.",
+    "Its authors ask to request access on its page, and this add-on cannot do that.":
+        "Sus autores piden solicitar acceso en su página, y este add-on no puede hacerlo.",
+    "Go to its page": "Ir a su página",
+    "Nothing is sent to other widgets until you choose a model.":
+        "No se envía nada a otros widgets hasta que elijas un modelo.",
+    "Nothing is sent to other widgets: this model cannot be used.":
+        "No se envía nada a otros widgets: este modelo no se puede usar.",
+    "Nothing is sent to other widgets until it is downloaded.":
+        "No se envía nada a otros widgets hasta que esté descargado.",
+    "It is sent to other widgets, but they cannot use it until it is downloaded.":
+        "Se envía a otros widgets, pero no podrán usarlo hasta que esté descargado.",
+    "On this computer. It is being sent to other widgets.":
+        "En este ordenador. Se está enviando a otros widgets.",
+    "Downloading {} meanwhile.": "Mientras, se descarga {}.",
+    "Downloading {} meanwhile: {} %.": "Mientras, se descarga {}: {} %.",
+    "{} is waiting for you to confirm its download.": "{} espera a que confirmes su descarga.",
+    "{} has not been downloaded.": "{} no se ha descargado.",
+    "{} is now on this computer. It is not sent, because it is not the chosen one.":
+        "{} ya está en este ordenador. No se envía porque no es el elegido.",
+    "Choose it": "Elegirlo",
     "Reading its description, without downloading it…":
         "Leyendo su descripción, sin descargarlo…",
     "Inside, block by block": "Por dentro, bloque a bloque",

@@ -13,8 +13,23 @@ Model Explorer
    ones.
 
    **Outputs**: **Foundation Model**, the chosen model, for the other widgets of this add-on; and
-   **Catalogue**, a table with the models shown. The model is sent even if it is not downloaded
-   yet: the widget that receives it offers to do it.
+   **Catalogue**, a table with the models shown. A reviewed model is sent even if it is not
+   downloaded yet: the widget that receives it offers to do it. One from Hugging Face is sent once
+   it is downloaded; until then nothing is sent, and the other widgets use their default model. The
+   line under the buttons always says which case it is.
+
+   **To download a model and use it:**
+
+   1. Choose it, in either of the two tabs. On the right you see how much it downloads, with the
+      engine if it is missing.
+   2. Press **Download and use**. If the model has terms of use, you will see them first. If the
+      list of Hugging Face did not give its size, or it was much smaller than the real one, the
+      widget shows it and waits for you to press again.
+   3. When it finishes, the model is sent. Connect **Foundation Model** to Foundation Learner,
+      Foundation Forecaster or Foundation Embeddings.
+
+   The next time, choosing it in the list is enough: it is sent without downloading or asking
+   anything.
 
    **Reviewed models.** The map places each model by its download size and its date. The colour
    is its licence (green, free to use; orange, research only), the shape is the kind of data, and
@@ -32,7 +47,8 @@ Model Explorer
    improve on them, it says so.
 
    **Look inside** draws the blocks of the model and how many parameters each one has. For a
-   model that is not downloaded, only the index of its files is read.
+   model that is not downloaded, only the index of its files is read. It does not download the
+   model, and there is no need to press it before downloading.
 
    **Terms of use.** Research-only models show their terms before the first download, with a
    link to the whole text, and nothing is downloaded until you accept them. The label stays in
@@ -40,8 +56,11 @@ Model Explorer
    even if it arrives in a file somebody gives you; if they have been modified, it can no longer be
    recognised, and the add-on can only show the licence that the file declares.
 
-   **Pausing.** A download can be paused and resumed, and looking at another model does not stop
-   it. What is already downloaded is not lost.
+   **Pausing.** A download can be paused and resumed. What is already downloaded is not lost.
+
+   **Choosing another model during a download** does not stop it: a line at the top of the panel
+   says how it goes, and lets you pause it. When it finishes, it is not sent in place of the one you
+   have chosen: that line says so, and **Choose it** takes you to it and sends it.
 
    **More in Hugging Face** searches among thousands of models published by other people. They
    have not been reviewed for this add-on: read their page. Write some words, choose a task, or
@@ -50,7 +69,7 @@ Model Explorer
    press. *Usable* says whether the add-on knows how to use that family and the model offers its
    weights in a safe format, and **Only those I can use** hides the others: for tables there are
    very few. *Size* is approximate, as Hugging Face gives it in the list; the exact one appears when
-   you look inside. A dash means that the list does not say it. *Updated* is the last time its
+   you download it or look inside. A dash means that the list does not say it. *Updated* is the last time its
    authors changed it.
 
    *Task* says what each model is for: some tables models only classify, others only predict values,
@@ -68,6 +87,10 @@ Model Explorer
    prove that the model works well there: try it with your data. Hover over it to see where it comes
    from and, if there are any, with which data sets its authors report results. The list of areas
    filters the models already fetched.
+
+   If a model cannot be used, the panel says why instead of offering to download it: the add-on
+   does not know its family yet, it has no weights in a safe format, or its authors ask you to
+   request access on their page.
 
    No code that comes with a model is
    ever run. Hugging Face limits how many times it can be asked in a few minutes; if you reach the
@@ -91,8 +114,22 @@ Model Explorer
    **Entrada**: **Data** (opcional), para ver qué modelos los admiten y probar los descargados.
 
    **Salidas**: **Foundation Model**, el modelo elegido, para los demás widgets de este add-on; y
-   **Catalogue**, una tabla con los modelos que se ven. El modelo se envía aunque no esté
-   descargado: el widget que lo recibe se ofrece a hacerlo.
+   **Catalogue**, una tabla con los modelos que se ven. Un modelo revisado se envía aunque no
+   esté descargado: el widget que lo recibe se ofrece a hacerlo. Uno de Hugging Face se envía
+   cuando está descargado; hasta entonces no se envía nada, y los demás widgets usan su modelo por
+   defecto. La línea que hay debajo de los botones dice siempre en qué caso estás.
+
+   **Para descargar un modelo y usarlo:**
+
+   1. Elígelo, en cualquiera de las dos pestañas. A la derecha ves cuánto descarga, con el motor si
+      falta.
+   2. Pulsa **Descargar y usar**. Si el modelo tiene condiciones de uso, las verás antes. Si la
+      lista de Hugging Face no decía su tamaño, o era mucho menor que el de verdad, el widget te lo
+      enseña y espera a que vuelvas a pulsar.
+   3. Al terminar, el modelo se envía. Conecta **Foundation Model** a Foundation Learner, Foundation
+      Forecaster o Foundation Embeddings.
+
+   La próxima vez basta con elegirlo en la lista: se envía sin descargar ni preguntar nada.
 
    **Modelos revisados.** El mapa coloca cada modelo por el tamaño de su descarga y su fecha. El
    color es la licencia (verde, uso libre; naranja, solo investigación), la forma es el tipo de
@@ -109,7 +146,8 @@ Model Explorer
    lo dice.
 
    **Mirar por dentro** dibuja los bloques del modelo y cuántos parámetros tiene cada uno. De un
-   modelo sin descargar solo se lee el índice de sus ficheros.
+   modelo sin descargar solo se lee el índice de sus ficheros. No descarga el modelo, y no hace
+   falta pulsarlo antes de descargar.
 
    **Condiciones de uso.** Los modelos solo para investigación enseñan sus condiciones antes de la
    primera descarga, con un enlace al texto completo, y no se descarga nada hasta que las aceptas.
@@ -118,8 +156,11 @@ Model Explorer
    han modificado ya no se puede reconocer, y el add-on solo puede enseñar la licencia que el
    archivo declara.
 
-   **Pausa.** Una descarga se puede parar y reanudar, y mirar otro modelo no la detiene. Lo ya
-   descargado no se pierde.
+   **Pausa.** Una descarga se puede parar y reanudar. Lo ya descargado no se pierde.
+
+   **Elegir otro modelo durante una descarga** no la detiene: una línea en lo alto del panel dice
+   cómo va y permite pausarla. Al terminar no se envía en lugar del que tienes elegido: esa línea lo
+   dice, y **Elegirlo** te lleva a él y lo envía.
 
    **Más en Hugging Face** busca entre miles de modelos que publican otras personas. No están
    revisados para este add-on: lee su página. Escribe unas palabras, elige una tarea, o déjalo todo
@@ -127,7 +168,7 @@ Model Explorer
    de cada tarea, y **Más modelos**, los siguientes; la red solo se usa cuando pulsas. *Usable*
    dice si el add-on sabe usar esa familia y el modelo ofrece sus pesos en un formato seguro,
    y **Solo los que puedo usar** esconde los demás: para tablas hay muy pocos. *Tamaño* es
-   aproximado, el que da Hugging Face en la lista; el exacto sale al mirar por dentro. Un guion
+   aproximado, el que da Hugging Face en la lista; el exacto sale al descargarlo o al mirarlo por dentro. Un guion
    quiere decir que la lista no lo dice. *Actualizado* es la última vez que sus autores lo
    cambiaron.
 
@@ -146,6 +187,10 @@ Model Explorer
    demuestra que el modelo funcione bien ahí: pruébalo con tus datos. Al pasar el ratón se ve de dónde
    sale y, si los hay, con qué conjuntos publican resultados sus autores. La lista de áreas filtra los
    modelos ya traídos.
+
+   Si un modelo no se puede usar, el panel dice por qué en vez de ofrecer su descarga: el add-on
+   todavía no conoce su familia, no tiene pesos en un formato seguro, o sus autores piden solicitar
+   acceso en su página.
 
    Nunca se ejecuta código que venga con un modelo. Hugging Face limita
    cuántas veces se le puede preguntar en unos minutos; si llegas al límite, el widget dice cuánto
