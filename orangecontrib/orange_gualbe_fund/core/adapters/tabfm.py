@@ -6,8 +6,6 @@
 Los pesos no son de uso comercial. La biblioteca publicada (1.0.1) es la de TabFM 1.0; la 1.1 se
 carga con ella de forma estricta, así que, si su red fuera otra, daría error y no números malos.
 """
-import os
-
 from .base import Loaded, ModelError
 from .table import TableAdapter
 
@@ -25,12 +23,11 @@ class TabFM(TableAdapter):
         from tabfm.src.pytorch.tabfm_v1_0_0 import TabFM_HF
         self._no_delta(delta)
         try:
-            net = TabFM_HF.from_pretrained(os.path.join(folder, part.strip("/")),
-                                           local_files_only=True)
+            # con ``subfolder`` lee la tarea de su config.json, como al bajarlo de su página
+            net = TabFM_HF.from_pretrained(folder, subfolder=part.strip("/"))
         except (RuntimeError, TypeError) as e:
             raise ModelError("The library of the engine cannot open this version of the "
                              "model.") from e
-        # en coma flotante de 16 bits, como lo carga la propia biblioteca
         return Loaded(net.to(torch.bfloat16).to(device).eval(), device)
 
     @staticmethod
@@ -52,5 +49,8 @@ class TabFM(TableAdapter):
 
     def regress(self, model, x, y, new, levels, params, options):
         from tabfm import TabFMRegressor
-        est = TabFMRegressor(model=model.module, **options)
-        return est.fit(self._frame(x, params), y).predict(self._frame(new, params)), None
+        est, center = TabFMRegressor(model=model.module, **options), 0.0
+        if model.device == "mps":            # la biblioteca le pasaría float64, que no admite
+            center = y.mean()                # centrado, para no perder cifras al pasar a 32 bits
+            y = (y - center).astype("float32")
+        return est.fit(self._frame(x, params), y).predict(self._frame(new, params)) + center, None

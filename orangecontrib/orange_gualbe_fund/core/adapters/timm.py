@@ -2,9 +2,6 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Modelos de timm: MobileNet, EfficientNet, ResNet, ViT, DINOv3, ConvNeXt V2…"""
-import json
-import os
-
 from .base import Loaded, ModelError
 from .image import ImageAdapter
 
@@ -16,16 +13,7 @@ class Timm(ImageAdapter):
         import timm
         from timm.data import create_transform, resolve_data_config
         self._no_delta(delta)
-        with open(os.path.join(folder, "config.json"), encoding="utf-8") as f:
-            config = json.load(f)
-        cfg = dict(config.get("pretrained_cfg") or {})
-        kwargs = dict(config.get("model_args") or {})
-        for key in ("num_classes", "global_pool"):
-            if key in config:
-                kwargs.setdefault(key, config[key])
-        net = timm.create_model(config["architecture"], pretrained=False, pretrained_cfg=cfg,
-                                checkpoint_path=os.path.join(folder, "model.safetensors"),
-                                **kwargs)
+        net = timm.create_model("local-dir:" + folder, pretrained=True)
         transform = create_transform(**resolve_data_config({}, model=net))
         return Loaded(net.eval().to(device), device, transform)
 

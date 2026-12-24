@@ -1,0 +1,3 @@
+# Los tests del sdist necesitan sus utilidades (_util.py, _claves_i18n.py).
+recursive-include tests *.py
+global-exclude *.py[cod] __pycache__ .DS_Store

@@ -101,7 +101,10 @@
      "digest": "bdc7dbd5e4ff21f8f0456fcf90c6b7cdf72dbea960f2d05b19bec19f9b3d4ed0",
      "name": "classifier",
      "convert": "tabicl",
-     "converted": {}
+     "converted": {
+      "classifier.safetensors": "7e2d14177de3ca993b9810595c82fd49cd2c889d0baf078287b7790b018ee46b",
+      "classifier.json": "8f4067cf319c443dd04108ba75893a1cd8459499ab8f9661643ccca49666b3cd"
+     }
     },
     {
      "path": "tabicl-regressor-v2-20260212.ckpt",
@@ -109,7 +112,10 @@
      "digest": "0db9cb538f114e79026bf08f45f41ad8dd7ad2de2aaca9a5ca8cd3bd9748ae7a",
      "name": "regressor",
      "convert": "tabicl",
-     "converted": {}
+     "converted": {
+      "regressor.safetensors": "fc9044b8d5e8b71d4fe9f5381789d13e633542514d88923a473e09be696dd4c1",
+      "regressor.json": "3c6913a8b0f85098908174f8df8ad536cd945df8b7e181e9c854f7c8f088dddb"
+     }
     }
    ],
    "trained_on": {
@@ -121,7 +127,7 @@
     "es": "Funciona mejor con entre 300 y 100.000 filas. Pierde calidad con mucho más de 100 columnas."
    },
    "published": "2026-02-18",
-   "parameters": null
+   "parameters": 56097249
   },
   {
    "family": "Chronos-3",

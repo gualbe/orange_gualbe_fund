@@ -212,8 +212,21 @@ MODELOS = [
 ]
 
 # Huellas de lo que deja la conversión de cada .ckpt con el motor fijado, y sus parámetros
-CONVERTIDOS = {}
-PARAMETROS = {}
+CONVERTIDOS = {
+    "tabicl-classifier-v2-20260212.ckpt": {
+        "classifier.safetensors":
+            "7e2d14177de3ca993b9810595c82fd49cd2c889d0baf078287b7790b018ee46b",
+        "classifier.json":
+            "8f4067cf319c443dd04108ba75893a1cd8459499ab8f9661643ccca49666b3cd",
+    },
+    "tabicl-regressor-v2-20260212.ckpt": {
+        "regressor.safetensors":
+            "fc9044b8d5e8b71d4fe9f5381789d13e633542514d88923a473e09be696dd4c1",
+        "regressor.json":
+            "3c6913a8b0f85098908174f8df8ad536cd945df8b7e181e9c854f7c8f088dddb",
+    },
+}
+PARAMETROS = {"tabiclv2": 56097249}           # los dos juntos
 
 
 def pide(url):

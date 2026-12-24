@@ -181,13 +181,13 @@ def download(store: Store, entry: Entry, http: Http = None, client=None, progres
     for f in entry.files:
         plain = ":" not in f.digest and not f.convert
         if plain and store.has(f.digest, f.size):
-            paths[f] = (f.digest, f.size)
+            paths[f.path] = (f.digest, f.size)
         else:
             path = os.path.join(folder, f.digest.replace(":", "-"))
             http.download(entry.url(f), path, f.size, f.digest,
                           progress and (lambda n, base=done: progress(base + n, entry.size)),
                           should_stop)
-            paths[f] = path
+            paths[f.path] = path
         done += f.size
         if progress:
             progress(done, entry.size)
@@ -197,10 +197,10 @@ def download(store: Store, entry: Entry, http: Http = None, client=None, progres
             if f.convert:
                 target = os.path.join(tmp, str(n))
                 os.mkdir(target)
-                contents.update(client.convert(f.convert, paths[f], target, f.name,
+                contents.update(client.convert(f.convert, paths[f.path], target, f.name,
                                                should_stop=should_stop))
             else:
-                contents[f.target] = paths[f]
+                contents[f.target] = paths[f.path]
         if damaged:
             for name in damaged:
                 source = contents[name]
