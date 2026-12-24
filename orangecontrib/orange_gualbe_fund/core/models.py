@@ -206,6 +206,18 @@ class Models:
         return self._run("embed", version, "image", params, arrays, **kw)
 
 
+    def thumbnails(self, paths, size=8, progress=None, should_stop=None):
+        """``pixels``: cada imagen reducida a ``size`` × ``size``, en una fila. No usa ningún
+        modelo; las que no se pueden abrir salen en ``data["failures"]`` y con NaN."""
+        return self.client.request("thumbnails", {"paths": [str(p) for p in paths], "size": size},
+                                   {}, progress, should_stop)
+
+    def memory(self):
+        """``(RAM, memoria de la GPU)`` del proceso motor, con todo lo que tiene cargado."""
+        data = self.client.request("status").data
+        return data["ram_bytes"], data["gpu_bytes"]
+
+
 def _series(series):
     series = list(series)
     if not series:

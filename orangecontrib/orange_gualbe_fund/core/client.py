@@ -57,6 +57,7 @@ class Answer:
     device: str = None
     seconds: float = 0.0
     warnings: tuple = ()                    # LocalizedMessage
+    loading: float = 0.0                    # de ``seconds``, lo que tardó en cargar el modelo
 
 
 class Client:
@@ -172,7 +173,8 @@ class Client:
                 raise WorkerError(message["key"], *map(_rich, message["fmt"]))
             else:
                 return Answer(message["data"], arrays, message["device"], message["seconds"],
-                              tuple(LocalizedMessage(k, *f) for k, f in message["warnings"]))
+                              tuple(LocalizedMessage(k, *f) for k, f in message["warnings"]),
+                              message.get("loading", 0.))
 
     # -- vida del proceso ----------------------------------------------------------------
 

@@ -374,6 +374,53 @@ ES = {
         "No es una imagen, o su formato no se admite.",
     "The image is damaged: {}":
         "La imagen está dañada: {}",
+
+    # - Foundation Evaluation -
+    "Exponential smoothing": "Suavizado exponencial",
+    "Gradient boosting (scikit-learn)": "Árboles potenciados (scikit-learn)",
+    "Simple exponential smoothing": "Suavizado exponencial simple",
+    "{} series are too short for this horizon and are left out: {}.":
+        "{} series son demasiado cortas para este horizonte y quedan fuera: {}.",
+    "{} series do not change before the steps to forecast and are left out: {}.":
+        "{} series no cambian antes de los pasos que hay que pronosticar y quedan fuera: {}.",
+    "That evaluation does not say how to repeat it.": "Esa evaluación no dice cómo repetirla.",
+    "To evaluate a model, at least {} rows with a known target are needed, and there are {}.":
+        "Para evaluar un modelo hacen falta al menos {} filas con el objetivo conocido, y hay {}.",
+    "The target is the same in all the rows: there is nothing to predict.":
+        "El objetivo es igual en todas las filas: no hay nada que predecir.",
+    "In every cut, the rows to learn from have the same target: choose another way to divide the "
+    "data.":
+        "En todos los cortes, las filas de las que se aprende tienen el mismo objetivo: elige "
+        "otra forma de dividir los datos.",
+    "The series are too short to forecast {} steps: with the longest one, up to {} can be "
+    "evaluated.":
+        "Las series son demasiado cortas para pronosticar {} pasos: con la más larga se pueden "
+        "evaluar hasta {}.",
+    "{} is not for this kind of data.": "{} no es para este tipo de datos.",
+    "Only a finished evaluation, with its reference, can be saved.":
+        "Solo se puede guardar una evaluación terminada y con su referencia.",
+    "The data is not the one of that evaluation: it has other columns.":
+        "Los datos no son los de esa evaluación: tienen otras columnas.",
+    "{} rows without a target are not used.": "No se usan {} filas sin objetivo.",
+    "Measured with {} rows chosen at random out of {}.":
+        "Medido con {} filas elegidas al azar de {}.",
+    "All the rows are of the same group: they cannot be divided.":
+        "Todas las filas son del mismo grupo: no se pueden dividir.",
+    "{} cuts are left out for everyone: all their rows to learn from have the same target.":
+        "{} cortes quedan fuera para todos: las filas de las que se aprende tienen el mismo "
+        "objetivo.",
+    "The series do not change: there is nothing to forecast.":
+        "Las series no cambian: no hay nada que pronosticar.",
+    "There is only room for {} of the {} origins.": "Solo caben {} de los {} orígenes.",
+    "{} images cannot be used: {}.": "{} imágenes no se pueden usar: {}.",
+    "There are only {} groups: the data is divided into {} parts.":
+        "Solo hay {} grupos: los datos se dividen en {} partes.",
+    "In {} of the {} cuts there are classes to predict that are not among the rows to learn from:"
+    " nobody can get them right there.":
+        "En {} de los {} cortes hay clases que predecir que no están en las filas de las que se "
+        "aprende: ahí nadie puede acertarlas.",
+    "The calculation failed: {}": "El cálculo ha fallado: {}",
+    "Reading the images…": "Leyendo las imágenes…",
 }
 
 from .i18n_es import ES as _ES_UI  # noqa: E402

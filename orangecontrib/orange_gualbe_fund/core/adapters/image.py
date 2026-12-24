@@ -32,6 +32,21 @@ def why_not(source, error):
     return "The image is damaged: {}", ("%s: %s" % (type(error).__name__, str(error)[:120]),)
 
 
+def thumbnails(paths, size, ctx):
+    """``(fallos, píxeles)``: cada imagen reducida a ``size`` × ``size`` × 3, en una fila."""
+    out, failures = np.full((len(paths), size * size * 3), np.nan, dtype=np.float32), []
+    for i, path in enumerate(paths):
+        if i % 16 == 0:
+            ctx.progress("Reading the images…", i, len(paths))
+        try:
+            image = ImageAdapter._open(path)      # pylint: disable=protected-access
+            out[i] = np.asarray(image.resize((size, size), 2), dtype=np.float32).ravel()
+        except Exception as e:  # pylint: disable=broad-except
+            text, fmt = why_not(path, e)
+            failures.append([i, text, list(fmt)])
+    return failures, out
+
+
 class ImageAdapter(Adapter):
     data = "image"
     OPTIONS = {"batch_size": int}

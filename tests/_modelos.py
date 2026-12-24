@@ -52,6 +52,9 @@ class Motor:
         self.llamadas.append(("remove", part))
         self.estado = {p: api.MISSING for p in self.parts}
 
+    def versions(self):
+        return {"torch": "2.9.1", "tabicl": "2.0.0", "pillow": "12.0"}
+
     def size_on_disk(self):
         return {"cp311": 800 * 10 ** 6}
 
@@ -82,6 +85,10 @@ class Cliente:
         return Answer(data, out, "cpu", .01, tuple(self.avisos))
 
     def _contesta(self, op, params, a):
+        if op == "status":
+            return {"models": [], "ram_bytes": 10 ** 9, "gpu_bytes": 0}, {}
+        if op == "thumbnails":
+            return self._reducidas(params["paths"], params["size"])
         if "paths" in params:
             return self._imagenes(params["paths"])
         if "series" in params:
@@ -94,6 +101,13 @@ class Cliente:
             return {}, {"prediction": y[cerca].mean(axis=1)}
         p = np.stack([(y[cerca] == k).mean(axis=1) for k in range(params["classes"])], axis=1)
         return {}, {"proba": p}
+
+    @staticmethod
+    def _reducidas(rutas, lado):
+        from orangecontrib.orange_gualbe_fund.core.adapters.image import thumbnails
+        nada = type("Ctx", (), {"progress": staticmethod(lambda *a: None)})
+        fallos, pixeles = thumbnails(rutas, lado, nada)
+        return {"failures": fallos}, {"pixels": pixeles}
 
     @staticmethod
     def _imagenes(rutas):

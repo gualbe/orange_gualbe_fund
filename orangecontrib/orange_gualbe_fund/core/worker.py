@@ -136,12 +136,14 @@ class Server:
         from orangecontrib.orange_gualbe_fund.core.cancel import Cancelled
         from orangecontrib.orange_gualbe_fund.i18n import LocalizedError
         ctx, start = Context(self, message), time.perf_counter()
+        self.loading = 0.
         try:
             ctx.check()
             work = getattr(self, "do_" + message["op"])
             data, out, device = work(message["params"], arrays, ctx)
             reply = {"type": "result", "id": ctx.id, "data": data, "device": device,
-                     "seconds": time.perf_counter() - start, "warnings": ctx.warnings}
+                     "seconds": time.perf_counter() - start, "loading": self.loading,
+                     "warnings": ctx.warnings}
             self.send(reply, out)
         except Cancelled:
             self.send({"type": "cancelled", "id": ctx.id})
@@ -190,7 +192,7 @@ class Server:
 
     def model(self, adapter, spec, part, device, ctx):
         """El modelo cargado, de la memoria o del disco."""
-        key = (spec["id"], part, device)
+        key, start = (spec["id"], part, device), time.perf_counter()
         if key not in self.models:
             # comparar varios modelos por particiones no debe cargarlos en cada una
             size = sum(os.path.getsize(f["path"]) for group in ("files", "delta")
@@ -217,6 +219,7 @@ class Server:
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
             ctx.progress("Loading the model…", 1, 1)
+            self.loading += time.perf_counter() - start
         self.models.move_to_end(key)
         return self.models[key]
 
@@ -290,6 +293,12 @@ class Server:
 
     def do_embed(self, params, arrays, ctx):
         return self._use("embed", params, arrays, ctx)
+
+    def do_thumbnails(self, params, arrays, ctx):
+        """Las imágenes reducidas a ``size`` × ``size``, sin ningún modelo ni PyTorch."""
+        from orangecontrib.orange_gualbe_fund.core.adapters.image import thumbnails
+        failures, pixels = thumbnails(params["paths"], params["size"], ctx)
+        return {"failures": failures}, {"pixels": pixels}, None
 
     def do_obtain(self, params, arrays, ctx):
         """Consigue los pesos de un modelo con la biblioteca de sus autores."""
