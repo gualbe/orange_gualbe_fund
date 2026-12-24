@@ -22,7 +22,7 @@ Foundation Learner
    them, you are told before computing.
 
    **Images.** The model turns each image into numbers, and a linear classifier or regression
-   learns from them. Get the images with Foundation Embeddings or with Import Images. When learning, an
+   learns from them. Get the images with :ref:`foundation embeddings` or with Import Images. When learning, an
    image that cannot be opened is an error that says which one it is; when predicting, it is left
    without a prediction.
 
@@ -58,7 +58,7 @@ Foundation Learner
    datos los pasan, se avisa antes de calcular.
 
    **Imágenes.** El modelo convierte cada imagen en números, y de ellos aprende un clasificador o
-   una regresión lineal. Consigue las imágenes con Foundation Embeddings o con Import Images. Al
+   una regresión lineal. Consigue las imágenes con :ref:`foundation embeddings` o con Import Images. Al
    aprender, una imagen que no se abre es un error que dice cuál es; al predecir, se queda sin
    predicción.
 

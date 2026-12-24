@@ -22,3 +22,5 @@ Primera versión (en construcción, sin publicar).
   Score Pro y Predictions, y se guarda con la referencia al modelo, no con sus pesos.
 - **Foundation Forecaster**: pronóstico de una o varias series con su abanico de incertidumbre, covariables y
   prueba con el final escondido. Compatible con Orange3-Timeseries, sin necesitarlo.
+- **Foundation Embeddings**: representación de las imágenes de una carpeta o de una tabla, con un mapa de
+  miniaturas en el que se seleccionan. No necesita Image Analytics.

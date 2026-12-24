@@ -8,6 +8,7 @@ tablas valen en los dos sentidos. No hace falta tenerlo instalado.
 """
 import os
 import threading
+import uuid
 from collections import OrderedDict
 from urllib.parse import urlparse
 from urllib.request import url2pathname
@@ -19,12 +20,15 @@ from Orange.data import DiscreteVariable, Domain, StringVariable, Table
 from . import runtime
 from .core.adapters.base import ModelError
 from .core.cancel import check
+from .core.files import read_json, write_json
 from .i18n import LocalizedMessage
 
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif",
               ".hif")
 MAX_CACHE = 256 << 20
 MAX_IMAGES = 200000
+BATCH = 256                       # al parar se conserva lo de las tandas acabadas
+FOLDERS = "folders.json"
 
 
 # -- tablas ----------------------------------------------------------------------------------
@@ -120,6 +124,51 @@ def read_folder(folder, should_stop=None):
     return table
 
 
+# -- la carpeta elegida, sin su ruta en el flujo ------------------------------------------------
+
+def remember_folder(folder, workflow_folder=None):
+    """Lo que se guarda en el flujo de una carpeta: su nombre, una clave y, si está dentro de la
+    del flujo, dónde. La ruta completa se queda en este ordenador, en la carpeta del add-on."""
+    folder = os.path.abspath(folder)
+    path = os.path.join(runtime.models().store.root, FOLDERS)
+    known = _known_folders(path)
+    key = next((k for k, v in known.items() if v == folder), None)
+    if key is None:
+        key = uuid.uuid4().hex
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_json(path, {**known, key: folder})
+    return {"name": os.path.basename(folder), "key": key,
+            "inside": inside_of(folder, workflow_folder)}
+
+
+def inside_of(folder, workflow_folder):
+    if workflow_folder:
+        try:
+            inside = os.path.relpath(folder, workflow_folder)
+        except ValueError:                       # en otra unidad de Windows
+            return ""
+        if inside.split(os.sep)[0] != os.pardir:
+            return inside.replace(os.sep, "/")
+    return ""
+
+
+def _known_folders(path):
+    try:
+        found = read_json(path)
+        return {k: v for k, v in found.items() if isinstance(v, str)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def recall_folder(saved, workflow_folder=None):
+    """La ruta de una carpeta guardada en un flujo, o ``None`` si aquí no se sabe cuál es."""
+    if saved["inside"] and workflow_folder:
+        folder = os.path.normpath(os.path.join(workflow_folder, saved["inside"]))
+        if os.path.isdir(folder) and inside_of(folder, workflow_folder):
+            return folder
+    return _known_folders(os.path.join(runtime.models().store.root, FOLDERS)).get(saved["key"])
+
+
 # -- representación ----------------------------------------------------------------------------
 
 class _Cache:
@@ -179,19 +228,9 @@ def embed(ref, files, device="auto"):
             first.setdefault(k, i)
     if first:
         runtime.require(ref)
-        order = list(first)
-        answer = runtime.models().embed_images(
-            ref.version, [k[1] for k in order], strict=False, device=device, **runtime.hooks())
-        runtime.tell(answer.warnings)
-        wrong = {order[i]: LocalizedMessage(text, *fmt)
-                 for i, text, fmt in answer.data["failures"]}
-        fresh = {}
-        if "embedding" in answer.arrays:
-            matrix = np.asarray(answer.arrays["embedding"], dtype=np.float32)
-            for i, k in enumerate(order):
-                if k not in wrong:
-                    fresh[k] = matrix[i].copy()
-                    cache.put(k, fresh[k])
+        order, fresh, wrong = list(first), {}, {}
+        for a in range(0, len(order), BATCH):
+            _embed_some(ref, order[a:a + BATCH], device, fresh, wrong, a, len(order))
         for i, k in enumerate(keys):
             if k is not None and rows[i] is None:
                 if k in wrong:
@@ -204,6 +243,26 @@ def embed(ref, files, device="auto"):
         if r is not None:
             out[i] = r
     return out, sorted(failures.items())
+
+
+def _embed_some(ref, order, device, fresh, wrong, before, total):
+    """Representa una tanda y la deja en ``fresh`` y en la caché; lo que falla, en ``wrong``."""
+    hooks = runtime.hooks()
+    tell = hooks.get("progress")
+    if tell is not None:
+        hooks["progress"] = lambda stage, done, of: tell(
+            stage, before + len(order) * done / of if of else 0, total if of else 0)
+    answer = runtime.models().embed_images(ref.version, [k[1] for k in order], strict=False,
+                                           device=device, **hooks)
+    runtime.tell(answer.warnings)
+    wrong.update((order[i], LocalizedMessage(text, *fmt))
+                 for i, text, fmt in answer.data["failures"])
+    if "embedding" in answer.arrays:
+        matrix = np.asarray(answer.arrays["embedding"], dtype=np.float32)
+        for i, k in enumerate(order):
+            if k not in wrong:
+                fresh[k] = matrix[i].copy()
+                cache.put(k, fresh[k])
 
 
 def explain(files, failures, limit=3):

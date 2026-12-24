@@ -144,6 +144,40 @@ ES = {
     "This model is not fitted to the data: it has no fitted values.":
         "Este modelo no se ajusta a los datos: no tiene valores ajustados.",
     "Fit the model to a series first.": "Ajusta antes el modelo a una serie.",
+    # - Foundation Embeddings -
+    "Choose a folder…": "Elegir una carpeta…",
+    "Folder with images": "Carpeta con imágenes",
+    "Each subfolder is a class.": "Cada subcarpeta es una clase.",
+    "From the data connected: {} rows": "De los datos conectados: {} filas",
+    "Map": "Mapa",
+    "Place them:": "Colocarlas:",
+    "Quick (PCA)": "Rápido (PCA)",
+    "By groups (t-SNE)": "Por grupos (t-SNE)",
+    "Color:": "Color:",
+    "(no color)": "(sin color)",
+    "Size:": "Tamaño:",
+    "See the whole map": "Ver todo el mapa",
+    "Drawing the map…": "Dibujando el mapa…",
+    "Choose a folder with images, or connect a table that has them.":
+        "Elige una carpeta con imágenes, o conecta una tabla que las tenga.",
+    "The folder {} is not known on this computer: choose it again.":
+        "En este ordenador no se sabe dónde está la carpeta {}: elígela de nuevo.",
+    "The data has no rows.": "Los datos no tienen filas.",
+    "None of the images can be used: {}.": "No se puede usar ninguna de las imágenes: {}.",
+    "{} images, {} columns.": "{} imágenes, {} columnas.",
+    "Selected: {}.": "Seleccionadas: {}.",
+    "The most alike image is of the same class in {} of the cases; at random, it would be in {}.":
+        "La imagen más parecida es de la misma clase en el {} de los casos; al azar lo sería en "
+        "el {}.",
+    "Alike images are close; the distance between far groups means nothing.":
+        "Las imágenes parecidas quedan cerca; la distancia entre grupos lejanos no significa nada.",
+    "The map keeps {} of the differences between the images.":
+        "El mapa conserva el {} de las diferencias entre las imágenes.",
+    "There are too few images for t-SNE: they are placed with PCA.":
+        "Hay muy pocas imágenes para t-SNE: se colocan con PCA.",
+    "Drag to select, use the wheel to zoom and the right button to move.":
+        "Arrastra para seleccionar, amplía con la rueda y muévete con el botón derecho.",
+    "and {} more": "y {} más",
     # - Model Explorer -
     "Filter": "Filtro",
     "Words in the name": "Palabras del nombre",

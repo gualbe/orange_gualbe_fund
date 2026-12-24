@@ -24,8 +24,9 @@ from orangewidget.workflow.widgetsscheme import WidgetsScheme
 
 NUESTRO = "orangecontrib.orange_gualbe_fund"
 MODULOS = ["_fuente", "Orange.widgets.data.owtable", "Orange.widgets.evaluate.owtestandscore",
-           "Orange.widgets.evaluate.owpredictions"] + [
-    NUESTRO + ".widgets.ow" + m for m in ("modelexplorer", "foundationlearner", "foundationforecaster")]
+           "Orange.widgets.evaluate.owpredictions"] + [NUESTRO + ".widgets.ow" + m for m in (
+               "modelexplorer", "foundationlearner", "foundationforecaster",
+               "foundationembeddings")]
 try:
     import orangecontrib.timeseries.widgets.owmodelevaluation as _evalua
     MODULOS.append(_evalua.__name__)
@@ -81,6 +82,7 @@ def main():
             ("OWFuente", "Data", "OWFoundationLearner", "Data"),
             ("OWFuente", "Data", "OWTestAndScore", "Data"),
             ("OWFuente", "Data", "OWPredictions", "Data"),
+            ("OWModelExplorer", "Foundation Model", "OWFoundationEmbeddings", "Foundation Model"),
             ("OWFoundationLearner", "Learner", "OWTestAndScore", "Learner"),
             ("OWFoundationLearner", "Model", "OWPredictions", "Predictors")):
         s.add_link(SchemeLink(nodos[de], nodos[de].output_channel(salida),
