@@ -19,7 +19,8 @@ LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "S
             "WorkerDied", "BusyError", "WeightsError", "progress", "_say", "__init__"}
 
 NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario
-                  "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models"}
+                  "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models",
+                  "p < ", "p = ", " (GPU)"}
 SIGLAS = {"AUC", "MCC", "F1", "sMAPE", "R²", "RMSE"}
 FIJOS = {"_SPANISH", "name", "description", "icon", "keywords", "priority", "__all__"}   # no se traducen
 
@@ -53,7 +54,7 @@ def _de_widget(arbol):
         if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in FIJOS:
             fuera.update(ast.walk(n.value))
         if isinstance(n, ast.Call) and _llamada(n) in (
-                "Input", "Output", "ContinuousVariable", "DiscreteVariable", "StringVariable",
+                "Input", "MultiInput", "Output", "ContinuousVariable", "DiscreteVariable", "StringVariable",
                 "TimeVariable", "getattr", "setattr", "hasattr"):
             fuera.update(ast.walk(n))
         if isinstance(n, ast.JoinedStr):
@@ -69,9 +70,13 @@ def claves():
     out = {t: "trial.py" for t in ("Accuracy", "Log loss", "RMSE", "R²", "Relative error (MASE)",
                                    "Mean error (MAE)")}
     # tablas de nombres que están fuera de los widgets
-    from orangecontrib.orange_gualbe_fund import scores
+    from orangecontrib.orange_gualbe_fund import references, scores
     from orangecontrib.orange_gualbe_fund.core import lineage
     out.update((t, "scores.py") for t, _ in scores.METRICS.values() if t not in SIGLAS)
+    out.update((t, "references.py") for t in references.supervised(True)
+               + references.supervised(False) + references.forecasting(True)
+               + [references.TREES, references.SIMPLE_SMOOTHING]
+               if t != references.CATBOOST)
     out.update((t, "lineage.py") for f in lineage._FIELDS for t in f[:2])
     out.update((g, "lineage.py") for g, _ in lineage._NESTED)
     out["Saved options not recognised, set to their default value: {}"] = "_i18n_qt.py"

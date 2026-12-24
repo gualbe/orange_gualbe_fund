@@ -611,4 +611,154 @@ ES = {
         "{} versiones no se pueden leer, y no se borra nada suyo: {}",
     "Its licence forbids {}.": "Su licencia prohíbe {}.",
     "{} more details are the same.": "Hay {} datos más que son iguales.",
+
+    # - Foundation Evaluation -
+    "Time of one cut (the median). Loading happens only once and is not included.":
+        "Tiempo de un corte (la mediana). La carga ocurre una sola vez y no está incluida.",
+    "The same means a difference of less than one part in a thousand, or what two rows change: "
+    "the processor and the graphics card do not round alike.":
+        "Lo mismo quiere decir una diferencia menor que una parte en mil, o lo que cambian dos "
+        "filas: el procesador y la tarjeta gráfica no redondean igual.",
+    "Each series counts once, with the average of its origins (t test between series).":
+        "Cada serie cuenta una vez, con la media de sus orígenes (prueba t entre series).",
+    "Test corrected because the cuts share rows (Nadeau and Bengio).":
+        "Prueba corregida porque los cortes comparten filas (Nadeau y Bengio).",
+    "Repeated: it gives the same.": "Repetida: sale lo mismo.",
+    "Repeated: it does not give the same.": "Repetida: no sale lo mismo.",
+    "No model could be evaluated.": "No se ha podido evaluar ningún modelo.",
+    "No reference could be calculated: there is nothing to compare it with.":
+        "No se ha podido calcular ninguna referencia: no hay con qué compararlo.",
+    "{} improves on the best reference, {}: {}": "{} mejora a la mejor referencia, {}: {}",
+    "The difference may be due to chance.": "La diferencia puede deberse al azar.",
+    "The quantile loss and the width are in the units of the relative error.":
+        "La pérdida de cuantiles y la anchura están en las unidades del error relativo.",
+    "{} does worse than the best reference, {}: {}":
+        "{} queda peor que la mejor referencia, {}: {}",
+    "There are too few series to know whether the difference is chance.":
+        "Hay muy pocas series para saber si la diferencia se debe al azar.",
+    "There are too few cuts to know whether the difference is chance.":
+        "Hay muy pocos cortes para saber si la diferencia se debe al azar.",
+    "Each figure is the average of the cuts ({} finished, with {}). The best one, in green.":
+        "Cada cifra es la media de los cortes ({} terminados, con {}). La mejor, en verde.",
+    "Cost": "Coste",
+    "{} against {}": "{} frente a {}",
+    "{} does better here than the best reference, {}: {}":
+        "{} queda aquí mejor que la mejor referencia, {}: {}",
+    "{} does not improve on the best reference, {}: {}":
+        "{} no mejora a la mejor referencia, {}: {}",
+    "The interval should contain {} of the values.":
+        "El intervalo debería contener el {} de los valores.",
+    "The p values are corrected for making {} comparisons (Holm).":
+        "Los valores p están corregidos por hacer {} comparaciones (Holm).",
+    "Improvement": "Mejora",
+    "95% interval": "Intervalo del 95 %",
+    "Chance": "Azar",
+    "Learning": "Aprender",
+    "Predicting": "Predecir",
+    "Loading": "Cargar",
+    "Run on": "Calculado en",
+    "The engine has used up to {} of memory, with everything loaded.":
+        "El motor ha llegado a usar {} de memoria, con todo cargado.",
+    "It cannot be repeated: the connected data is not the data of that evaluation.":
+        "No se puede repetir: los datos conectados no son los de esa evaluación.",
+    "It cannot be repeated: the data is the same, but it is divided in another way.":
+        "No se puede repetir: los datos son los mismos, pero se dividen de otra forma.",
+    "Different now: {}.": "Ahora es distinto: {}.",
+    "Without intervals: {}.": "Sin intervalos: {}.",
+    "Improvement in {}": "Mejora en {}",
+    "So far, with {} of the {} cuts:": "Hasta ahora, con {} de los {} cortes:",
+    "{} to {}": "{} a {}",
+    "when predicting": "al predecir",
+    "Saved": "Guardada",
+    "Saved evaluations": "Evaluaciones guardadas",
+    "Now": "Ahora",
+    "{} has failed and has no figures:": "{} ha fallado y no tiene cifras:",
+    "Models": "Modelos",
+    "How to divide the data": "Cómo dividir los datos",
+    "Fewer rows, at random:": "Menos filas, al azar:",
+    "Compare by:": "Comparar por:",
+    "Save this evaluation in the model": "Guardar esta evaluación en el modelo",
+    "Mark as validated": "Marcar como validada",
+    "Repeat the last one saved": "Repetir la última guardada",
+    "Evaluate": "Evaluar",
+    "Columns:": "Columnas:",
+    "One for each:": "Una por cada:",
+    "Origins:": "Orígenes:",
+    "How many times each series is cut and its next steps are forecast. No origin sees what comes"
+    " after it.":
+        "Cuántas veces se corta cada serie y se pronostican sus pasos siguientes. Ningún origen "
+        "ve lo que viene después.",
+    "Parts:": "Partes:",
+    "Each part is predicted by a model that learns from the others.":
+        "Cada parte la predice un modelo que aprende de las demás.",
+    "Repetitions:": "Repeticiones:",
+    "How many times all the data is divided again, in another way.":
+        "Cuántas veces se vuelven a dividir todos los datos, de otra forma.",
+    "Keep together:": "Sin separar:",
+    "Rows with the same value in this column (a patient, a shop…) always go in the same part, and"
+    " the column is not used to predict.":
+        "Las filas con el mismo valor en esta columna (un paciente, una tienda…) van siempre en "
+        "la misma parte, y la columna no se usa para predecir.",
+    "Seed:": "Semilla:",
+    "The same seed divides the same data in the same way.":
+        "La misma semilla divide los mismos datos de la misma forma.",
+    "Result": "Resultado",
+    "Chart": "Gráfico",
+    "There is nothing to save yet: evaluate it first.":
+        "Aún no hay nada que guardar: evalúalo primero.",
+    "It has failed: there is nothing to save.": "Ha fallado: no hay nada que guardar.",
+    "Only a finished evaluation can be saved.": "Solo se puede guardar una evaluación terminada.",
+    "This evaluation is already saved.": "Esta evaluación ya está guardada.",
+    "How it was measured": "Cómo se ha medido",
+    "Conclusion": "Conclusión",
+    "There are no results yet.": "Aún no hay resultados.",
+    "The time left will be known after the first cut.":
+        "Lo que falta se sabrá tras el primer corte.",
+    "Continue": "Seguir",
+    "Try again what failed": "Reintentar lo que ha fallado",
+    "Connect the data to evaluate the models with.":
+        "Conecta los datos con los que evaluar los modelos.",
+    "Is it as sure as it says?": "¿Acierta tanto como dice?",
+    "Each series": "Cada serie",
+    "Each cut": "Cada corte",
+    "Steps ahead": "Pasos por delante",
+    "The lower, the better.": "Cuanto más bajo, mejor.",
+    "Its last evaluation does not improve on the best reference: it can be validated, but it will"
+    " be shown like that.":
+        "Su última evaluación no mejora a la mejor referencia: se puede validar, pero se enseñará"
+        " así.",
+    "It has no saved evaluations yet.": "Aún no tiene evaluaciones guardadas.",
+    "Origins": "Orígenes",
+    "About {} left.": "Quedan unos {}.",
+    "These results are of the previous settings: press Evaluate to redo them.":
+        "Estos resultados son de los ajustes anteriores: pulsa Evaluar para rehacerlos.",
+    "What they were trained on": "Con qué se entrenaron",
+    "If your data is public, it may be in there. A model that has already seen it does better "
+    "here than it would with new data.":
+        "Si tus datos son públicos, pueden estar ahí. Un modelo que ya los ha visto queda aquí "
+        "mejor de lo que quedaría con datos nuevos.",
+    "Error at each step ahead": "Error en cada paso",
+    "The charts appear when the evaluation finishes.":
+        "Los gráficos salen cuando termina la evaluación.",
+    "How sure it was": "Lo seguro que estaba",
+    "How often it was right": "Las veces que acertó",
+    "On the dashed line, it is right as often as it says; below it, it is too sure.":
+        "En la línea de trazos acierta tanto como dice; por debajo, se confía demasiado.",
+    "Level of the quantile": "Nivel del cuantil",
+    "Share of the values below it": "Parte de los valores que queda por debajo",
+    "On the dashed line, its intervals are as wide as they should be.":
+        "En la línea de trazos, sus intervalos son tan anchos como deben.",
+    "Cut": "Corte",
+    "Rows": "Filas",
+    "Parts": "Partes",
+    "Repetitions": "Repeticiones",
+    "Finished.": "Terminado.",
+    "Keep together": "Sin separar",
+    "{} calculations left.": "Quedan {} cálculos.",
+    "Press Evaluate: each model is measured with the same cuts as {}.":
+        "Pulsa Evaluar: cada modelo se mide con los mismos cortes que {}.",
+    "It will take about {}.": "Tardará unos {}.",
+    "With fewer rows it takes less.": "Con menos filas tarda menos.",
+    "is not on this computer: get it in Model Explorer":
+        "no está en este ordenador: consíguelo en Model Explorer",
 }
