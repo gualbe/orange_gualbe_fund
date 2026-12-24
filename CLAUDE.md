@@ -72,8 +72,8 @@ Cosas que no se ven en el código a la primera:
   comprobar `CONVERTIDOS` en `assets/generar_catalogo.py` (huellas de TabICL convertido).
 - En Mac, XGBoost no trae OpenMP: usa el de PyTorch por `DYLD_FALLBACK_LIBRARY_PATH` (`client.py`).
 - La GPU de Apple no tiene `float64`: Chronos-3 va al procesador, y TabFM de regresión recibe el objetivo en 32 bits.
-- Chronos-3 mezcla por defecto las series de una misma tanda (`cross_learning`): el pronóstico de una puede
-  depender de las demás.
+- Chronos-3 pronostica aquí cada serie por separado. Su biblioteca mezcla por defecto las de una misma tanda
+  (`cross_learning`), y el pronóstico de una cambia entonces según las demás: queda como opción, desactivada.
 - La biblioteca publicada de TabFM es la de la versión 1.0; no se ha comprobado con los pesos de la 1.1, que
   son de uso restringido.
 - TabPFN: `sources.download` se niega (`LoginRequired`) y el adaptador da error hasta que haya interfaz para
