@@ -4,6 +4,8 @@
 """Hugging Face: buscar, ver por dentro sin descargar y descargar al almacén."""
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from urllib.parse import quote, urlencode
 
 from . import adapters, safetensors
@@ -36,36 +38,83 @@ class LoginRequired(SourceError):
 
 # -- búsqueda en vivo --------------------------------------------------------------------
 
-def search(http, text="", pipeline=None, limit=30, should_stop=None):
-    """Modelos de Hugging Face, los más descargados primero, sin sus ficheros.
+@dataclass(frozen=True)
+class Found:
+    """Lo traído de una búsqueda. ``more`` es por dónde seguir en cada tarea: vacío, no hay más.
+    Una tarea que ha fallado está en ``failures`` y sigue en ``more``, para volver a pedirla."""
+    rows: list
+    more: dict = field(default_factory=dict)          # {tarea: dirección}
+    failures: dict = field(default_factory=dict)      # {tarea: error}
 
-    Devuelve dicts: ``repo``, ``data``, ``tasks``, ``licence``, ``downloads``, ``updated``,
-    ``gated`` y ``adapter`` (``None`` si todavía no se sabe usar).
+
+def search(http, text="", pipeline=None, limit=100, should_stop=None, after=None):
+    """``Found`` con modelos de Hugging Face, los más descargados primero, sin sus ficheros.
+
+    Filtra el servidor: sin ``pipeline`` se pregunta a la vez por cada tarea. Trae hasta ``limit``
+    de cada una; con ``after``, lo que devolvió la vez anterior, trae los siguientes y los une. Si
+    fallan todas, es un error.
+
+    Cada fila es un dict: ``repo``, ``data``, ``tasks``, ``licence``, ``restricted``,
+    ``downloads``, ``updated``, ``access`` y ``adapter`` (``None`` si todavía no se sabe usar).
     """
     if pipeline is not None and pipeline not in _TASKS:
         raise ValueError(pipeline)
-    query = {"sort": "downloads", "limit": max(1, min(int(limit), 100)), "full": "true"}
+    if after is not None:
+        pages = after.more
+    else:
+        pages = {k: _first_page(text, k, limit) for k in ([pipeline] if pipeline else PIPELINES)}
+    if not pages:
+        return after
+    http.session                         # se crea aquí, no en varios hilos a la vez
+    with ThreadPoolExecutor(len(pages), "fund-search") as pool:
+        jobs = {k: pool.submit(_page, http, url, should_stop) for k, url in pages.items()}
+    rows, more, failures = {m["repo"]: m for m in after.rows} if after is not None else {}, {}, {}
+    for k, job in jobs.items():
+        try:
+            new, following = job.result()
+        except SourceError as e:
+            failures[k], more[k] = e, pages[k]
+            continue
+        for m in new:
+            rows.setdefault(m["repo"], m)
+        if following:
+            more[k] = following
+    if len(failures) == len(pages):
+        raise next(iter(failures.values()))
+    return Found(sorted(rows.values(), key=lambda m: -(m["downloads"] or 0)), more, failures)
+
+
+def _first_page(text, pipeline, limit):
+    query = [("sort", "downloads"), ("limit", max(1, min(int(limit), 100))),
+             ("pipeline_tag", pipeline)]
     if text.strip():
-        query["search"] = text.strip()[:100]
-    if pipeline:
-        query["pipeline_tag"] = pipeline
-    found = http.json(API + "?" + urlencode(query), should_stop)
-    if not isinstance(found, list):
+        query.append(("search", text.strip()[:100]))
+    return API + "?" + urlencode(query + [("expand[]", f) for f in (
+        "downloads", "lastModified", "gated", "library_name", "tags", "pipeline_tag", "private")])
+
+
+def _page(http, url, should_stop):
+    """``(filas, dirección de la página siguiente o None)``."""
+    found, headers = http.json(url, should_stop, headers=True)
+    if not isinstance(found, list) or not all(isinstance(m, dict) and "id" in m for m in found):
         raise SourceError("The server sent an answer that cannot be read.")
-    out = []
+    rows = []
     for m in found:
         if m.get("private") or m.get("pipeline_tag") not in _TASKS:
             continue
         data, tasks = _TASKS[m["pipeline_tag"]]
         tags = [t for t in m.get("tags") or [] if isinstance(t, str)]
         names = [t[8:] for t in tags if t.startswith("license:")]
-        out.append({"repo": m["id"], "data": data, "tasks": tasks,
-                    "licence": names[0] if names else None,
-                    "restricted": not names or names[0] not in FREE,
-                    "downloads": m.get("downloads"), "updated": m.get("lastModified"),
-                    "gated": bool(m.get("gated")),
-                    "adapter": guess_adapter(m.get("library_name"), tags)})
-    return out
+        rows.append({"repo": m["id"], "data": data, "tasks": tasks,
+                     "licence": names[0] if names else None,
+                     "restricted": not names or names[0] not in FREE,
+                     "downloads": m.get("downloads"), "updated": m.get("lastModified"),
+                     "access": GATED if m.get("gated") else DIRECT,
+                     "adapter": guess_adapter(m.get("library_name"), tags)})
+    following = re.search(r'<([^<>]+)>\s*;\s*rel="?next\b', headers.get("Link") or "")
+    following = following and following[1]
+    return rows, following if following and following.startswith(API + "?") \
+        and following != url else None
 
 
 def guess_adapter(library, tags):

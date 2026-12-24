@@ -22,7 +22,7 @@ lF2UjBNzYXZlZFdpZGdldEdlb21ldHJ5lE6MC3NoZWV0X25hbWVzlH2UjAZzb3VyY2WUSwCMA3Vy
 bJRoCowNZG9tYWluX2VkaXRvcpR9lIwLX192ZXJzaW9uX1+USwGMEGNvbnRleHRfc2V0dGluZ3OU
 XZR1Lg==
 </properties>
-		<properties node_id="1" format="literal">{'chosen_model': None, 'controlAreaVisible': True, 'data_filter': '', 'left_state': b'', 'licence_filter': '', 'live_kind': '', 'live_text': '', 'only_fitting': False, 'only_here': False, 'savedWidgetGeometry': None, 'search_text': '', 'splitter_state': b'', 'task_filter': '', '__version__': 1}</properties>
+		<properties node_id="1" format="literal">{'chosen_model': None, 'controlAreaVisible': True, 'data_filter': '', 'left_state': b'', 'licence_filter': '', 'live_kind': '', 'live_text': '', 'live_usable': False, 'only_fitting': False, 'only_here': False, 'savedWidgetGeometry': None, 'search_text': '', 'splitter_state': b'', 'task_filter': '', '__version__': 1}</properties>
 		<properties node_id="2" format="literal">{'auto_commit': True, 'color_by_class': True, 'controlAreaVisible': True, 'savedWidgetGeometry': None, 'select_rows': True, 'show_attribute_labels': True, 'show_distributions': False, 'stored_selection': {'rows': [], 'columns': []}, 'stored_sort': [], '__version__': 1}</properties>
 	</node_properties>
 	<session_state>

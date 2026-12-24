@@ -8,7 +8,7 @@ import hashlib
 import os
 from dataclasses import replace
 
-from _falso import Respuesta, Servidor, safetensors, sha
+from _falso import HuggingFace, Respuesta, Servidor, ficha, safetensors, sha
 from orangecontrib.orange_gualbe_fund import api
 from orangecontrib.orange_gualbe_fund.core import adapters, http, sources
 from orangecontrib.orange_gualbe_fund.core.catalog import Entry, Licence, RemoteFile
@@ -55,6 +55,13 @@ h, s = cliente(**{"/r": Respuesta(302, cabeceras={"Location": "/x/r"})})
 lanza(api.SourceError, lambda: h.bytes(U + "/r"), "bucle de redirecciones", "redirects")
 h, s = cliente(**{"/r": [Respuesta(503), Respuesta(429, cabeceras={"Retry-After": "1"}), b"ok"]})
 check(h.bytes(U + "/r")[0] == b"ok", "reintenta si el servidor está saturado")
+for cabeceras, minutos in (({"RateLimit": '"api";r=0;t=104'}, 2), ({"Retry-After": "290"}, 5)):
+    h, s = cliente(**{"/r": Respuesta(429, cabeceras=cabeceras)})
+    lanza(api.TooMany, lambda: h.bytes(U + "/r"), "demasiadas peticiones: dice cuánto esperar",
+          "try again in %d min" % minutos)
+    check(len(s.pedidas) == 1, "y no insiste antes de tiempo")
+h, s = cliente(**{"/r": Respuesta(429)})
+lanza(api.TooMany, lambda: h.bytes(U + "/r"), "sin decir cuánto, tras reintentar", "Too many")
 h, s = cliente(**{"/r": b"x" * 100})
 lanza(api.SourceError, lambda: h.bytes(U + "/r", 50), "respuesta demasiado grande", "larger")
 h, s = cliente(**{"/r": Respuesta(401)})
@@ -160,9 +167,58 @@ class Todo(Servidor):
 
 raro = dict(modelo, id="c/chat", pipeline_tag="text-generation")
 hf = http.Http(Todo({"x": [modelo, raro]}))
-r = api.search(hf, "chronos & más", "time-series-forecasting")
+r = api.search(hf, "chronos & más", "time-series-forecasting").rows
 check([m["repo"] for m in r] == ["b/chronos"] and r[0]["restricted"] and r[0]["adapter"] ==
       "chronos" and "chronos+%26+m%C3%A1s" in hf.session.pedidas[0][0], "buscar")
+
+
+def nombres(r):
+    return [m["repo"] for m in r.rows]
+
+
+# lo más descargado no es de aquí: si no filtra el servidor, casi no queda nada
+hf = HuggingFace([ficha("chat/%d" % i, "text-generation", 10 ** 6) for i in range(300)] + [
+    ficha("%s/%d" % (t, i), t, 100 * i + n) for n, t in enumerate(api.PIPELINES) for i in range(5)] +
+    [ficha("ambas/tabla", "tabular-regression", 9999, tags=list(api.PIPELINES[:2]))], pagina=2)
+red = http.Http(hf)
+a = api.search(red)
+check(len(a.rows) == 11 and len(hf.pedidas) == 6 and not a.failures and set(a.more) == set(
+    api.PIPELINES), "sin texto ni tarea: dos de cada una de las seis")
+check(nombres(a)[0] == "ambas/tabla" and nombres(a).count("ambas/tabla") == 1 and
+      [m["downloads"] for m in a.rows] == sorted((m["downloads"] for m in a.rows), reverse=True),
+      "la que está en dos tareas sale una vez, y todas por descargas")
+b = api.search(red, after=a)
+check(len(hf.pedidas) == 12 and len(b.rows) == 23 and set(nombres(a)) < set(nombres(b)),
+      "los siguientes se añaden: %d" % len(b.rows))
+c = api.search(red, after=b)
+check(len(c.rows) == 31 and not c.more and len(set(nombres(c))) == 31, "hasta que no hay más")
+n = len(hf.pedidas)
+check(api.search(red, after=c) is c and len(hf.pedidas) == n, "y entonces no se pide nada")
+check(len(api.search(red, "tabular").rows) == 4 and all("search=tabular" in u for u, _ in
+      hf.pedidas[n:]), "con palabras, en todas las tareas")
+hf.fallan = {"image-classification": Respuesta(400)}
+a = api.search(red)
+check(len(a.rows) == 9 and list(a.failures) == ["image-classification"], "una tarea que falla")
+hf.fallan = {}
+b = api.search(red, after=a)
+check("image-classification/4" in nombres(b) and not b.failures, "se vuelve a pedir con las demás")
+hf.fallan = dict.fromkeys(api.PIPELINES, Respuesta(429, cabeceras={"RateLimit": '"api";r=0;t=61'}))
+lanza(api.TooMany, lambda: api.search(red), "si fallan todas, un error", "2 min")
+lanza(api.Cancelled, lambda: api.search(red, should_stop=lambda: True), "se puede parar")
+hf.fallan = {}
+malo = Todo({"x": [modelo]})
+de_antes = malo.request
+malo.request = lambda *a, **k: Respuesta(200, de_antes(*a, **k).cuerpo, {
+    "Link": '<https://huggingface.co/otra/cosa?cursor=1>; rel="next"'})
+check(not api.search(http.Http(malo), pipeline="time-series-forecasting").more,
+      "una dirección de página que no es de la búsqueda no se sigue")
+catalogo = HuggingFace([ficha("google/timesfm-3.0-pytorch", "time-series-forecasting"),
+                        ficha("Prior-Labs/" + cat.get("tabpfn-3").repo.split("/")[1],
+                              "tabular-classification")])
+r = {m["repo"]: m for m in api.Models(carpeta(), http=http.Http(catalogo)).search().rows}
+tfm3, pfn = r["google/timesfm-3.0-pytorch"], r[cat.get("tabpfn-3").repo]
+check(tfm3["adapter"] == "timesfm3" and tfm3["restricted"] and pfn["adapter"] and
+      pfn["access"] == api.LOGIN, "los del catálogo salen con lo que se sabe de ellos")
 hf = http.Http(Todo({"x": modelo}))
 e = sources.describe(hf, "b/chronos")
 check(not e.reviewed and e.licence.restricted and [f.path for f in e.files] == [

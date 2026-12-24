@@ -13,7 +13,7 @@ from .core.adapters.base import ModelError  # noqa: F401
 from .core.engine import (DAMAGED, MISSING, OUTDATED, READY, UNSUPPORTED,  # noqa: F401
                           Engine, EngineError, Plan)
 from .core.files import BusyError, fingerprint  # noqa: F401
-from .core.http import Http, SourceError, Unreachable  # noqa: F401
+from .core.http import Http, SourceError, TooMany, Unreachable  # noqa: F401
 from .core.models import Models, Series  # noqa: F401
 from .core.reference import ModelRef, available, default  # noqa: F401
 from .core.setup import Pending, fits_here, pending, prepare  # noqa: F401

@@ -220,10 +220,29 @@ ES = {
     "data are not sent.":
         "Miles de modelos que publican otras personas. Al buscar se pide una lista a Hugging Face: "
         "tus datos no se envían.",
-    "{} models. Choose one and look inside to see its terms and its size. They have not been "
-    "reviewed for this add-on.":
-        "{} modelos. Elige uno y míralo por dentro para ver sus condiciones y su tamaño. No están "
-        "revisados para este add-on.",
+    "{} of the {} models fetched.": "{} de los {} modelos traídos.",
+    "Hugging Face has more.": "En Hugging Face hay más.",
+    "Hugging Face has no more that fit.": "En Hugging Face no hay más así.",
+    "This add-on can use few of them.": "Este add-on sabe usar pocos de ellos.",
+    "This add-on cannot use any of them yet.": "Este add-on todavía no sabe usar ninguno.",
+    "Ask for more, or see them all.": "Pide más, o mira todos.",
+    "See them all.": "Mira todos.",
+    "See them all": "Ver todos",
+    "More models": "Más modelos",
+    "Only those I can use": "Solo los que puedo usar",
+    "Those that this add-on knows how to use and can get.":
+        "Los que este add-on sabe usar y puede conseguir.",
+    "On request": "A petición",
+    "Yes, signing in": "Sí, con cuenta",
+    "Yes, signing in with its authors": "Sí, iniciando sesión con sus autores",
+    "The tasks that did answer have no model that fits.":
+        "En las tareas que han respondido no hay ningún modelo así.",
+    "Not everything could be asked ({}).": "No se ha podido preguntar por todo ({}).",
+    "Press More models to ask again.": "Pulsa Más modelos para volver a preguntar.",
+    "Choose one and look inside to see its terms and its size. They have not been reviewed for this "
+    "add-on.":
+        "Elige uno y míralo por dentro para ver sus condiciones y su tamaño. No están revisados "
+        "para este add-on.",
     "Hugging Face has no model that fits. Try with other words, or with any task.":
         "En Hugging Face no hay ningún modelo así. Prueba con otras palabras o con cualquier "
         "tarea.",

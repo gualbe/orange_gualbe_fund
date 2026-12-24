@@ -13,6 +13,7 @@ import os
 import re
 import struct
 import zipfile
+from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
@@ -155,6 +156,13 @@ class Respuesta:
         pass
 
 
+def ficha(repo, tarea, descargas=1, biblioteca=None, **mas):
+    """Un modelo como lo da la lista de Hugging Face."""
+    return dict({"id": repo, "pipeline_tag": tarea, "downloads": descargas, "gated": False,
+                 "library_name": biblioteca, "tags": [tarea, "license:mit"], "private": False,
+                 "lastModified": "2026-01-02T00:00:00.000Z"}, **mas)
+
+
 class Servidor:
     """Sesión de requests falsa: ``{url: bytes | Respuesta | lista (una por petición)}``."""
 
@@ -223,3 +231,29 @@ def download_model(to, *, version, which, model_name=None):
         return "ok"
     except Exception as e: return [e]
 """}
+
+
+class HuggingFace(Servidor):
+    """La lista de modelos de Hugging Face: filtra por tarea y palabras, y va por páginas.
+
+    ``fallan``: ``{tarea: Respuesta o excepción}``.
+    """
+    def __init__(self, modelos, pagina=100):
+        super().__init__({})
+        self.modelos, self.pagina, self.fallan = modelos, pagina, {}
+
+    def request(self, method, url, headers=None, **kw):
+        self.pedidas.append((url, dict(headers or {})))
+        q = parse_qs(urlsplit(url).query)
+        tarea, desde = q.get("pipeline_tag", [None])[0], int(q.get("cursor", ["0"])[0])
+        r = self.fallan.get(tarea)
+        if isinstance(r, Exception):
+            raise r
+        if r is not None:
+            return r
+        van = sorted((m for m in self.modelos if q.get("search", [""])[0] in m["id"] and tarea in
+                      (None, m["pipeline_tag"], *m["tags"])), key=lambda m: -m["downloads"])
+        hasta = desde + min(self.pagina, int(q["limit"][0]))
+        sigue = {} if hasta >= len(van) else {"Link": '<%s&cursor=%d>; rel="next"' % (
+            re.sub(r"&cursor=\d+", "", url), hasta)}
+        return Respuesta(200, json.dumps(van[desde:hasta]).encode(), sigue)

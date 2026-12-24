@@ -186,6 +186,8 @@ ES = {
         "de un momento.",
     "The server sent an answer that cannot be read.":
         "El servidor ha enviado una respuesta que no se puede leer.",
+    "Too many requests to {} in a short time: try again in {} min.":
+        "Demasiadas peticiones a {} en poco tiempo: vuelve a probar dentro de {} min.",
     "The server answered with error {}.":
         "El servidor ha respondido con el error {}.",
     "The connection was lost.":

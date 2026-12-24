@@ -15,7 +15,7 @@ import re
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "orangecontrib",
                     "orange_gualbe_fund")
 LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "StoreError",
-            "SourceError", "Unreachable", "LoginRequired", "EngineError", "WorkerError",
+            "SourceError", "TooMany", "Unreachable", "LoginRequired", "EngineError", "WorkerError",
             "WorkerDied", "BusyError", "WeightsError", "progress", "_say", "__init__"}
 
 NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario

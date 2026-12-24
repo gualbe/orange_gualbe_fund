@@ -16,7 +16,7 @@ Primera versión (en construcción, sin publicar).
 - Fotos HEIC del iPhone, y pronósticos de TimesFM que no cambian con las series que los acompañan.
 - TabPFN: inicio de sesión en la web de sus autores, con su propia biblioteca y sin terminal.
 - **Model Explorer**: los modelos en fichas y en un mapa, con sus condiciones de uso, filtros, búsqueda en
-  Hugging Face, radiografía de sus capas, descarga con pausa y «Probar con mis datos» junto a referencias
+  Hugging Face (por tareas y por páginas, con los que se pueden usar aparte), radiografía de sus capas, descarga con pausa y «Probar con mis datos» junto a referencias
   sencillas. El motor se instala, se repara y se borra desde aquí.
 - **Foundation Learner**: clasificar y predecir valores con tablas o imágenes. Funciona en Test & Score, Test &
   Score Pro y Predictions, y se guarda con la referencia al modelo, no con sus pesos ni la

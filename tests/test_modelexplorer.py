@@ -2,12 +2,12 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Model Explorer: filtros, elección, descarga, radiografía, búsqueda en vivo y prueba con datos."""
-import json
+import threading
 import time
 
 import _qt
 from _util import check, fin
-from _falso import Servidor
+from _falso import HuggingFace, Respuesta, ficha
 from _modelos import usa
 
 from Orange.data import Table
@@ -185,38 +185,103 @@ def dentro():
 
 
 def en_vivo():
-    lista = [{"id": "gente/modelo-libre", "pipeline_tag": "image-classification", "sha": "a" * 40,
-              "downloads": 1234, "likes": 1, "lastModified": "2026-01-02T00:00:00.000Z",
-              "tags": ["license:mit"], "gated": False, "library_name": "timm"},
-             {"id": "gente/sin-licencia", "pipeline_tag": "image-classification", "sha": "b" * 40,
-              "downloads": 5, "likes": 1, "lastModified": "2026-01-02T00:00:00.000Z", "tags": [],
-              "gated": False}]
-    pedidas = []
-
-    class Red(Servidor):
-        def request(self, method, url, headers=None, **kw):
-            pedidas.append(url)
-            if "models?" in url or "search=" in url or kw.get("params"):
-                self.contenido[url] = json.dumps(lista).encode()
-            return super().request(method, url, headers, **kw)
-    m = usa(http=Http(Red({})))
+    T = api.PIPELINES
+    hf = HuggingFace([ficha("chat/%d" % i, "text-generation", 10 ** 6) for i in range(200)] + [
+        ficha("gente/%s-%d" % (t, i), t, 1000 * i + n) for n, t in enumerate(T) for i in range(150)]
+        + [ficha("timm/uno", "image-classification", 10 ** 5, "timm"),
+           ficha("timm/cerrado", "image-classification", 10 ** 5, "timm", gated="manual"),
+           ficha("gente/sin-licencia", "image-classification", 10 ** 5 + 1, tags=[]),
+           ficha("timm/lejos", "image-classification", 3, "timm")])
+    m = usa(http=Http(hf))
     w, sale = _qt.abre(OWModelExplorer)
+    filas = lambda: [r["repo"] for r in w.table.rows_model.rows]
     w.tabs.setCurrentIndex(LIVE)
-    check(not pedidas and not w.filters.isEnabled() and "are not sent" in w.live_note.text(),
-          "abrir la pestaña no usa la red")
-    w.live_edit.setText("modelo")
-    check(not pedidas, "ni escribir")
+    check(not hf.pedidas and not w.filters.isEnabled() and "are not sent" in w.live_note.text()
+          and not visible(w.more_button), "abrir la pestaña no usa la red")
+    w.live_edit.setText("nada")
+    w.live_edit.setText("")
+    w.usable_check.setChecked(True)
+    w.usable_check.setChecked(False)
+    check(not hf.pedidas, "ni escribir, ni la casilla")
     w.search_live()
-    check(hasta(lambda: w.task is None) and len(w.table.rows_model.rows) == 2 and pedidas,
-          "al pulsar, sí: %s" % _qt.mensajes(w))
-    check(not any("heart" in p or m.store.root in p for p in pedidas), "sin datos del usuario")
+    check(hasta(lambda: w.task is None) and len(filas()) == 600 and len(hf.pedidas) == 6,
+          "al pulsar, sí, y sin palabras salen 100 de cada tarea: %s" % _qt.mensajes(w))
+    check("600 of the 600" in w.live_note.text() and "has more" in w.live_note.text() and
+          visible(w.more_button), "dice cuántos se ven y que hay más")
+    check(not any("heart" in u or m.store.root in u for u, _ in hf.pedidas),
+          "sin datos del usuario")
     w.table.select_keys(["gente/sin-licencia"])
     w._live_chosen()
     check("Unknown licence" in w.details.text() and sale["model"] is None,
           "sin licencia conocida: lo dice")
-    lista.clear()
+
+    # los siguientes, sin moverse del sitio
+    w.show()
+    w.resize(1000, 600)
+    _qt.eventos()
+    w.table.select_keys(["gente/%s-70" % T[2]])
+    w._live_chosen()
+    w.table.scrollTo(w.table.rows_model.index(300, 0), w.table.ScrollHint.PositionAtTop)
+    _qt.eventos()
+    arriba = filas()[w.table.rowAt(0)]
+    w.search_more()
+    check(hasta(lambda: w.task is None) and len(filas()) == 904 and len(hf.pedidas) == 12 and
+          not visible(w.more_button) and "no more" in w.live_note.text(),
+          "«More models» trae los que faltan y se va: %d" % len(filas()))
+    _qt.eventos()
+    check(filas()[w.table.rowAt(0)] == arriba and w.table.selected_keys() == [
+        "gente/%s-70" % T[2]], "sin perder la elegida ni el sitio")
+
+    # la casilla
+    w.usable_check.setChecked(True)
+    check(filas() == ["timm/uno", "timm/lejos"] and not w.table.selected_keys() and
+          "2 of the 904" in w.live_note.text() and "few of them" in w.live_note.text() and
+          visible(w.all_button) and "Choose a model" in w.details.text() and len(hf.pedidas) == 12,
+          "solo los que se pueden usar: se dice que son pocos")
+    w.all_button.click()
+    check(len(filas()) == 904 and not w.usable_check.isChecked() and not visible(w.all_button),
+          "y se pueden ver todos")
+    w.live_combo.setCurrentIndex(1)
+    w.live_combo.activated.emit(1)
+    w.usable_check.setChecked(True)
     w.search_live()
-    check(hasta(lambda: w.task is None) and "no model that fits" in w.live_note.text(), "ninguno")
+    check(hasta(lambda: w.task is None) and not filas() and "cannot use any" in w.live_note.text()
+          and "Ask for more" in w.live_note.text() and len(hf.pedidas) == 13,
+          "si no queda ninguno, lo dice y ofrece pedir más")
+    w.usable_check.setChecked(False)
+    w.live_combo.setCurrentIndex(0)
+    w.live_combo.activated.emit(0)
+
+    # una tarea que falla, y el límite de peticiones
+    hf.fallan = {T[3]: Respuesta(429, cabeceras={"RateLimit": '"api";r=0;t=100'})}
+    w.search_live()
+    check(hasta(lambda: w.task is None) and len(filas()) == 500 and not w.Error.active and
+          "Images: classification)" in w.live_note.text() and "in 2 min" in w.live_note.text() and
+          visible(w.more_button), "una tarea que falla no quita las demás, y se dice")
+    hf.fallan = dict.fromkeys(T, hf.fallan[T[3]])
+    w.search_more()
+    check(hasta(lambda: w.task is None) and len(filas()) == 500 and
+          "Too many requests" in str(_qt.mensajes(w)), "con el límite, se conserva lo que había")
+    hf.fallan = {}
+    hf.modelos = []
+    w.search_live()
+    check(hasta(lambda: w.task is None) and "no model that fits" in w.live_note.text() and
+          not visible(w.more_button), "ninguno")
+    hf.fallan = {T[0]: Respuesta(400)}
+    w.search_live()
+    check(hasta(lambda: w.task is None) and "that did answer" in w.live_note.text() and
+          visible(w.more_button), "ninguno, pero falta por preguntar")
+
+    # parar
+    hf.fallan, espera, pide = {}, threading.Event(), hf.request
+    hf.request = lambda *a, **k: (espera.wait(5), pide(*a, **k))[1]
+    w.search_live()
+    _qt.eventos()
+    t = time.time()
+    w.stop_button.click()
+    check(w.task is None and time.time() - t < .5 and w.live_button.isEnabled(), "se puede parar")
+    espera.set()
+    hf.request = pide
 
     def corta(*_, **__):
         raise api.Unreachable("huggingface.co")

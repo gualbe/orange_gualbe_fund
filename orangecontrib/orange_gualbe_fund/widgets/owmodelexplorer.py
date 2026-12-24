@@ -32,12 +32,13 @@ from ._trialview import as_html
 
 SYMBOLS = {api.TABLE: "s", api.SERIES: "t1", api.IMAGE: "o"}
 REVIEWED, LIVE = 0, 1
+FEW = 5                           # menos modelos que se puedan usar: se dice
 
 
-def _search(words, pipeline, state):
+def _search(words, pipeline, after, state):
     state.set_status(tr("Asking Hugging Face…"))
-    return "found", api.search(models().http, words, pipeline or None,
-                               should_stop=state.is_interruption_requested)
+    return "found" if after is None else "more", models().search(
+        words, pipeline or None, after, state.is_interruption_requested)
 
 
 def _try(ref, data, state):
@@ -78,6 +79,7 @@ class OWModelExplorer(FundWidget):
     chosen_model = Setting(None)              # referencia, sin rutas ni pesos
     live_text = Setting("")
     live_kind = Setting("")
+    live_usable = Setting(False)
     splitter_state = Setting(b"")
     left_state = Setting(b"")
 
@@ -86,7 +88,7 @@ class OWModelExplorer(FundWidget):
         sanitize_settings(self, {
             "data_filter": one_of(("", *DATA_LABELS)), "task_filter": one_of(("", *TASK_LABELS)),
             "licence_filter": one_of(("", "free", "restricted")), "only_fitting": boolean,
-            "only_here": boolean, "search_text": text, "live_text": text,
+            "only_here": boolean, "live_usable": boolean, "search_text": text, "live_text": text,
             "live_kind": one_of(("", *api.PIPELINES)), "chosen_model": _reference})
         self.data = None
         self.found, self.live_entry = None, None     # lo que salió de la búsqueda en vivo
@@ -171,25 +173,43 @@ class OWModelExplorer(FundWidget):
         self.stop_button.setAutoDefault(False)
         self.bind(self.stop_button.setText, "Stop")
         self.stop_button.clicked.connect(self.halt)
-        for w, stretch in ((self.live_edit, 1), (self.live_combo, 0), (self.live_button, 0),
-                           (self.stop_button, 0)):
+        for w, stretch in ((self.live_edit, 1), (self.live_button, 0), (self.stop_button, 0)):
             row.addWidget(w, stretch)
+        lay.addLayout(row)
+        self.usable_check = QCheckBox()
+        self.usable_check.setChecked(self.live_usable)
+        self.bind(self.usable_check.setText, "Only those I can use")
+        self.bind(self.usable_check.setToolTip, "Those that this add-on knows how to use and can "
+                                                "get.")
+        self.usable_check.toggled.connect(self._usable_set)
+        row = QHBoxLayout()
+        row.addWidget(self.live_combo)
+        row.addWidget(self.usable_check)
+        row.addStretch(1)
         lay.addLayout(row)
         self.live_note = Note()
         lay.addWidget(self.live_note)
         self.table = RowsTable([
-            Column("Model", lambda m: m["repo"], width=290),
+            Column("Model", lambda m: m["repo"], width=270),
+            Column("Can be used", lambda m: _usable(m)[0], lambda m: _usable(m)[1],
+                   right=False, tip=lambda m: _usable(m)[2], width=110),
             Column("Data", lambda m: m["data"], lambda m: tr(DATA_LABELS[m["data"]])),
             Column("Licence", lambda m: m["licence"] or "", lambda m: m["licence"] or "?",
                    color=lambda m: LIMITED if m["restricted"] else FREE, width=120,
                    about="Green: free to use. Orange: read its terms."),
             Column("Downloads", lambda m: m["downloads"], lambda m: num(m["downloads"], 0),
                    about="In the last month, according to Hugging Face."),
-            Column("Updated", lambda m: m["updated"] or "", lambda m: (m["updated"] or "")[:10]),
-            Column("Can be used", lambda m: _usable(m)[0], lambda m: _usable(m)[1],
-                   right=False)], key=lambda m: m["repo"], multiple=False)
+            Column("Updated", lambda m: m["updated"] or "", lambda m: (m["updated"] or "")[:10])],
+            key=lambda m: m["repo"], multiple=False)
         self.table.changed.connect(self._live_chosen)
         lay.addWidget(self.table, 1)
+        self.more_button = self._button("More models", self.search_more)
+        self.all_button = self._button("See them all", lambda: self.usable_check.setChecked(False))
+        row = QHBoxLayout()
+        row.addWidget(self.more_button)
+        row.addWidget(self.all_button)
+        row.addStretch(1)
+        lay.addLayout(row)
 
         self.tabs = QTabWidget()
         self.tabs.addTab(self.left, "")
@@ -411,11 +431,33 @@ class OWModelExplorer(FundWidget):
 
     # - búsqueda en vivo -
     def search_live(self):
-        """La red se usa aquí, al pulsar, y en «Look inside» y «Download»."""
+        """La red se usa aquí y en ``search_more``, al pulsar, y en «Look inside» y «Download»."""
         self.clear_notes()
         self.trying = ""
         self.live_entry, self.inside_failure = None, None
-        self.launch(_search, self.live_text, self.live_kind)
+        self.launch(_search, self.live_text, self.live_kind, None)
+
+    def search_more(self):
+        """Los siguientes de la última búsqueda, aunque ya se haya escrito otra cosa."""
+        self.clear_notes()
+        self.trying = ""
+        self.launch(_search, "", "", self.found)
+
+    def _usable_set(self, on):
+        self.live_usable = on
+        self._show_live()
+
+    def _live_rows(self):
+        rows = self.found.rows if self.found is not None else []
+        return [m for m in rows if _usable(m)[0] >= 2] if self.live_usable else rows
+
+    def _show_live(self):
+        """Las filas que tocan, sin mover la tabla ni perder la elegida si sigue estando."""
+        before = self.table.selected_keys()
+        self.table.set_rows(self._live_rows(), still=True)
+        self._show_live_note()
+        if self.table.selected_keys() != before:
+            self._live_chosen()
 
     # - mirar por dentro -
     def look_inside(self):
@@ -486,15 +528,20 @@ class OWModelExplorer(FundWidget):
     # - tareas -
     def busy(self, value):
         self.live_button.setEnabled(not value)
+        self.more_button.setEnabled(not value)
         self.stop_button.setVisible(value and not self.trying)
 
     def completed(self, result):
         kind, value = result
         if kind == "found":
             self.found = value
-            self.table.set_rows(value, keep=())
+            self.table.set_rows(self._live_rows(), keep=())
+            self.table.scrollToTop()
             self._show_live_note()
             self._current_changed()
+        elif kind == "more":
+            self.found = value
+            self._show_live()
         else:
             self.trials[value.ref.version], self.trying = value, ""
             self._show_details()
@@ -598,16 +645,39 @@ class OWModelExplorer(FundWidget):
         self.cards.choose(key)
 
     def _show_live_note(self):
-        if self.found:
-            note = tr("{} models. Choose one and look inside to see its terms and its size. They "
-                      "have not been reviewed for this add-on.").format(len(self.found))
-        elif self.found is not None:
-            note = tr("Hugging Face has no model that fits. Try with other words, or with any "
-                      "task.")
+        found, shown = self.found, len(self.table.rows_model.rows)
+        more = found is not None and bool(found.more)
+        few = found is not None and self.live_usable and shown < min(FEW, len(found.rows))
+        self.more_button.setVisible(more)
+        self.all_button.setVisible(few)
+        orange = "<span style='color:%s'>%%s</span>" % ORANGE
+        if found is None:
+            lines = [tr("Thousands of models that other people publish. Searching asks Hugging "
+                        "Face for a list: your data are not sent.")]
+        elif found.rows:
+            lines = ["<b>%s</b> %s" % (
+                tr("{} of the {} models fetched.").format(num(shown, 0), num(len(found.rows), 0)),
+                tr("Hugging Face has more.") if more else tr("Hugging Face has no more that fit."))]
+            if few:
+                lines.append(orange % " ".join((
+                    tr("This add-on can use few of them.") if shown else
+                    tr("This add-on cannot use any of them yet."),
+                    tr("Ask for more, or see them all.") if more else tr("See them all."))))
+            if shown:
+                lines.append(tr("Choose one and look inside to see its terms and its size. They "
+                                "have not been reviewed for this add-on."))
+        elif found.failures:
+            lines = [tr("The tasks that did answer have no model that fits.")]
         else:
-            note = tr("Thousands of models that other people publish. Searching asks Hugging Face "
-                      "for a list: your data are not sent.")
-        self.live_note.setText(note)
+            lines = [tr("Hugging Face has no model that fits. Try with other words, or with any "
+                        "task.")]
+        if found is not None and found.failures:
+            lines.append(orange % esc(" ".join((
+                tr("Not everything could be asked ({}).").format(
+                    ", ".join(tr(_PIPELINE_NAMES[k]) for k in found.failures)),
+                msg_text(next(iter(found.failures.values()))),
+                tr("Press More models to ask again.")))))
+        self.live_note.setText("<br>".join(lines))
 
     def _show_details(self):
         entry = self.current()
@@ -788,10 +858,13 @@ def _date(text_):
 
 
 def _usable(m):
-    """Si el add-on puede usar un modelo de la búsqueda, y cómo se dice."""
+    """Si el add-on puede usar un modelo de la búsqueda (2 o más: sí), y cómo se dice, en corto y
+    en largo."""
     if m["adapter"] is None:
-        return 0, tr("Not yet")
-    return (1, tr("Its authors ask to request access")) if m["gated"] else (2, tr("Yes"))
+        return 0, tr("Not yet"), tr("This add-on does not know how to use this family of models yet.")
+    return {api.GATED: (1, tr("On request"), tr("Its authors ask to request access")),
+            api.LOGIN: (2, tr("Yes, signing in"), tr("Yes, signing in with its authors"))}.get(
+                m["access"], (3, tr("Yes"), ""))
 
 
 def _reference(value):

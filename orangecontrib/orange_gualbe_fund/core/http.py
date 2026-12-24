@@ -8,8 +8,10 @@ en la lista. No se envía ninguna clave ni dato del usuario.
 """
 import hashlib
 import json
+import math
 import os
 import queue
+import re
 import threading
 import time
 from urllib.parse import urljoin, urlsplit
@@ -25,6 +27,7 @@ TIMEOUT = (10, 30)            # segundos para conectar y entre dos bloques de da
 MAX_REDIRECTS = 5
 MAX_JSON = 32 << 20
 RETRIES = 4
+MAX_PAUSE = 30                # segundos entre dos intentos
 CUTS = 5                      # veces que se sigue una descarga cortada sin avanzar nada
 _CHUNK = 1 << 18
 
@@ -35,6 +38,10 @@ class SourceError(LocalizedError):
 
 class Unreachable(SourceError):
     """No se ha podido preguntar: más tarde puede que sí."""
+
+
+class TooMany(Unreachable):
+    """El servidor limita las peticiones por minuto, y se ha llegado."""
 
 
 def allowed(url):
@@ -99,20 +106,28 @@ class Http:
                     raise SourceError("Too many redirects.")
                 if answer.status_code < 400:
                     return answer
-                code, after = answer.status_code, answer.headers.get("Retry-After", "")
+                code, after = answer.status_code, _seconds_to_wait(answer.headers)
                 answer.close()
                 if code in (401, 403):
                     raise SourceError("The author of this model asks for an account: get it from "
                                       "its page.")
                 if code != 429 and code < 500:
                     raise SourceError("The server answered with error {}.", code)
-                problem = Unreachable("The server answered with error {}.", code)
-                pause = float(after) if after.isdigit() else wait
+                pause = wait if after is None else after
+                if code == 429:
+                    problem = TooMany(
+                        "Too many requests to {} in a short time: try again in {} min.",
+                        urlsplit(url).hostname,
+                        max(1, math.ceil((300 if after is None else after) / 60)))
+                    if pause > MAX_PAUSE:              # insistir antes no sirve
+                        raise problem
+                else:
+                    problem = Unreachable("The server answered with error {}.", code)
             except requests.RequestException as e:
                 problem = Unreachable("No connection with {}.", urlsplit(url).hostname or "?")
                 problem.__cause__ = e
             if attempt < RETRIES - 1:
-                _sleep(min(pause, 30), should_stop)
+                _sleep(min(pause, MAX_PAUSE), should_stop)
                 wait *= 2
         raise problem
 
@@ -166,9 +181,12 @@ class Http:
         except requests.RequestException as e:
             raise Unreachable("The connection was lost.") from e
 
-    def json(self, url, should_stop=None):
+    def json(self, url, should_stop=None, headers=False):
+        """Lo que contesta el servidor; con ``headers``, también las cabeceras de la respuesta."""
+        data, answer = self.bytes(url, should_stop=should_stop)
         try:
-            return json.loads(self.bytes(url, should_stop=should_stop)[0].decode("utf-8"))
+            found = json.loads(data.decode("utf-8"))
+            return (found, answer.headers) if headers else found
         except ValueError as e:
             raise SourceError("The server sent an answer that cannot be read.") from e
 
@@ -253,6 +271,15 @@ class Http:
                         raise Unreachable("The connection was lost. What was downloaded is "
                                           "kept: try again to continue.") from e
                     _sleep(1 + cuts, should_stop)
+
+
+def _seconds_to_wait(headers):
+    """Lo que pide esperar una respuesta, o ``None``. Hugging Face lo dice en ``RateLimit``."""
+    after = headers.get("Retry-After", "")
+    if after.isdigit():
+        return float(after)
+    limit = re.search(r"\br=0\b.*\bt=(\d+)", headers.get("RateLimit", ""))
+    return float(limit[1]) if limit else None
 
 
 def _no_auth(request):

@@ -44,8 +44,13 @@ Model Explorer
    it. What is already downloaded is not lost.
 
    **More in Hugging Face** searches among thousands of models published by other people. They
-   have not been reviewed for this add-on: read their page. *Can be used* says whether the add-on
-   knows how to use that family. No code that comes with a model is ever run.
+   have not been reviewed for this add-on: read their page. Write some words, choose a task, or
+   leave both as they are to see the most downloaded of every task. Each search brings up to 100
+   models of each task, and **More models**, the following ones; the network is only used when you
+   press. *Can be used* says whether the add-on knows how to use that family, and **Only those I
+   can use** hides the others: for tables there are very few. No code that comes with a model is
+   ever run. Hugging Face limits how many times it can be asked in a few minutes; if you reach the
+   limit, the widget says how long to wait.
 
    **TabPFN** asks you to sign in with its authors, Prior Labs. Choose it and press **Sign in and
    download**: its own library opens your browser; create an account or sign in there and accept
@@ -96,8 +101,13 @@ Model Explorer
    descargado no se pierde.
 
    **Más en Hugging Face** busca entre miles de modelos que publican otras personas. No están
-   revisados para este add-on: lee su página. *Se puede usar* dice si el add-on sabe usar esa
-   familia. Nunca se ejecuta código que venga con un modelo.
+   revisados para este add-on: lee su página. Escribe unas palabras, elige una tarea, o déjalo todo
+   como está para ver los más descargados de todas las tareas. Cada búsqueda trae hasta 100 modelos
+   de cada tarea, y **Más modelos**, los siguientes; la red solo se usa cuando pulsas. *Se puede
+   usar* dice si el add-on sabe usar esa familia, y **Solo los que puedo usar** esconde los demás:
+   para tablas hay muy pocos. Nunca se ejecuta código que venga con un modelo. Hugging Face limita
+   cuántas veces se le puede preguntar en unos minutos; si llegas al límite, el widget dice cuánto
+   hay que esperar.
 
    **TabPFN** pide iniciar sesión con sus autores, Prior Labs. Elígelo y pulsa **Iniciar sesión y
    descargar**: su propia biblioteca abre tu navegador; crea allí una cuenta o inicia sesión,
