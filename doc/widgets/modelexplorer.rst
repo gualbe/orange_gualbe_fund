@@ -47,8 +47,11 @@ Model Explorer
    have not been reviewed for this add-on: read their page. Write some words, choose a task, or
    leave both as they are to see the most downloaded of every task. Each search brings up to 100
    models of each task, and **More models**, the following ones; the network is only used when you
-   press. *Can be used* says whether the add-on knows how to use that family, and **Only those I
-   can use** hides the others: for tables there are very few. No code that comes with a model is
+   press. *Can be used* says whether the add-on knows how to use that family and the model offers its
+   weights in a safe format, and **Only those I can use** hides the others: for tables there are
+   very few. *Size* is approximate, as Hugging Face gives it in the list; the exact one appears when
+   you look inside. A dash means that the list does not say it. *Updated* is the last time its
+   authors changed it. No code that comes with a model is
    ever run. Hugging Face limits how many times it can be asked in a few minutes; if you reach the
    limit, the widget says how long to wait.
 
@@ -104,8 +107,11 @@ Model Explorer
    revisados para este add-on: lee su página. Escribe unas palabras, elige una tarea, o déjalo todo
    como está para ver los más descargados de todas las tareas. Cada búsqueda trae hasta 100 modelos
    de cada tarea, y **Más modelos**, los siguientes; la red solo se usa cuando pulsas. *Se puede
-   usar* dice si el add-on sabe usar esa familia, y **Solo los que puedo usar** esconde los demás:
-   para tablas hay muy pocos. Nunca se ejecuta código que venga con un modelo. Hugging Face limita
+   usar* dice si el add-on sabe usar esa familia y el modelo ofrece sus pesos en un formato seguro,
+   y **Solo los que puedo usar** esconde los demás: para tablas hay muy pocos. *Tamaño* es
+   aproximado, el que da Hugging Face en la lista; el exacto sale al mirar por dentro. Un guion
+   quiere decir que la lista no lo dice. *Actualizado* es la última vez que sus autores lo
+   cambiaron. Nunca se ejecuta código que venga con un modelo. Hugging Face limita
    cuántas veces se le puede preguntar en unos minutos; si llegas al límite, el widget dice cuánto
    hay que esperar.
 

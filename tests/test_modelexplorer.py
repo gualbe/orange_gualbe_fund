@@ -10,9 +10,11 @@ from _util import check, fin
 from _falso import HuggingFace, Respuesta, ficha
 from _modelos import usa
 
+from AnyQt.QtCore import Qt
 from Orange.data import Table
 
 from orangecontrib.orange_gualbe_fund import api, i18n
+from orangecontrib.orange_gualbe_fund.core.catalog import RemoteFile
 from orangecontrib.orange_gualbe_fund.core.http import Http
 from orangecontrib.orange_gualbe_fund.widgets.owmodelexplorer import LIVE, OWModelExplorer
 
@@ -292,6 +294,70 @@ def en_vivo():
     _qt.cierra(w)
 
 
+def columnas():
+    """Tamaño y fecha en la búsqueda en vivo."""
+    pesos = [{"rfilename": "model.safetensors"}]
+    hf = HuggingFace([
+        ficha("timm/medio", "image-classification", 50, "timm", siblings=pesos,
+              safetensors={"totalFileSize": 3 * 10 ** 8}),
+        ficha("timm/grande", "image-classification", 40, "timm", siblings=pesos,
+              safetensors={"totalFileSize": 2 * 10 ** 9}, lastModified="2026-05-06T07:00:00.000Z"),
+        ficha("timm/nada", "image-classification", 30, "timm", siblings=pesos, lastModified=None),
+        ficha("timm/inseguro", "image-classification", 20, "timm",
+              siblings=[{"rfilename": "pytorch_model.bin"}]),
+        ficha("timm/peque", "image-classification", 10, "timm", siblings=pesos,
+              safetensors={"totalFileSize": 9 * 10 ** 6})])
+    usa(http=Http(hf))
+    w, _ = _qt.abre(OWModelExplorer)
+    w.tabs.setCurrentIndex(LIVE)
+    w.search_live()
+    hasta(lambda: w.task is None)
+    modelo = w.table.rows_model
+    titulos = [c.title for c in modelo.columns]
+    check(titulos[:4] == ["Model", "Can be used", "Size", "Updated"], "a la vista: %s" % titulos)
+
+    def celda(repo, titulo, papel=Qt.ItemDataRole.DisplayRole):
+        n = [r["repo"] for r in modelo.rows].index(repo)
+        return modelo.data(modelo.index(n, titulos.index(titulo)), papel)
+
+    def orden(titulo, sentido):
+        w.table.sortByColumn(titulos.index(titulo), sentido)
+        return [r["repo"][5:] for r in modelo.rows]
+    ayuda = Qt.ItemDataRole.ToolTipRole
+    check((celda("timm/medio", "Size"), celda("timm/grande", "Size")) == ("300 MB", "2.0 GB") and
+          "Approximate" in celda("timm/medio", "Size", ayuda), "en MB o GB, y es aproximado")
+    check(celda("timm/nada", "Size") == "–" and "does not give" in celda(
+        "timm/nada", "Size", ayuda) and celda("timm/nada", "Updated") == "–",
+          "sin dato, un guion y el motivo")
+    sube, baja = Qt.SortOrder.AscendingOrder, Qt.SortOrder.DescendingOrder
+    check(orden("Size", sube)[:3] == ["peque", "medio", "grande"] and
+          orden("Size", baja)[:3] == ["grande", "medio", "peque"],
+          "ordena por bytes, y los que no lo dicen van al final en los dos sentidos")
+    check(orden("Updated", baja)[0] == "grande" and orden("Updated", sube)[-1] == "nada",
+          "y por fecha")
+    check(celda("timm/inseguro", "Can be used") == "Unsafe format" and
+          ".safetensors" in celda("timm/inseguro", "Can be used", ayuda), "sin formato seguro")
+    w.usable_check.setChecked(True)
+    check("timm/inseguro" not in [r["repo"] for r in modelo.rows] and len(modelo.rows) == 4,
+          "y no está entre los que se pueden usar")
+
+    # al mirar por dentro se sabe el exacto
+    orden("Size", baja)
+    w.table.select_keys(["timm/medio"])
+    w._live_chosen()
+    ficha_ = api.Entry("timm/medio", "medio", "timm", api.IMAGE, (api.EMBEDDING,), "timm/medio",
+                       "a" * 40, (RemoteFile("model.safetensors", 4 * 10 ** 8, "1" * 64),),
+                       api.Licence("mit", "MIT", "", False), "timm", reviewed=False)
+    w._seen((ficha_, {}))
+    check(celda("timm/medio", "Size") == "400 MB" and "Exact" in celda("timm/medio", "Size", ayuda)
+          and w.current() is ficha_ and w.table.selected_keys() == ["timm/medio"],
+          "después de mirarlo, el exacto")
+    w.search_live()
+    hasta(lambda: w.task is None)
+    check(celda("timm/medio", "Size") == "400 MB", "también en la búsqueda siguiente")
+    _qt.cierra(w)
+
+
 def aspecto():
     usa("tabiclv2")
     w, _ = _qt.abre(OWModelExplorer)
@@ -320,7 +386,7 @@ def aspecto():
 
 
 if __name__ == "__main__":
-    for parte in (catalogo, datos, descargar, dentro, en_vivo, aspecto):
+    for parte in (catalogo, datos, descargar, dentro, en_vivo, columnas, aspecto):
         print("-", parte.__name__)
         parte()
     fin()

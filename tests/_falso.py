@@ -253,6 +253,8 @@ class HuggingFace(Servidor):
             return r
         van = sorted((m for m in self.modelos if q.get("search", [""])[0] in m["id"] and tarea in
                       (None, m["pipeline_tag"], *m["tags"])), key=lambda m: -m["downloads"])
+        pide = {"id", *q.get("expand[]", ())}         # como el de verdad: solo lo que se pide
+        van = [{k: v for k, v in m.items() if k in pide} for m in van]
         hasta = desde + min(self.pagina, int(q["limit"][0]))
         sigue = {} if hasta >= len(van) else {"Link": '<%s&cursor=%d>; rel="next"' % (
             re.sub(r"&cursor=\d+", "", url), hasta)}

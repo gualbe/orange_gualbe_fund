@@ -52,12 +52,13 @@ class Models:
 
     def search(self, text="", pipeline=None, after=None, should_stop=None):
         """``sources.search``. Los modelos del catálogo salen como lo que son: se saben usar
-        aunque su ficha no lo diga, y conservan sus condiciones y la vía para conseguirlos."""
+        aunque su ficha no lo diga, y conservan sus condiciones, su tamaño y la vía para
+        conseguirlos."""
         found = sources.search(self.http, text, pipeline, should_stop=should_stop, after=after)
         for m in found.rows:
             known = next((e for e in self.catalog if same_repo(e.repo, m["repo"])), None)
             if known is not None:
-                m.update(adapter=known.adapter, access=known.access,
+                m.update(adapter=known.adapter, access=known.access, size=known.size, safe=True,
                          restricted=known.licence.restricted or m["restricted"])
         return found
 

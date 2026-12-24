@@ -55,7 +55,9 @@ def search(http, text="", pipeline=None, limit=100, should_stop=None, after=None
     fallan todas, es un error.
 
     Cada fila es un dict: ``repo``, ``data``, ``tasks``, ``licence``, ``restricted``,
-    ``downloads``, ``updated``, ``access`` y ``adapter`` (``None`` si todavía no se sabe usar).
+    ``downloads``, ``updated``, ``size`` (bytes según la lista, aproximados, o ``None`` si no lo
+    dice), ``safe`` (si ofrece los pesos en formato seguro; ``None``, no se sabe), ``access`` y
+    ``adapter`` (``None`` si todavía no se sabe usar).
     """
     if pipeline is not None and pipeline not in _TASKS:
         raise ValueError(pipeline)
@@ -90,7 +92,8 @@ def _first_page(text, pipeline, limit):
     if text.strip():
         query.append(("search", text.strip()[:100]))
     return API + "?" + urlencode(query + [("expand[]", f) for f in (
-        "downloads", "lastModified", "gated", "library_name", "tags", "pipeline_tag", "private")])
+        "downloads", "lastModified", "gated", "library_name", "tags", "pipeline_tag", "private",
+        "safetensors", "siblings")])
 
 
 def _page(http, url, should_stop):
@@ -109,12 +112,31 @@ def _page(http, url, should_stop):
                      "licence": names[0] if names else None,
                      "restricted": not names or names[0] not in FREE,
                      "downloads": m.get("downloads"), "updated": m.get("lastModified"),
+                     "size": _listed_size(m), "safe": _listed_safe(m),
                      "access": GATED if m.get("gated") else DIRECT,
                      "adapter": guess_adapter(m.get("library_name"), tags)})
     following = re.search(r'<([^<>]+)>\s*;\s*rel="?next\b', headers.get("Link") or "")
     following = following and following[1]
     return rows, following if following and following.startswith(API + "?") \
         and following != url else None
+
+
+def _listed_size(m):
+    about = m.get("safetensors")
+    total = about.get("totalFileSize") if isinstance(about, dict) else None
+    return total if type(total) is int and total > 0 else None
+
+
+def _listed_safe(m):
+    """Lo mismo que exige ``describe``, sin tener que pedir su ficha."""
+    names = m.get("siblings")
+    if not isinstance(names, list):
+        return None
+    return any(_is_weights(str(f.get("rfilename"))) for f in names if isinstance(f, dict))
+
+
+def _is_weights(name):
+    return "/" not in name and name.endswith(".safetensors")
 
 
 def guess_adapter(library, tags):
@@ -151,7 +173,7 @@ def describe(http, repo, should_stop=None):
                 continue
             digest = f["lfs"]["sha256"] if f.get("lfs") else "git:" + f["blobId"]
             files.append(RemoteFile(name, f["size"], digest))
-        if not any(f.path.endswith(".safetensors") for f in files):
+        if not any(_is_weights(f.path) for f in files):
             raise SourceError("{} does not offer its weights in a safe format." if unsafe
                               else "{} has no weights to download.", repo)
         lic = card.get("license") or "unknown"

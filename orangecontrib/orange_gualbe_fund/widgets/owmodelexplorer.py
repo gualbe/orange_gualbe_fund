@@ -93,6 +93,7 @@ class OWModelExplorer(FundWidget):
         self.data = None
         self.found, self.live_entry = None, None     # lo que salió de la búsqueda en vivo
         self.inside, self.inside_failure = {}, None  # {versión: radiografía}
+        self.sizes = {}                              # {repositorio: bytes}, de los ya mirados
         self.trials, self.trial_failure = {}, {}     # con los datos de ahora
         self.trying = ""
         self.sent = None
@@ -190,16 +191,21 @@ class OWModelExplorer(FundWidget):
         self.live_note = Note()
         lay.addWidget(self.live_note)
         self.table = RowsTable([
-            Column("Model", lambda m: m["repo"], width=270),
+            Column("Model", lambda m: m["repo"], width=250),
             Column("Can be used", lambda m: _usable(m)[0], lambda m: _usable(m)[1],
                    right=False, tip=lambda m: _usable(m)[2], width=110),
+            Column("Size", self._size_of, lambda m: size(self._size_of(m)) or "–", right=True,
+                   tip=self._about_size, width=80,
+                   about="Approximate, according to Hugging Face. The exact one, when looking "
+                         "inside."),
+            Column("Updated", lambda m: m["updated"] or None, lambda m: (m["updated"] or "–")[:10],
+                   about="The last time its authors changed it in Hugging Face.", width=90),
             Column("Data", lambda m: m["data"], lambda m: tr(DATA_LABELS[m["data"]])),
             Column("Licence", lambda m: m["licence"] or "", lambda m: m["licence"] or "?",
                    color=lambda m: LIMITED if m["restricted"] else FREE, width=120,
                    about="Green: free to use. Orange: read its terms."),
             Column("Downloads", lambda m: m["downloads"], lambda m: num(m["downloads"], 0),
-                   about="In the last month, according to Hugging Face."),
-            Column("Updated", lambda m: m["updated"] or "", lambda m: (m["updated"] or "")[:10])],
+                   about="In the last month, according to Hugging Face.")],
             key=lambda m: m["repo"], multiple=False)
         self.table.changed.connect(self._live_chosen)
         lay.addWidget(self.table, 1)
@@ -443,6 +449,16 @@ class OWModelExplorer(FundWidget):
         self.trying = ""
         self.launch(_search, "", "", self.found)
 
+    def _size_of(self, m):
+        return self.sizes.get(m["repo"].lower(), m["size"])
+
+    def _about_size(self, m):
+        if self._size_of(m) is None:
+            return tr("Hugging Face does not give its size in the list. It may be seen when "
+                      "looking inside.")
+        return tr("Exact size of the download.") if m["repo"].lower() in self.sizes else tr(
+            "Approximate, according to Hugging Face. The exact one, when looking inside.")
+
     def _usable_set(self, on):
         self.live_usable = on
         self._show_live()
@@ -474,6 +490,9 @@ class OWModelExplorer(FundWidget):
                 and self._live_row()["repo"].lower() == entry.repo.lower():
             self.live_entry = entry
         self.inside[entry.version_id] = found
+        if self.sizes.get(entry.repo.lower()) != entry.size:
+            self.sizes[entry.repo.lower()] = entry.size
+            self._show_live()
         self._current_changed()
 
     def _not_seen(self, error):
@@ -862,6 +881,9 @@ def _usable(m):
     en largo."""
     if m["adapter"] is None:
         return 0, tr("Not yet"), tr("This add-on does not know how to use this family of models yet.")
+    if m["safe"] is False:
+        return 0, tr("Unsafe format"), tr("Its main folder has no weights in the safe format "
+                                          "(.safetensors).")
     return {api.GATED: (1, tr("On request"), tr("Its authors ask to request access")),
             api.LOGIN: (2, tr("Yes, signing in"), tr("Yes, signing in with its authors"))}.get(
                 m["access"], (3, tr("Yes"), ""))

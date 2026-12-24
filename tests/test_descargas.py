@@ -215,10 +215,26 @@ check(not api.search(http.Http(malo), pipeline="time-series-forecasting").more,
 catalogo = HuggingFace([ficha("google/timesfm-3.0-pytorch", "time-series-forecasting"),
                         ficha("Prior-Labs/" + cat.get("tabpfn-3").repo.split("/")[1],
                               "tabular-classification")])
+catalogo.modelos += [
+    ficha("a/grande", "tabular-regression", safetensors={"total": 5, "totalFileSize": 2 * 10 ** 9},
+          siblings=[{"rfilename": "config.json"}, {"rfilename": "model.safetensors"}]),
+    ficha("a/clip", "image-classification", biblioteca="timm",
+          siblings=[{"rfilename": "open_clip_model.safetensors"}]),
+    ficha("a/inseguro", "image-classification", biblioteca="timm", safetensors={"total": 5},
+          siblings=[{"rfilename": "pytorch_model.bin"}, {"rfilename": "otra/m.safetensors"}]),
+    ficha("jingang/TabICL", "tabular-classification",
+          siblings=[{"rfilename": "tabicl-classifier-v2.ckpt"}])]
 r = {m["repo"]: m for m in api.Models(carpeta(), http=http.Http(catalogo)).search().rows}
 tfm3, pfn = r["google/timesfm-3.0-pytorch"], r[cat.get("tabpfn-3").repo]
 check(tfm3["adapter"] == "timesfm3" and tfm3["restricted"] and pfn["adapter"] and
       pfn["access"] == api.LOGIN, "los del catálogo salen con lo que se sabe de ellos")
+check(tfm3["size"] == cat.get("timesfm-3").size and tfm3["safe"], "también su tamaño")
+check(r["a/grande"]["size"] == 2 * 10 ** 9 and r["a/grande"]["safe"] is True, "tamaño de la lista")
+check(r["a/clip"]["size"] is None and r["a/clip"]["safe"] is True, "sin tamaño, pero con pesos")
+check(r["a/inseguro"]["size"] is None and r["a/inseguro"]["safe"] is False,
+      "sin pesos en formato seguro, o en otra carpeta")
+ckpt = r["jingang/TabICL"]
+check(ckpt["adapter"] and ckpt["safe"], "los del catálogo que van en .ckpt se siguen pudiendo usar")
 hf = http.Http(Todo({"x": modelo}))
 e = sources.describe(hf, "b/chronos")
 check(not e.reviewed and e.licence.restricted and [f.path for f in e.files] == [

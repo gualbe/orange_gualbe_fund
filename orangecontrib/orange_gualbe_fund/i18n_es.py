@@ -232,6 +232,16 @@ ES = {
     "Only those I can use": "Solo los que puedo usar",
     "Those that this add-on knows how to use and can get.":
         "Los que este add-on sabe usar y puede conseguir.",
+    "Approximate, according to Hugging Face. The exact one, when looking inside.":
+        "Aproximado, según Hugging Face. El exacto, al mirar por dentro.",
+    "Exact size of the download.": "Tamaño exacto de la descarga.",
+    "Hugging Face does not give its size in the list. It may be seen when looking inside.":
+        "Hugging Face no da su tamaño en la lista. Quizá se vea al mirar por dentro.",
+    "The last time its authors changed it in Hugging Face.":
+        "La última vez que sus autores lo cambiaron en Hugging Face.",
+    "Unsafe format": "No es seguro",
+    "Its main folder has no weights in the safe format (.safetensors).":
+        "En su carpeta principal no hay pesos en el formato seguro (.safetensors).",
     "On request": "A petición",
     "Yes, signing in": "Sí, con cuenta",
     "Yes, signing in with its authors": "Sí, iniciando sesión con sus autores",
