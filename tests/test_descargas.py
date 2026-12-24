@@ -164,13 +164,18 @@ r = api.search(hf, "chronos & más", "time-series-forecasting")
 check([m["repo"] for m in r] == ["b/chronos"] and r[0]["restricted"] and r[0]["adapter"] ==
       "chronos" and "chronos+%26+m%C3%A1s" in hf.session.pedidas[0][0], "buscar")
 hf = http.Http(Todo({"x": modelo}))
-e = api.describe(hf, "b/chronos")
+e = sources.describe(hf, "b/chronos")
 check(not e.reviewed and e.licence.restricted and [f.path for f in e.files] == [
     "config.json", "model.safetensors"], "ficha de un modelo sin revisar, sin su código")
-lanza(api.SourceError, lambda: api.describe(hf, "../../x"), "nombre raro", "name")
+lanza(api.SourceError, lambda: sources.describe(hf, "../../x"), "nombre raro", "name")
+cambiado = dict(modelo, id="Prior-Labs/tabpfn_3", pipeline_tag="tabular-classification",
+                cardData={"license": "apache-2.0"}, tags=[], library_name="tabpfn")
+e = api.Models(carpeta(), http=http.Http(Todo({"x": cambiado}))).describe("Prior-Labs/tabpfn_3")
+check(e.licence.restricted and e.access == "login" and "distillation" in e.forbids,
+      "un modelo del catálogo que ha cambiado conserva sus condiciones y su vía de acceso")
 hf = http.Http(Todo({"x": dict(modelo, siblings=[
     {"rfilename": "model.bin", "size": 3, "blobId": "1" * 40}])}))
-lanza(api.SourceError, lambda: api.describe(hf, "b/chronos"), "solo pesos inseguros", "safe")
+lanza(api.SourceError, lambda: sources.describe(hf, "b/chronos"), "solo pesos inseguros", "safe")
 hf = http.Http(Todo({"x": {"error": 1}}))
 lanza(api.SourceError, lambda: api.search(hf), "respuesta rara")
 fin()

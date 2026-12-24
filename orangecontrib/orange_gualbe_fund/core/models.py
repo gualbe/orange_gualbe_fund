@@ -50,6 +50,25 @@ class Models:
 
     # -- modelos -------------------------------------------------------------------------
 
+    def describe(self, repo, should_stop=None):
+        """Ficha de cualquier modelo de Hugging Face.
+
+        Si está en el catálogo, es la del catálogo; y si su autor lo ha cambiado desde que se
+        revisó, conserva sus condiciones y la vía para conseguirlo.
+        """
+        entry = sources.describe(self.http, repo, should_stop)
+        for known in self.catalog:
+            if known.repo == entry.repo:
+                if known.commit == entry.commit:
+                    return known
+                return replace(
+                    entry, adapter=known.adapter, options=known.options, limits=known.limits,
+                    access=known.access, forbids=known.forbids, tasks=known.tasks,
+                    licence=replace(known.licence, text_id=entry.licence.text_id,
+                                    restricted=known.licence.restricted
+                                    or entry.licence.restricted))
+        return entry
+
     def download(self, entry, progress=None, should_stop=None):
         return sources.download(self.store, entry, self.http, self.client, progress, should_stop)
 

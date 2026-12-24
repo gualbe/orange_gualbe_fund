@@ -15,7 +15,7 @@ from .core.engine import (DAMAGED, MISSING, OUTDATED, READY, UNSUPPORTED,  # noq
 from .core.files import BusyError, fingerprint  # noqa: F401
 from .core.http import Http, SourceError, Unreachable  # noqa: F401
 from .core.models import Models, Series  # noqa: F401
-from .core.sources import LoginRequired, anatomy, describe, missing, search  # noqa: F401
+from .core.sources import LoginRequired, anatomy, missing, search  # noqa: F401
 from .core.store import (ACTIVE, ARCHIVED, BASE, DRAFT, OWN, VALIDATED,  # noqa: F401
                          LicenceError, Store, StoreError, new_manifest)
 from .core.transfer import EXTENSION  # noqa: F401

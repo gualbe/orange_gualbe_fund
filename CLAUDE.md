@@ -46,6 +46,41 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
   esquiva el inicio de sesión ni la aceptación de licencia de ningún modelo (TabPFN).
 - Un fallo no es un 0: se enseña aparte, con su causa. Toda métrica va junto a su referencia.
 
+## Arquitectura
+
+`orangecontrib/orange_gualbe_fund/api.py` es la parte pública. `core/` no importa Qt ni PyTorch.
+
+| Módulo de `core/` | Qué hace |
+|---|---|
+| `models.py` | `Models`: puerta de entrada. Junta almacén, catálogo, motor y proceso: descargar, exportar, `predict_table/series/images`, `embed_series/images`. |
+| `engine.py` + `engine.lock.json` | Instala (sin pip), comprueba, repara y borra los paquetes del motor, por versión de Python. Lo regenera `assets/generar_bloqueo.py`. |
+| `client.py`, `worker.py`, `protocol.py` | Proceso motor persistente y sus mensajes: JSON y matrices en crudo, sin pickle. `worker.py` se lanza por su ruta con `-I -S` y no ve los paquetes de Orange. |
+| `adapters/` | Un fichero por familia; `base.py` tiene la interfaz y los límites; `table.py`, `series.py` e `image.py`, lo común a cada tipo de datos. No importan PyTorch a nivel de módulo. |
+| `store.py`, `transfer.py` | Versiones con manifiesto JSON y contenido por SHA-256; exportar e importar zips (`.fundmodel`). |
+| `catalog.py` + `catalog.json` | Modelos revisados, con commit y huellas. Lo regenera `assets/generar_catalogo.py`: no editar el JSON a mano. |
+| `sources.py`, `http.py` | Hugging Face: buscar, ver por dentro con solo la cabecera y descargar. Lista cerrada de servidores. |
+| `files.py`, `process.py`, `safetensors.py`, `cancel.py` | Escritura atómica, cerrojos entre procesos, lanzar sin `fork`, leer cabeceras, parar. |
+
+Carpeta de datos (`files.default_root()`): `~/Library/Application Support/orange_gualbe_fund`, la misma
+para las dos apps. No sale de `environ.data_dir()`, que es distinta en el fork.
+
+Cosas que no se ven en el código a la primera:
+
+- Cada petición al proceso lleva todo lo que hace falta para contestarla; por eso, si muere, la siguiente
+  lanza otro y sale bien.
+- Al cambiar versiones en el bloqueo hay que volver a pasar `assets/verificar_motor.py` en los dos Python y
+  comprobar `CONVERTIDOS` en `assets/generar_catalogo.py` (huellas de TabICL convertido).
+- En Mac, XGBoost no trae OpenMP: usa el de PyTorch por `DYLD_FALLBACK_LIBRARY_PATH` (`client.py`).
+- La GPU de Apple no tiene `float64`: Chronos-3 va al procesador, y TabFM de regresión recibe el objetivo en 32 bits.
+- Chronos-3 mezcla por defecto las series de una misma tanda (`cross_learning`): el pronóstico de una puede
+  depender de las demás.
+- La biblioteca publicada de TabFM es la de la versión 1.0; no se ha comprobado con los pesos de la 1.1, que
+  son de uso restringido.
+- TabPFN: `sources.download` se niega (`LoginRequired`) y el adaptador da error hasta que haya interfaz para
+  el inicio de sesión oficial. Su biblioteca exige un terminal (`sys.stdin.isatty()`).
+- TimesFM y TabFM prohíben distribuir el modelo o lo ajustado con él: `forbids` lleva `distribution`, y
+  exportar lo avisa.
+
 ## Widgets
 
 | Widget | Fichero / clase | Qué hace |
@@ -65,6 +100,16 @@ widget o sus ajustes, hay que regenerarlos.
 ../orange-hub/scripts/probar.sh .            # humo + tests/test_*.py + ayuda + paquete
 ../orange-hub/scripts/probar.sh . --rapido   # solo humo y tests, en Orange.app
 ```
+
+Con el motor y los modelos de verdad (usa la red, unos 6 GB; hay que repetirlo con el Python de las dos
+apps, y las partes `ciclo`, `proceso`, `modelos` y `zip` se pueden lanzar a la vez):
+
+```bash
+PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python assets/verificar_motor.py <carpeta> preparar
+```
+
+`assets/medir_apps.sh`, antes y después, comprueba que las apps no han cambiado. Los tests usan
+`tests/_falso.py` (bibliotecas, ruedas y servidor falsos) y nunca la red ni el almacén del usuario.
 
 Cada `tests/test_*.py` es un script ejecutable con el Python de Orange que sale con
 código distinto de 0 si algo falla.
@@ -94,4 +139,6 @@ repo no necesitan versión nueva.
 
 ## Pendientes conocidos
 
-- Sustituir el widget de ejemplo por los widgets reales.
+- Fase 2: sustituir el widget de ejemplo por los reales, con la interfaz de inicio de sesión de TabPFN.
+- Fase 4: `Adapter.fit` y la carga de ajustes (`delta`) están previstos y sin construir.
+- Sin probar: Windows, Linux y CUDA; y los pesos de verdad de TabFM, TimesFM 3, DINOv3 y ConvNeXt V2.

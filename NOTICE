@@ -66,4 +66,19 @@ not included in this package:
 
 The widgets of this add-on import and subclass Orange classes (such as
 OWWidget). No source code from Orange or from other projects has been copied
-into this package.
+into this package. Some modules of the core are adapted from orange_gualbe_green,
+by the same author and under the same license.
+
+The engine is not included in this package. When the user asks for it, the
+add-on downloads from PyPI the packages listed in core/engine.lock.json, each
+under its own license, and keeps them apart in the user's data folder. Among
+them: PyTorch and torchvision (BSD-3-Clause and others), Transformers,
+safetensors, chronos-forecasting, timm, PEFT, TimesFM, TabFM and XGBoost
+(Apache-2.0), TabICL (BSD-3-Clause) and, as an optional part, tabpfn. In macOS,
+XGBoost uses the OpenMP library distributed with PyTorch.
+
+Pretrained models are never included either. They are downloaded from Hugging
+Face, when the user asks for it, each under the license recorded in
+core/catalog.json. Some of them do not allow commercial use or redistribution:
+the add-on shows their terms and asks the user to accept them first, and records
+the license in every version made from them.

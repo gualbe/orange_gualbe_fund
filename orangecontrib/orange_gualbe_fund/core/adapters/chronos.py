@@ -4,7 +4,7 @@
 """Chronos-2 y Chronos-3, de Amazon (biblioteca ``chronos-forecasting``)."""
 import numpy as np
 
-from .base import Loaded
+from .base import Loaded, finite
 from .series import SeriesAdapter
 
 SMALL = 20000                 # valores: por debajo no compensa la GPU
@@ -48,10 +48,16 @@ class Chronos(SeriesAdapter):
         return self.result(levels, [np.asarray(v) for v in q], [np.asarray(v) for v in point])
 
     def embed(self, model, params, arrays, ctx):
-        """Media de los tramos de cada variable."""
+        """Media de los tramos de cada variable, sin contar los del relleno de las series cortas."""
         options = {k: v for k, v in self.options(params).items() if k != "cross_learning"}
-        parts, _ = model.extra.embed([y for y, _, _ in self.items(dict(params, horizon=1, past=[],
-                                                                       future=[]), arrays)],
-                                     **options)
-        out = np.concatenate([p.float().cpu().numpy()[:, :-2].mean(1) for p in parts])
-        return {}, {"embedding": out}
+        series = [y for y, _, _ in self.items(dict(params, horizon=1), arrays)]
+        pipeline = model.extra
+        size = pipeline.model.chronos_config.input_patch_size
+        longest = min(options.get("context_length") or pipeline.model_context_length,
+                      pipeline.model_context_length)
+        out = []
+        for y, tokens in zip(series, pipeline.embed(series, **options)[0]):
+            own = -(-min(y.shape[1], longest) // size)
+            # los dos últimos no son de la serie: uno de registro y otro del futuro
+            out.append(tokens.float().cpu().numpy()[:, :-2][:, -own:].mean(1))
+        return {}, {"embedding": finite(np.concatenate(out))}

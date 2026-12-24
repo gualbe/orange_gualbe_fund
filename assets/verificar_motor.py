@@ -318,6 +318,12 @@ def modelos():
             # la biblioteca de SigLIP va imagen a imagen, y el motor, por tandas
             check(dif <= (max(tope, 1e-4) if k.startswith("siglip") else tope), "%-26s diferencia relativa máxima %.1e" % (k, dif))
         print("avisos:", sorted(set(avisos)))
+    corta, larga = api.Series(d["serie0"][:70]), api.Series(np.tile(d["serie1"], 5))
+    for clave in ("chronos:2", "chronos:3"):
+        sola, junto = (m.embed_series(VERSION[clave], x, device="cpu").arrays["embedding"][0]
+                       for x in ([corta], [corta, larga]))
+        check(np.allclose(sola, junto, atol=1e-4 * np.abs(sola).max()),
+              "%s: la representación de una serie corta no depende de las demás" % clave)
     r = m.client.request("status").data
     print("modelos cargados %s, GPU %.0f MB, memoria %.0f MB" % (
         len(r["models"]), r["gpu_bytes"] / 1e6, r["ram_bytes"] / 1e6))
