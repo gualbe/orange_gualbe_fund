@@ -6,7 +6,9 @@
 La columna lleva las marcas de Image Analytics (``type`` = ``image`` y ``origin``), así que las
 tablas valen en los dos sentidos. No hace falta tenerlo instalado.
 """
+import io
 import os
+import pickle
 import threading
 import uuid
 from collections import OrderedDict
@@ -15,7 +17,7 @@ from urllib.request import url2pathname
 
 import numpy as np
 
-from Orange.data import DiscreteVariable, Domain, StringVariable, Table
+from Orange.data import DiscreteVariable, Domain, StringVariable, Table, Variable
 
 from . import runtime
 from .core.adapters.base import ModelError
@@ -122,6 +124,34 @@ def read_folder(folder, should_stop=None):
                              y if target else None, metas)
     table.name = os.path.basename(os.path.normpath(folder))
     return table
+
+
+# -- los modelos guardados, sin la carpeta de las imágenes ------------------------------------
+
+class _Without(pickle.Pickler):
+    """Quita ``origin`` de toda variable que encuentre, también de las que otras llevan dentro
+    para calcularse (una clase sacada del nombre del fichero, por ejemplo)."""
+    found = False
+
+    def reducer_override(self, obj):
+        if not isinstance(obj, Variable) or "origin" not in obj.attributes:
+            return NotImplemented
+        self.found = True
+        make, args, state = obj.__reduce__()
+        kept = {k: v for k, v in obj.attributes.items() if k != "origin"}
+        return make, args, dict(state, attributes=kept)
+
+
+def without_origin(state):
+    """El estado de un modelo que se va a guardar, sin la carpeta de la que salieron las imágenes:
+    es una ruta de este ordenador, y al predecir se usa la de los datos nuevos."""
+    known = {k: v for k, v in state.items() if isinstance(v, (Domain, Variable))}
+    out = io.BytesIO()
+    pickler = _Without(out, pickle.HIGHEST_PROTOCOL)
+    pickler.dump(known)
+    if not pickler.found:
+        return state
+    return dict(state, **pickle.loads(out.getvalue()))      # lo acabamos de escribir nosotros
 
 
 # -- la carpeta elegida, sin su ruta en el flujo ------------------------------------------------

@@ -37,11 +37,13 @@ def _known(data):
 
 
 class _Reference:
-    """Guardar y recuperar la referencia al modelo sin depender de cómo es la clase por dentro."""
+    """Guardar y recuperar la referencia al modelo sin depender de cómo es la clase por dentro, y
+    sin rutas."""
 
     def __getstate__(self):
         parent = getattr(super(), "__getstate__", None)
         state = dict(parent() if parent is not None else self.__dict__)
+        state = images.without_origin(state)
         state["ref"] = self.ref.to_dict()
         state["fund_format"] = FORMAT
         return state

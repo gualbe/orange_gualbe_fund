@@ -5,11 +5,13 @@
 import copy
 import os
 import pickle
+import shutil
 import threading
 
 import numpy as np
 from Orange.data import (ContinuousVariable, DiscreteVariable, Domain, StringVariable, Table)
 from Orange.evaluation import CA, CrossValidation, RMSE
+from Orange.widgets.data.owcreateclass import ValueFromStringSubstring
 
 from _util import carpeta, check, fin, lanza
 from _modelos import fotos, ref, usa
@@ -162,6 +164,49 @@ def guardar():
     lanza(api.ModelError, lambda: pickle.loads(b)(iris), "y sin el motor", "engine")
 
 
+def sin_ruta(modelo, escrito, base, t):
+    """Los modelos guardados no dicen en qué carpeta estaban las imágenes."""
+    def lleva(b):
+        return any(p.encode() in b for p in (base, os.path.dirname(base)))
+    check(not lleva(escrito) and lleva(pickle.dumps(t.domain)),
+          "el modelo guardado no lleva la ruta de la carpeta")
+    check(t.domain["image"].attributes["origin"] == base == modelo.domain["image"].attributes[
+        "origin"], "y los datos y el modelo abiertos siguen como estaban")
+    nueva = os.path.join(carpeta(), "otra")
+    shutil.copytree(base, nueva)
+    t2 = images.read_folder(nueva)
+    check(np.allclose(pickle.loads(escrito)(t2, 1), modelo(t, 1)),
+          "y predice con imágenes de otra carpeta")
+    # una clase calculada con la columna de imágenes la lleva dentro
+    clase = DiscreteVariable("c", ("gatos", "perros"), compute_value=ValueFromStringSubstring(
+        t.domain["image"], ("gatos", "perros")))
+    d = t.transform(Domain([], clase, t.domain.metas))
+    b = pickle.dumps(modelo_de(d))
+    check(lleva(pickle.dumps(Domain([clase]))) and not lleva(b) and
+          (pickle.loads(b)(t2.transform(Domain([], None, t2.domain.metas))) == d.Y).all(),
+          "tampoco dentro de otra columna")
+
+
+def modelo_de(d):
+    return FoundationLearner(ref(runtime.models(), "dinov2-small"))(d)
+
+
+def tabla_de_imagenes():
+    """Un modelo de tablas aprendido con lo que sale de Foundation Embeddings."""
+    m = usa("tabiclv2")
+    base = fotos()
+    t = images.read_folder(base)
+    x = np.random.default_rng(0).normal(size=(len(t), 3)) + t.Y[:, None] * 5
+    d = Table.from_numpy(Domain([ContinuousVariable("e%d" % i) for i in range(3)],
+                                t.domain.class_var, t.domain.metas), x, t.Y, t.metas)
+    modelo = FoundationLearner(ref(m, "tabiclv2"))(d)
+    b = pickle.dumps(modelo)
+    otro = pickle.loads(b)
+    check(base.encode() not in b and os.path.dirname(base).encode() not in b and
+          otro.domain == modelo.domain and np.array_equal(otro(d, 1), modelo(d, 1)),
+          "el de tablas tampoco lleva la ruta, y predice igual")
+
+
 def con_imagenes():
     m = usa("dinov2-small")
     base = fotos()
@@ -174,8 +219,10 @@ def con_imagenes():
     n = len(m.client.pedidos)
     r = CrossValidation(k=3)(t, [a])
     check(CA(r)[0] == 1 and len(m.client.pedidos) == n, "las particiones no repiten el cálculo")
-    otro = pickle.loads(pickle.dumps(modelo))
+    escrito = pickle.dumps(modelo)
+    otro = pickle.loads(escrito)
     check(np.allclose(otro(t, 1), modelo(t, 1)), "se guarda y se recupera")
+    sin_ruta(modelo, escrito, base, t)
 
     # al predecir, una rota queda sin predicción; al aprender, error que dice cuál
     rota = os.path.join(base, "perros", "rota ñ.png")
@@ -250,7 +297,7 @@ def pruebas():
 
 
 if __name__ == "__main__":
-    for parte in (tablas, evaluar, guardar, con_imagenes, cabeza, pruebas):
+    for parte in (tablas, evaluar, guardar, con_imagenes, tabla_de_imagenes, cabeza, pruebas):
         print("-", parte.__name__)
         parte()
     fin()

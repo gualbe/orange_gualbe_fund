@@ -12,7 +12,7 @@ import numpy as np
 
 from Orange.data import ContinuousVariable, DiscreteVariable, Domain, StringVariable, Table
 
-from . import runtime, series
+from . import images, runtime, series
 from .core.adapters.base import ModelError
 from .core.catalog import SERIES
 from .core.reference import ModelRef
@@ -160,7 +160,7 @@ class SeriesModel(_Base):
         return self.ref.name
 
     def __getstate__(self):
-        return dict(self.__dict__, ref=self.ref.to_dict(), fund_format=FORMAT)
+        return dict(images.without_origin(self.__dict__), ref=self.ref.to_dict(), fund_format=FORMAT)
 
     def __setstate__(self, state):
         state = dict(state)

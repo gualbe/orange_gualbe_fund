@@ -215,6 +215,14 @@ def modelo():
     copia = s.copy()
     check(np.array_equal(pickle.loads(pickle.dumps(s)).predict(4), s.predict(4)) and
           copia.ref == s.ref, "se copia y se guarda")
+    d = mensual()
+    reloj = d.domain["t"].copy()
+    reloj.attributes = {"origin": "/Users/alguien/fotos"}
+    d = Table.from_numpy(Domain([reloj], d.domain["y"]), d.X[:, :1], d.X[:, 1])
+    con = forecaster.SeriesModel(s.ref).fit(d)
+    b = pickle.dumps(con)
+    check(b"/Users/" not in b and np.array_equal(pickle.loads(b).predict(4), con.predict(4)),
+          "guardado no lleva rutas")
     lanza(api.ModelError, lambda: s.fit(y[:2]), "muy corta", "too short")
     lanza(api.ModelError, s.fittedvalues, "no tiene valores ajustados")
     if Timeseries is None:
