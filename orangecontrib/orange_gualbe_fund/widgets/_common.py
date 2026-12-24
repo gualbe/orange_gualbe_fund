@@ -11,8 +11,9 @@ import numpy as np
 import pyqtgraph as pg
 from AnyQt.QtCore import QAbstractTableModel, QModelIndex, QRectF, QSize, Qt, Signal
 from AnyQt.QtGui import QColor, QPalette, QPen
-from AnyQt.QtWidgets import (QAbstractItemView, QApplication, QHeaderView, QLabel, QStyle,
-                             QStyledItemDelegate, QTableView, QVBoxLayout, QWidget)
+from AnyQt.QtWidgets import (QAbstractItemView, QApplication, QFrame, QHeaderView, QLabel, QScrollArea,
+                             QSizePolicy, QStyle, QStyledItemDelegate, QTableView, QVBoxLayout,
+                             QWidget)
 
 from Orange.widgets.visualize.utils.plotutils import PlotWidget
 
@@ -498,6 +499,41 @@ class Note(QLabel):
         if size.width() > NOTE_WIDTH:
             size = QSize(NOTE_WIDTH, self.heightForWidth(NOTE_WIDTH))
         return size
+
+
+class NoteArea(QScrollArea):
+    """Una ``Note`` debajo de un dibujo: pide lo que ocupa y, si no hay sitio, se desplaza."""
+
+    def __init__(self, note):
+        super().__init__()
+        self.note = note
+        note.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.setWidget(note)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        self.viewport().setAutoFillBackground(False)
+        note.setAutoFillBackground(False)
+        note.installEventFilter(self)
+
+    def _height(self):
+        return max(self.note.heightForWidth(max(self.width(), 100)), 0) if self.note.text() else 0
+
+    def sizeHint(self):
+        return QSize(NOTE_WIDTH, self._height())
+
+    def minimumSizeHint(self):
+        return QSize(100, min(self._height(), 4 * self.fontMetrics().lineSpacing()))
+
+    def eventFilter(self, source, event):
+        if event.type() == event.Type.LayoutRequest or event.type() == event.Type.UpdateRequest:
+            self.updateGeometry()
+        return super().eventFilter(source, event)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.updateGeometry()
 
 
 # -- ajustes guardados ----------------------------------------------------------------

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import images, runtime, series
-from .core.adapters.base import ModelError
+from .core.adapters.base import _LIMITS, _ROWS, ModelError
 from .core.cancel import check
 from .core.catalog import CLASSIFICATION, FORECAST, IMAGE, REGRESSION, SERIES, TABLE
 from .i18n import LocalizedMessage, tr
@@ -122,7 +122,6 @@ def kind_of(data):
 
 def advice(limits, ref, data):
     """Avisos de tamaño de unos datos para un modelo, antes de calcular nada."""
-    from .core.adapters.base import _LIMITS, _ROWS
     out = []
     if ref.data != TABLE or data is None:
         return out
@@ -297,7 +296,9 @@ def supervised(ref, data, device="auto", limit=SAMPLE, image_column="", progress
                                          else "Always the mean"),
                         quality(task, y, *lazy), reference=True))
     notes += advice(limits, ref, part)
-    notes += [w for w in heard.warnings if w.key not in {x.key for x in notes}]
+    # al probarlo aprende con menos filas de las que hay: que falten esas no es un aviso
+    notes += [w for w in heard.warnings if w.key not in {x.key for x in notes}
+              and not (w.key == _ROWS and len(data) >= w.fmt[0])]
     out = np.full(len(data), np.nan)
     out[chosen] = value
     full = np.full((len(data), n), np.nan) if n else None

@@ -9,7 +9,7 @@ import numpy as np
 from AnyQt.QtCore import QRectF, QSize, Qt
 from AnyQt.QtGui import QColor, QPainter, QPalette
 from AnyQt.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                             QPushButton, QStackedWidget, QToolTip, QWidget)
+                             QPushButton, QSizePolicy, QStackedWidget, QToolTip, QWidget)
 
 from Orange.base import Learner, Model
 from Orange.data import ContinuousVariable, DiscreteVariable, Domain, Table
@@ -25,8 +25,8 @@ from ..i18n import tr
 from ..learner import FoundationLearner
 from ..runtime import models
 from ._base import FundWidget, progress_of
-from ._common import (BLUE, GREY, Note, boolean, dots, num, one_of, percent, plot, sanitize_settings,
-                      text)
+from ._common import (BLUE, GREY, Note, NoteArea, boolean, dots, num, one_of, percent, plot,
+                      sanitize_settings, text)
 from ._model import ModelBox
 from ._shared import bus
 from ._trialview import as_html
@@ -226,13 +226,13 @@ class OWFoundationLearner(FundWidget):
         gui.rubber(self.controlArea)
 
         self.note = Note()
-        self.note.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.mainArea.layout().addWidget(self.note)
+        self.mainArea.layout().addWidget(NoteArea(self.note))
         self.matrix = MatrixView()
         self.scatter = plot()
         self.views = QStackedWidget()
         for w in (QWidget(), self.matrix, self.scatter):
             self.views.addWidget(w)
+        self.views.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         self.mainArea.layout().addWidget(self.views, 1)
         bus.changed.connect(self._store_changed)
         self.i18n_init("foundationlearner")

@@ -9,7 +9,8 @@ import pyqtgraph as pg
 from AnyQt.QtCore import QSize, Qt
 from AnyQt.QtGui import QColor, QPalette
 from AnyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QHBoxLayout,
-                             QLabel, QListWidget, QListWidgetItem, QPushButton, QSpinBox)
+                             QLabel, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
+                             QSpinBox)
 
 from Orange.data import Table
 from Orange.widgets import gui
@@ -21,8 +22,8 @@ from .. import api, forecaster, series, trial
 from ..i18n import get_language, msg_text, tr
 from ..runtime import models
 from ._base import FundWidget, progress_of
-from ._common import (BLUE, GREY, ORANGE, Note, NumberAxis, boolean, esc, number, one_of,
-                      percent, plot, sanitize_settings)
+from ._common import (BLUE, GREY, ORANGE, Note, NoteArea, NumberAxis, boolean, esc, number,
+                      one_of, percent, plot, sanitize_settings)
 from ._model import ModelBox
 from ._shared import bus
 from ._trialview import as_html
@@ -223,9 +224,10 @@ class OWFoundationForecaster(FundWidget):
         self.axis = DateAxis("bottom")
         self.chart = plot(bottom=self.axis, mouse=True)
         self.chart.setMinimumHeight(140)
+        self.chart.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         self.mainArea.layout().addWidget(self.chart, 1)
         self.note = Note()
-        self.mainArea.layout().addWidget(self.note)
+        self.mainArea.layout().addWidget(NoteArea(self.note))
         bus.changed.connect(self._store_changed)
         self.i18n_init("foundationforecaster")
         self.busy(False)

@@ -9,7 +9,7 @@ import numpy as np
 from AnyQt.QtCore import QSize, Qt
 from AnyQt.QtGui import QColor
 from AnyQt.QtWidgets import (QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QPushButton,
-                             QSlider)
+                             QSizePolicy, QSlider)
 
 from Orange.data import ContinuousVariable, Domain, StringVariable, Table
 from Orange.data.util import get_unique_names
@@ -22,8 +22,8 @@ from .. import api, imagemap, images, runtime
 from ..core.adapters.base import ModelError
 from ..i18n import msg_text, tr
 from ._base import FundWidget, progress_of
-from ._common import (GREY, ORANGE, Note, esc, num, number, one_of, percent, sanitize_settings,
-                      text)
+from ._common import (GREY, ORANGE, Note, NoteArea, esc, num, number, one_of, percent,
+                      sanitize_settings, text)
 from ._imagemap import ImageMap
 from ._model import ModelBox
 from ._shared import bus
@@ -201,8 +201,9 @@ class OWFoundationEmbeddings(FundWidget):
         self.whole_button.clicked.connect(self.map.reset_view)
         self.note = Note()
         self.mainArea.layout().addWidget(self.legend)
+        self.map.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         self.mainArea.layout().addWidget(self.map, 1)
-        self.mainArea.layout().addWidget(self.note)
+        self.mainArea.layout().addWidget(NoteArea(self.note))
         bus.changed.connect(self._store_changed)
         self.settingsAboutToBePacked.connect(self._pack_folder)
         self.i18n_init("foundationembeddings")

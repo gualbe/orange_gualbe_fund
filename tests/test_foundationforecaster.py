@@ -64,6 +64,14 @@ def salidas():
     pedidos = m.client.pedidos[-2:]
     largas = [p[2]["target/0"].shape[1] for p in pedidos]
     check(largas == [120, 108], "la prueba no ve el final escondido %s" % largas)
+    w.show()
+    w.resize(640, 430)
+    _qt.eventos(20)
+    area = w.note.parentWidget().parentWidget()
+    check(w.chart.height() >= 140 and (area.verticalScrollBar().maximum() > 0 or
+                                       area.height() >= w.note.height()),
+          "en una ventana pequeña el texto se desplaza, sin cortarse")
+    w.hide()
     w.horizon_spin.setValue(24)
     _qt.espera(w)
     check(len(sale["forecast"]) == 24, "otro horizonte")
