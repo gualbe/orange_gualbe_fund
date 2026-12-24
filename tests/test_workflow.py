@@ -29,7 +29,8 @@ MODULOS = ["_fuente", "Orange.widgets.data.owtable", "Orange.widgets.evaluate.ow
                "foundationembeddings")]
 try:
     import orangecontrib.timeseries.widgets.owmodelevaluation as _evalua
-    MODULOS.append(_evalua.__name__)
+    import orangecontrib.timeseries.widgets.owlinechart as _lineas
+    MODULOS += [_evalua.__name__, _lineas.__name__]
 except ImportError:                             # Orange3-Timeseries es opcional
     _evalua = None
 # lo que un widget de Orange redefine a propósito
@@ -91,7 +92,9 @@ def main():
         de, a = nodos["OWFoundationForecaster"], nodos["OWModelEvaluation"]
         s.add_link(SchemeLink(de, de.output_channel("Time series model"),
                               a, a.input_channel("Time series model")))
-        check(True, "el lienzo deja llevar el modelo de series a Model Evaluation")
+        a = nodos["OWLineChart"]
+        s.add_link(SchemeLink(de, de.output_channel("Forecast"), a, a.input_channel("Forecast")))
+        check(True, "el lienzo deja llevar el modelo a Model Evaluation y el pronóstico a Line Chart")
     explora = el(s, "OWModelExplorer")
     check(hasta(lambda: explora.data is not None), "los datos llegan a Model Explorer")
     explora._picked("tabiclv2")
