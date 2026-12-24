@@ -20,6 +20,7 @@ LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "S
 
 NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario
                   "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models"}
+SIGLAS = {"AUC", "MCC", "F1", "sMAPE", "R²", "RMSE"}
 FIJOS = {"_SPANISH", "name", "description", "icon", "keywords", "priority", "__all__"}   # no se traducen
 
 
@@ -67,6 +68,12 @@ def claves():
     """``{texto: archivo}``."""
     out = {t: "trial.py" for t in ("Accuracy", "Log loss", "RMSE", "R²", "Relative error (MASE)",
                                    "Mean error (MAE)")}
+    # tablas de nombres que están fuera de los widgets
+    from orangecontrib.orange_gualbe_fund import scores
+    from orangecontrib.orange_gualbe_fund.core import lineage
+    out.update((t, "scores.py") for t, _ in scores.METRICS.values() if t not in SIGLAS)
+    out.update((t, "lineage.py") for f in lineage._FIELDS for t in f[:2])
+    out.update((g, "lineage.py") for g, _ in lineage._NESTED)
     out["Saved options not recognised, set to their default value: {}"] = "_i18n_qt.py"
     for base, _, files in os.walk(RAIZ):
         if "_help" in base:

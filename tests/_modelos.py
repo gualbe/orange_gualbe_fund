@@ -170,6 +170,61 @@ def usa(*descargados, **kw):
     return m
 
 
+def informe(auc=.9, datos="a" * 64, cortes="b" * 64, **mas):
+    """Una evaluación completa, como las que guarda Foundation Evaluation."""
+    return dict({
+        "format": 1, "task": "classification", "main": "auc", "metrics": {"auc": auc, "f1": .8},
+        "reference": {"name": "CatBoost", "metrics": {"auc": .85, "f1": .79}},
+        "beats_reference": auc > .85, "difference": {"value": auc - .85, "low": 0., "high": .1},
+        "partitions": {"fingerprint": cortes, "cuts": 5}, "seed": 0,
+        "data": {"fingerprint": datos, "rows": 100}, "libraries": {"torch": "2.9"},
+        "device": "cpu", "cost": {"seconds": 3.}}, **mas)
+
+
+def propia(m, nombre, peso, base, padre=None, evaluada=None, **mas):
+    """Una versión propia, como las que hará el entrenamiento: unos pesos diminutos sobre una
+    base."""
+    path = os.path.join(carpeta(), "m")
+    with open(path, "wb") as f:
+        f.write(safetensors(a=[float(peso)] * 5000))
+    e = m.store.get(base)
+    v = m.store.add(api.new_manifest(
+        nombre, e["adapter"], e["tasks"], dict(e["licence"]), base=base, parent=padre, **mas),
+        {"model.safetensors": path})
+    if evaluada is not None:
+        v = m.store.add_metrics(v["id"], informe(evaluada))
+    return v
+
+
+def base_libre(m, **mas):
+    """Un modelo descargado que no está en el catálogo: se puede exportar e importar aunque sus pesos
+    sean de mentira."""
+    path = os.path.join(carpeta(), "m")
+    with open(path, "wb") as f:
+        f.write(safetensors(b=[1.] * 3000))
+    lic = {"id": "mit", "name": "MIT", "url": "", "restricted": False, "text_id": None,
+           "subject": "a/b"}
+    return m.store.add(dict(api.new_manifest(
+        "Base libre", "tabicl", ["classification", "regression"], lic, kind=api.BASE,
+        state=api.ACTIVE), **mas), {"model.safetensors": path})
+
+
+def familia(m, base=None):
+    """Tres versiones de un modelo ajustado: validada, activa y borrador."""
+    base = base or m.ficha("tabiclv2").version_id
+    receta = lambda lr: {"mode": "lora", "epochs": 20, "optimizer": {"lr": lr}}
+    datos = {"fingerprint": "c" * 64, "rows": 1200}
+    a = propia(m, "Riesgo cardíaco", 1, base, evaluada=.84, recipe=receta(.01), seed=1, data=datos,
+               libraries={"torch": "2.9.1"})
+    b = propia(m, "Riesgo cardíaco", 2, base, a["id"], .91, recipe=receta(.001), seed=1, data=datos,
+               libraries={"torch": "2.9.1"})
+    for v in (a, b):
+        m.store.set_state(v["id"], api.ACTIVE)
+    c = propia(m, "Riesgo cardíaco", 3, base, b["id"], recipe=receta(.0005), seed=2, data=datos,
+               libraries={"torch": "2.9.1"})
+    return a["id"], b["id"], c["id"]
+
+
 def ref(m, key):
     return api.ModelRef.of_entry(m.ficha(key))
 

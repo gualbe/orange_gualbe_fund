@@ -444,4 +444,171 @@ ES = {
         "Las covariables futuras no tienen la columna {}: no se pueden casar sus filas.",
     "{} is missing in {} of the {} steps ahead: only its past is used.":
         "{} falta en {} de los {} pasos siguientes: solo se usa su pasado.",
+    # - medidas y evaluaciones -
+    "Brier score": "Puntuación de Brier",
+    "Calibration error": "Error de calibración",
+    "Quantile loss": "Pérdida de cuantiles",
+    "Interval coverage": "Cobertura del intervalo",
+    "Interval width": "Anchura del intervalo",
+    "Draft": "Borrador",
+    "Validated": "Validada",
+    "Active": "Activa",
+    "Archived": "Archivada",
+    "Reference": "Referencia",
+    "Imported, not measured here": "Importada, sin medir aquí",
+    "Improves on the best reference": "Mejora a la mejor referencia",
+    "Does not improve on the best reference": "No mejora a la mejor referencia",
+    "This version": "Esta versión",
+    "{} cuts": "{} cortes",
+    "data {}": "datos {}",
+    "{} series": "{} series",
+    "{} rows": "{} filas",
+    # - Model Registry -
+    "Where it comes from": "De dónde sale",
+    "Kind": "Tipo",
+    "Repository": "Repositorio",
+    "Exact commit": "Commit exacto",
+    "Base model": "Modelo base",
+    "Comes from": "Sale de",
+    "Terms of use": "Condiciones de uso",
+    "Restricted": "Restringido",
+    "Forbids": "Prohíbe",
+    "What it does": "Qué hace",
+    "Tasks": "Tareas",
+    "Family": "Familia",
+    "How it was made": "Cómo se hizo",
+    "Seed": "Semilla",
+    "Data it learnt from": "De qué datos aprendió",
+    "Libraries": "Bibliotecas",
+    "sharing it": "compartirlo",
+    "training other models with what it answers": "entrenar otros modelos con lo que contesta",
+    "commercial use": "el uso comercial",
+    "Their evaluations are of different data: their figures cannot be compared.":
+        "Sus evaluaciones son de datos distintos: sus cifras no se pueden comparar.",
+    "Their evaluations are of the same data, but divided in different ways: their figures cannot be "
+    "compared.":
+        "Sus evaluaciones son de los mismos datos, pero partidos de otra forma: sus cifras no se pueden "
+        "comparar.",
+    "Their evaluations are of different tasks: their figures cannot be compared.":
+        "Sus evaluaciones son de tareas distintas: sus cifras no se pueden comparar.",
+    "Their evaluations do not say which data they are of: their figures cannot be compared.":
+        "Sus evaluaciones no dicen de qué datos son: sus cifras no se pueden comparar.",
+    "Versions": "Versiones",
+    "From a file": "Desde un fichero",
+    "Import a model…": "Importar un modelo…",
+    "Show the archived ones": "Ver las archivadas",
+    "Write here what you want to remember about it": "Escribe aquí lo que quieras recordar de ella",
+    "Your notes:": "Tus notas:",
+    "Only what is different": "Solo lo que cambia",
+    "Compare it with:": "Compararla con:",
+    "Activate": "Activar",
+    "Go back to the previous one": "Volver a la anterior",
+    "Archive": "Archivar",
+    "Take out of the archive": "Sacar del archivo",
+    "Export…": "Exportar…",
+    "Delete…": "Borrar…",
+    "Clean up…": "Limpiar…",
+    "Choose where…": "Elegir dónde…",
+    "Export it first…": "Exportarla antes…",
+    "{} has been deleted: {} freed.": "{} se ha borrado: {} liberados.",
+    "Its evaluations come from the file: they were not measured on this computer.":
+        "Sus evaluaciones vienen del fichero: no se han medido en este ordenador.",
+    "It tunes {}": "Ajusta {}",
+    "It comes from {}": "Sale de {}",
+    "Weights that no version uses: {}": "Pesos que no usa ninguna versión: {}",
+    "Interrupted downloads: {}. They would start again from the beginning":
+        "Descargas a medias: {}. Tendrían que empezar otra vez desde el principio",
+    "Clean up": "Limpiar",
+    "{} freed.": "{} liberados.",
+    "Models and versions": "Modelos y versiones",
+    "The file takes its weights, its history and its evaluations, but none of your data.":
+        "El fichero lleva sus pesos, su historia y sus evaluaciones, pero ninguno de tus datos.",
+    "Takes": "Ocupa",
+    "Shared": "Compartido",
+    "There are no models on this computer yet.<br>Download one with Model Explorer, or import a file.":
+        "Todavía no hay modelos en este ordenador.<br>Descarga uno con Model Explorer o importa un "
+        "fichero.",
+    "The version it came from is no longer here.": "La versión de la que salía ya no está aquí.",
+    "There is no other copy: export it first if you may need it.":
+        "No hay otra copia: expórtala antes si puedes necesitarla.",
+    "Archive it instead": "Mejor archivarla",
+    "Stopped: nothing has been saved.": "Parado: no se ha guardado nada.",
+    "Exporting…": "Exportando…",
+    "Checking and importing…": "Comprobando e importando…",
+    "No": "No",
+    "Measured with the same data and the same cuts ({}).":
+        "Medidas con los mismos datos y los mismos cortes ({}).",
+    "Some of these figures are imported: they were not measured here.":
+        "Algunas de estas cifras son importadas: no se han medido aquí.",
+    "The engine is removed in Model Explorer.": "El motor se quita en Model Explorer.",
+    "Some versions cannot be read, so it is not known which weights are no longer needed: none are "
+    "deleted.":
+        "Hay versiones que no se pueden leer, así que no se sabe qué pesos sobran: no se borra ninguno.",
+    "Export {}": "Exportar {}",
+    "What you would get back by deleting it": "Lo que recuperarías al borrarlo",
+    "Files that other versions also use: they are saved only once":
+        "Ficheros que también usan otras versiones: se guardan una sola vez",
+    "Not evaluated yet": "Sin evaluar",
+    "To activate it, evaluate it first with Foundation Evaluation.":
+        "Para activarla, evalúala antes con Foundation Evaluation.",
+    "Choose a model in the list.": "Elige un modelo de la lista.",
+    "The other widgets do not offer it in their lists.":
+        "Los demás widgets no la ofrecen en sus listas.",
+    "{} is deleted from this computer. This cannot be undone.":
+        "{} se borra de este ordenador. No se puede deshacer.",
+    "It frees {}.": "Libera {}.",
+    "Exported models": "Modelos exportados",
+    "It has not been imported: its terms of use have not been accepted.":
+        "No se ha importado: no se han aceptado sus condiciones de uso.",
+    "Exported.": "Exportado.",
+    "Evaluations": "Evaluaciones",
+    "Not evaluated yet. Foundation Evaluation measures it with your data and can save the result here.":
+        "Sin evaluar. Foundation Evaluation la mide con tus datos y puede guardar aquí el resultado.",
+    "Downloaded": "Descargado",
+    "Your own": "Propio",
+    "No longer here": "Ya no está",
+    "Everything known about them is the same.": "Todo lo que se sabe de ellas es igual.",
+    "To compare, there must be at least two models.": "Para comparar tiene que haber al menos dos modelos.",
+    "Measuring…": "Midiendo…",
+    "In all: {} of models, {} of engine and {} of leftovers.":
+        "En total: {} de modelos, {} de motor y {} de restos.",
+    "This is what is going to be deleted:": "Esto es lo que se va a borrar:",
+    "None of your models or versions is touched. This cannot be undone.":
+        "No se toca ninguno de tus modelos ni versiones. No se puede deshacer.",
+    "Include its base model, {} ({} more)": "Incluir su modelo base, {} ({} más)",
+    "State": "Estado",
+    "Last evaluation": "Última evaluación",
+    "Date": "Fecha",
+    "The other {} are also used by other versions, and stay.":
+        "Los otros {} los usan también otras versiones, y se quedan.",
+    "Its {} evaluations and its notes are lost.": "Se pierden sus {} evaluaciones y sus notas.",
+    "These versions come from it. They keep working, but they lose their history: {}":
+        "Estas versiones salen de ella. Siguen funcionando, pero pierden su historia: {}",
+    "To use it again you will have to download it ({}).":
+        "Para volver a usarlo tendrás que descargarlo ({}).",
+    "The workflows that use it will say that it is missing.":
+        "Los flujos que lo usen dirán que falta.",
+    "From {}, commit {}": "De {}, commit {}",
+    "Imported from a file on {}": "Importada de un fichero el {}",
+    "{} belong to a download or a calculation in progress: they are not touched.":
+        "{} son de una descarga o un cálculo en marcha: no se tocan.",
+    "Details": "Ficha",
+    "Compare": "Comparar",
+    "Space on disk": "Espacio en disco",
+    "{} downloaded and {} of your own": "{} descargados y {} propios",
+    "Before it, version {} was active.": "Antes estaba activa la versión {}.",
+    "{} was already here.": "{} ya estaba aquí.",
+    "{} has been imported.": "{} se ha importado.",
+    "a version that is no longer here": "una versión que ya no está",
+    "Trained on:": "Entrenado con:",
+    "Versions that come from it: {}": "Versiones que salen de ella: {}",
+    "Not evaluated yet: {}": "Sin evaluar: {}",
+    "Engine for Python {}": "Motor para Python {}",
+    "None of your versions comes from it yet.": "Ninguna de tus versiones sale todavía de él.",
+    "{} is not on this computer: get it in Model Explorer, or import it.":
+        "{} no está en este ordenador: consíguelo en Model Explorer o impórtalo.",
+    "{} versions cannot be read, and nothing of theirs is deleted: {}":
+        "{} versiones no se pueden leer, y no se borra nada suyo: {}",
+    "Its licence forbids {}.": "Su licencia prohíbe {}.",
+    "{} more details are the same.": "Hay {} datos más que son iguales.",
 }

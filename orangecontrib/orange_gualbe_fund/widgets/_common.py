@@ -81,6 +81,8 @@ def seconds(value):
 def size(value):
     if value is None:
         return ""
+    if not value:
+        return "0 kB"
     if value >= 1e9:
         return num(value / 1e9, 1) + " GB"
     return num(value / 1e6, 0 if value >= 1e7 else 1) + " MB" if value >= 1e5 \

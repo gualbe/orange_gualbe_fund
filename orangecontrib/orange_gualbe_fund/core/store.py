@@ -28,6 +28,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from ..i18n import LocalizedError
+from . import evaluations
 from . import files as fs
 
 SCHEMA = 1
@@ -261,12 +262,15 @@ class Store:
         return self._edit(version, lambda m: m.update(notes=str(notes)))
 
     def add_metrics(self, version, report):
-        """Añade una evaluación: ``{task, metrics, reference, beats_reference, data…}``."""
+        """Añade una evaluación medida aquí: ``{task, metrics, reference, beats_reference, data…}``
+        (``evaluations``)."""
         if not isinstance(report, dict) or not report.get("metrics") \
                 or not report.get("reference") \
                 or type(report.get("beats_reference")) is not bool:
             raise StoreError("An evaluation needs its metrics and those of its reference.")
-        return self._edit(version, lambda m: m["metrics"].append(dict(report, date=now())))
+        report = dict(report, id=uuid.uuid4().hex, date=now())
+        report.pop("imported", None)
+        return self._edit(version, lambda m: m["metrics"].append(report))
 
     def set_state(self, version, state):
         """Cambia el estado. Al activar una versión, la que estaba activa deja de estarlo."""
@@ -276,8 +280,11 @@ class Store:
         def change(m):
             if m["kind"] == BASE and state not in (ACTIVE, ARCHIVED):
                 raise StoreError("A downloaded model can only be active or archived.")
-            if m["kind"] == OWN and state in (VALIDATED, ACTIVE) and not m["metrics"]:
-                raise StoreError("Validate this version before activating it.")
+            if m["kind"] == OWN and state in (VALIDATED, ACTIVE) \
+                    and not evaluations.measured(m):
+                raise StoreError("Its evaluations come from the imported file: evaluate it on this "
+                                 "computer first." if m["metrics"] else
+                                 "Validate this version before activating it.")
             m["state"] = state
 
         with self._lock.held():
@@ -286,25 +293,70 @@ class Store:
                 for other in self.versions(m["model"], OWN):
                     if other["id"] != version and other["state"] == ACTIVE:
                         self._edit(other["id"], lambda o: o.update(state=VALIDATED))
+                        m = self._edit(version, lambda n, o=other: n.update(previous=o["id"]))
         return m
+
+    def before(self, version):
+        """La versión que estaba activa antes que esta y se puede volver a activar, o ``None``."""
+        m, seen = self.get(version), set()
+        if m["kind"] != OWN or m["state"] != ACTIVE:
+            return None
+        known = {v["id"]: v for v in self.versions(m["model"], OWN)}
+        while m is not None and m.get("previous") not in seen:
+            seen.add(m.get("previous"))
+            m = known.get(m.get("previous"))
+            if m is not None and m["id"] != version and m["state"] == VALIDATED \
+                    and evaluations.measured(m):
+                return m
+        return None
+
+    def go_back(self, version):
+        """Vuelve a activar la que lo estaba antes de esta, que queda validada. Repetirlo sigue
+        hacia atrás, sin alternar entre las dos últimas."""
+        with self._lock.held():
+            old = self.before(version)
+            if old is None:
+                raise StoreError("There is no earlier active version to go back to.")
+            self._edit(version, lambda m: m.update(state=VALIDATED))
+            return self._edit(old["id"], lambda m: m.update(state=ACTIVE))
 
     def children(self, version):
         """Versiones que necesitan los pesos de esta para funcionar."""
         return [m for m in self.scan()[0] if m["base"] == version]
 
-    def delete(self, version):
-        """Borra una versión. Sus ficheros se van con ``clean`` si nadie más los usa."""
+    def why_kept(self, version):
+        """Por qué no se puede borrar una versión (``StoreError``), o ``None``."""
+        m = self.get(version)
+        needed = self.children(version)
+        if needed:
+            return StoreError("{} needs this model: delete it first.",
+                              "%s v%d" % (needed[0]["name"], needed[0]["number"]))
+        if m["kind"] == OWN and m["state"] == ACTIVE:
+            return StoreError("This version is active: before deleting it, activate another "
+                              "one or archive it.")
+        users = fs.Lease.users(self._path("leases")).get(version)
+        if users:
+            who = sorted(u for u in users if u)
+            if who:
+                return StoreError("This model is in use now in {}. Wait for it to finish, or stop "
+                                  "it, and try again.", ", ".join(who))
+            return StoreError("This model is in use now. Close what uses it and try again.")
+        return None
+
+    def delete(self, version, weights=False):
+        """Borra una versión. Con ``weights``, también los ficheros que nadie más usa; si no, se
+        van con ``clean``. Devuelve los bytes recuperados."""
         with self._lock.held():
-            m = self.get(version)
-            needed = self.children(version)
-            if needed:
-                raise StoreError("{} needs this model: delete it first.",
-                                 "%s v%d" % (needed[0]["name"], needed[0]["number"]))
-            if m["kind"] == OWN and m["state"] == ACTIVE:
-                raise StoreError("This version is active: activate or archive another first.")
-            if version in fs.Lease.alive(self._path("leases")):
-                raise StoreError("This model is in use now. Close what uses it and try again.")
+            m, why = self.get(version), self.why_kept(version)
+            if why is not None:
+                raise why
             os.remove(self._manifest_path(version))
+            good, bad = self.scan()
+            if not weights or bad:            # sin entender todas, no se sabe qué pesos sobran
+                return 0
+            used = {f["sha256"] for v in good for f in v["files"].values()}
+            return sum(_drop(self.object_path(sha)) for sha in
+                       {f["sha256"] for f in m["files"].values()} - used if self.has(sha))
 
     # -- uso y limpieza ----------------------------------------------------------------
 
@@ -363,28 +415,56 @@ class Store:
                 if _SHA.match(name):
                     yield name, os.path.join(folder, name)
 
-    def clean(self, downloads_older_than=30 * 86400):
-        """Borra el contenido que ninguna versión usa. Devuelve los bytes recuperados.
+    def leftovers(self):
+        """Lo que se puede limpiar: ``{"weights": bytes, "downloads": bytes, "busy": bytes}``.
+
+        ``weights`` son ficheros que ninguna versión usa (``None`` si alguna no se entiende y no se
+        puede saber). ``downloads``, descargas a medias que nadie está siguiendo ahora; ``busy``,
+        las que sí.
+        """
+        good, bad = self.scan()
+        used = {f["sha256"] for m in good for f in m["files"].values()}
+        out = {"weights": None if bad else sum(
+            os.path.getsize(path) for sha, path in self._objects() if sha not in used),
+            "downloads": 0, "busy": 0}
+        for path, busy in self._loose():
+            out["busy" if busy else "downloads"] += _bytes(path)
+        return out
+
+    def _loose(self):
+        """``(ruta, si se puede estar usando ahora)`` de lo que hay en ``downloads`` y ``tmp``."""
+        locks = [self._path("downloads", n) for n in _names(self._path("downloads"))]
+        locks += [self._path("engine", n) for n in _names(self._path("engine"))]
+        # mientras alguien descarga, lo que ya tiene entero espera ahí sin cerrojo
+        working = any(p.endswith(".lock") and fs.is_locked(p) for p in locks)
+        for folder, recent in (("downloads", 60), ("tmp", 86400)):
+            for name in _names(self._path(folder)):
+                path = self._path(folder, name)
+                yield path, (working and folder == "downloads"
+                             or time.time() - _newest(path) < recent)
+
+    def clean(self, downloads_older_than=30 * 86400, weights=True):
+        """Borra el contenido que ninguna versión usa y las descargas a medias que lleven paradas
+        esos segundos (``None``: ninguna). Devuelve los bytes recuperados.
 
         Si algún manifiesto no se entiende (dañado, o de una versión más nueva del add-on), no
         se sabe qué pesos usa, así que no se borra ninguno.
         """
         freed = 0
         with self._lock.held():
-            good, bad = self.scan()
-            if bad:
-                raise StoreError("Nothing was cleaned: the description of {} cannot be read.",
-                                 sorted(bad)[0])
-            used = {f["sha256"] for m in good for f in m["files"].values()}
-            for sha, path in list(self._objects()):
-                if sha not in used:
-                    freed += _drop(path)
-            old = time.time() - downloads_older_than
-            for folder in ("downloads", "tmp"):
-                base = self._path(folder)
-                for name in os.listdir(base) if os.path.isdir(base) else []:
-                    path = os.path.join(base, name)
-                    if os.path.getmtime(path) < old:
+            if weights:
+                good, bad = self.scan()
+                if bad:
+                    raise StoreError("Nothing was cleaned: the description of {} cannot be read.",
+                                     sorted(bad)[0])
+                used = {f["sha256"] for m in good for f in m["files"].values()}
+                for sha, path in list(self._objects()):
+                    if sha not in used:
+                        freed += _drop(path)
+            if downloads_older_than is not None:
+                old = time.time() - downloads_older_than
+                for path, busy in list(self._loose()):
+                    if not busy and _newest(path) <= old:
                         freed += _drop(path)
         return freed
 
@@ -420,9 +500,28 @@ class Store:
             raise LicenceError(licence)
 
 
+def _names(folder):
+    return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+
+
+def _bytes(path):
+    """Lo que ocupa un fichero o una carpeta. Puede desaparecer mientras se mira."""
+    if not os.path.isdir(path):
+        try:
+            return os.path.getsize(path)
+        except OSError:
+            return 0
+    return sum(_bytes(os.path.join(d, f)) for d, _, names in os.walk(path) for f in names)
+
+
+def _newest(path):
+    """Cuándo se escribió por última vez en un fichero, o en cualquiera de una carpeta."""
+    found = [path] + [os.path.join(d, f) for d, _, names in os.walk(path) for f in names]
+    return max([os.path.getmtime(p) for p in found if os.path.exists(p)], default=0)
+
+
 def _drop(path):
-    size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs_ in os.walk(path) for f in fs_) \
-        if os.path.isdir(path) else os.path.getsize(path)
+    size = _bytes(path)
     try:
         if os.path.isdir(path):
             shutil.rmtree(path)

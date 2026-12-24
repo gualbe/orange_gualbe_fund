@@ -628,8 +628,7 @@ class OWModelExplorer(FundWidget):
     def really_delete(self, entry):
         self.clear_notes()
         try:
-            models().store.delete(entry.version_id)
-            models().store.clean()
+            models().store.delete(entry.version_id, weights=True)
         except (LocalizedError, OSError) as e:
             self.problem(e)
         bus.changed.emit()

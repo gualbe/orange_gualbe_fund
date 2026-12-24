@@ -43,7 +43,9 @@ v = transfer.import_version(b, ruta, conocido)
 check(v["files"] == hija["files"] and v["base"] == entrada.version_id and v["seed"] == 3
       and v["notes"] == "una nota" and v["metrics"][0]["metrics"] == {"mae": 1.0}
       and v["licence"]["restricted"] and v["imported"]["id"] == hija["id"]
-      and v["state"] == api.VALIDATED, "ida y vuelta de una versión con su base")
+      and v["state"] == api.DRAFT and v["metrics"][0]["imported"] is True,
+      "ida y vuelta de una versión con su base; lo medido fuera no la da por validada")
+lanza(api.StoreError, lambda: b.set_state(v["id"], api.ACTIVE), "ni basta para activarla", "imported")
 check(b.verify(v["id"]) == [] and b.verify(v["base"]) == [], "con el contenido intacto")
 check(transfer.import_version(b, ruta, conocido)["id"] == v["id"] and len(b.versions()) == 2,
       "importar dos veces no repite")

@@ -2,12 +2,15 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Lo que comparten los widgets: avisos entre ellos, etiquetas y condiciones de uso."""
-from AnyQt.QtCore import QObject, Qt, Signal
+import os
+
+from AnyQt.QtCore import QObject, Qt, QTimer, Signal
 from AnyQt.QtWidgets import QDialog, QDialogButtonBox, QVBoxLayout
 
 from orangewidget.utils.signals import PartialSummary, summarize
 
 from .. import api
+from ..forecaster import SeriesModel
 from ..i18n import localized, tr
 from ..runtime import models
 from ._common import GREEN, ORANGE, Note, esc, size
@@ -47,9 +50,54 @@ def areas_text(areas):
     return ", ".join(tr(AREA_LABELS[a]) for a in areas)
 
 
+WATCH = 1000                  # cada cuánto se mira si otra ventana ha cambiado algo (ms)
+
+
 class StoreBus(QObject):
-    """Avisa a los widgets abiertos de que han cambiado el motor o los modelos guardados."""
+    """Avisa a los widgets abiertos de que han cambiado el motor o los modelos guardados.
+
+    También si lo cambia otra Orange: mira la fecha de la carpeta de versiones y la de condiciones
+    aceptadas, que cambia con cada una que se escribe o se borra. Es una consulta mínima al disco, y
+    funciona igual en todos los sistemas.
+    """
     changed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self._timer, self._users, self._seen = None, 0, None
+        self.changed.connect(self._look)
+
+    def watch(self):
+        """La llama cada widget al abrirse; ``unwatch``, al cerrarse."""
+        self._users += 1
+        if self._timer is None:
+            self._timer = QTimer(self)
+            self._timer.timeout.connect(self._tick)
+        if not self._timer.isActive():
+            self._look()
+            self._timer.start(WATCH)
+
+    def unwatch(self):
+        self._users = max(self._users - 1, 0)
+        if not self._users and self._timer is not None:
+            self._timer.stop()
+
+    @staticmethod
+    def _stamp():
+        root, out = models().store.root, [models().store.root]
+        for name in ("versions", "accepted"):
+            try:
+                out.append(os.stat(os.path.join(root, name)).st_mtime_ns)
+            except OSError:
+                out.append(0)
+        return out
+
+    def _look(self):
+        self._seen = self._stamp()
+
+    def _tick(self):
+        if self._stamp() != self._seen:
+            self.changed.emit()
 
 
 bus = StoreBus()
@@ -58,6 +106,11 @@ bus = StoreBus()
 @summarize.register(api.ModelRef)
 def _(value):
     return PartialSummary(value.name, value.name)
+
+
+@summarize.register(SeriesModel)
+def _(value):                     # Timeseries no lo da para sus modelos, y Orange lo echa en falta
+    return PartialSummary(str(value), str(value))
 
 
 def chip(restricted, text=None):

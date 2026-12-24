@@ -144,6 +144,21 @@ class FileLock:
                 self._mine.depth = 0
 
 
+def is_locked(path):
+    """Si alguien tiene ahora ese cerrojo. No lo crea."""
+    try:
+        with open(path, "r+b") as f:
+            return not _try_lock(f)
+    except OSError:
+        return False
+
+
+def application():
+    """Cómo se llama el programa en marcha para el usuario: «Orange», «Orange-Gualbe» o ""."""
+    parts = os.path.abspath(sys.executable).split(os.sep)
+    return next((p[:-4] for p in parts if p.endswith(".app") and p != "Python.app"), "")[:60]
+
+
 class Lease:
     """Aviso de «esto se está usando» que desaparece con el proceso que lo puso."""
 
@@ -152,6 +167,9 @@ class Lease:
         fd, self.path = tempfile.mkstemp(dir=folder, prefix=name + ".")
         self._file = os.fdopen(fd, "r+b")
         _try_lock(self._file)
+        # el primer byte es el del cerrojo: en Windows no se puede leer mientras está puesto
+        self._file.write(b" " + application().encode("utf-8"))
+        self._file.flush()
 
     def release(self):
         if self._file is not None:
@@ -162,13 +180,20 @@ class Lease:
     @staticmethod
     def alive(folder):
         """Nombres con algún aviso vivo. Borra los de procesos que ya no están."""
-        names = set()
+        return set(Lease.users(folder))
+
+    @staticmethod
+    def users(folder):
+        """``{nombre: programas que lo usan ahora}``; "" es uno que no se sabe cuál es."""
+        names = {}
         for file in os.listdir(folder) if os.path.isdir(folder) else []:
             path = os.path.join(folder, file)
             try:
                 with open(path, "r+b") as f:
                     if not _try_lock(f):
-                        names.add(file.rsplit(".", 1)[0])
+                        f.seek(1)
+                        who = f.read(100).decode("utf-8", "replace")
+                        names.setdefault(file.rsplit(".", 1)[0], set()).add(who)
                         continue
             except OSError:
                 continue

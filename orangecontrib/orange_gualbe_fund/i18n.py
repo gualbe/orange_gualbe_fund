@@ -250,8 +250,14 @@ ES = {
         "Un modelo descargado solo puede estar activo o archivado.",
     "{} needs this model: delete it first.":
         "{} necesita este modelo: bórralo antes.",
-    "This version is active: activate or archive another first.":
-        "Esta versión está activa: activa otra o archívala antes.",
+    "This version is active: before deleting it, activate another one or archive it.":
+        "Esta versión está activa: antes de borrarla, activa otra o archívala.",
+    "Its evaluations come from the imported file: evaluate it on this computer first.":
+        "Sus evaluaciones vienen del fichero importado: evalúala antes en este ordenador.",
+    "There is no earlier active version to go back to.":
+        "No hay ninguna versión activa anterior a la que volver.",
+    "This model is in use now in {}. Wait for it to finish, or stop it, and try again.":
+        "Este modelo se está usando ahora en {}. Espera a que termine, o páralo, y vuelve a intentarlo.",
     "This model is in use now. Close what uses it and try again.":
         "Este modelo se está usando ahora. Cierra lo que lo usa y vuelve a intentarlo.",
     "The file {} of the model is missing. Download it again.":

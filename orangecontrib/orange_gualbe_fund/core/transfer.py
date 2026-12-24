@@ -23,7 +23,7 @@ from ..i18n import LocalizedMessage
 from . import files as fs
 from . import safetensors
 from .cancel import check
-from .store import ACTIVE, BASE, DRAFT, VALIDATED, StoreError, check_manifest
+from .store import ACTIVE, BASE, DRAFT, StoreError, check_manifest
 
 FORMAT = 1
 EXTENSION = ".fundmodel"
@@ -100,6 +100,11 @@ def export_version(store, version, path, include_base=True, progress=None, shoul
     finally:
         if os.path.exists(partial):
             os.remove(partial)
+    return export_warnings(m, base, include_base)
+
+
+def export_warnings(m, base=None, include_base=True):
+    """Lo que hay que decir a quien exporta una versión, antes y después de hacerlo."""
     warnings = []
     if "distribution" in m["forbids"]:
         warnings.append(LocalizedMessage(
@@ -284,6 +289,9 @@ def _add(store, m, contents, known, by_weights, should_stop):
     m = copy.deepcopy(m)
     m["imported"] = {"number": m["number"], "id": m["id"], "parent": m["parent"]}
     m["parent"] = None
+    m.pop("previous", None)
+    # lo que se midió en otro sitio se enseña, pero no demuestra nada aquí
+    m["metrics"] = [dict(r, imported=True) for r in m["metrics"] if isinstance(r, dict)]
     if m["kind"] == BASE:
         reviewed = entry is not None and entry.reviewed
         if reviewed and not entry.matches(contents):
@@ -297,5 +305,5 @@ def _add(store, m, contents, known, by_weights, should_stop):
         version = entry.version_id if reviewed else None
     else:
         version = None
-        m["state"] = VALIDATED if m["metrics"] else DRAFT
+        m["state"] = DRAFT
     return store.add(m, contents, version, should_stop)

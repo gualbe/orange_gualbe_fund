@@ -14,6 +14,7 @@ from ..i18n import LocalizedError, LocalizedMessage, get_language, tr
 from ._common import NOTE_WIDTH
 from ._concurrent import ReleasingConcurrentMixin
 from ._i18n_qt import I18nMixin
+from ._shared import bus
 
 
 class FundWidget(OWWidget, ReleasingConcurrentMixin, I18nMixin, openclass=True):
@@ -38,6 +39,7 @@ class FundWidget(OWWidget, ReleasingConcurrentMixin, I18nMixin, openclass=True):
         self._pending = None
         self._soon = QTimer(self, singleShot=True)      # muere con el widget
         self._soon.timeout.connect(self._call_pending)
+        bus.watch()
 
     # - mensajes -
     def say(self, message, key, *fmt):
@@ -164,6 +166,7 @@ class FundWidget(OWWidget, ReleasingConcurrentMixin, I18nMixin, openclass=True):
 
     def onDeleteWidget(self):
         self._soon.stop()
+        bus.unwatch()
         self.shutdown()
         self.i18n_shutdown()
         super().onDeleteWidget()
