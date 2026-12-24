@@ -13,7 +13,7 @@ import numpy as np
 import _qt
 from _util import check, fin, lanza
 from _modelos import ref, usa
-from test_series import fechas, tabla
+from test_series import fechas, habiles, tabla
 
 from Orange.data import ContinuousVariable, Domain, Table
 
@@ -96,6 +96,10 @@ def casos():
     check(not error(w) and "sorted" in w.note.text() and "missing" in w.note.text() and
           np.isnan(m.client.pedidos[-1][2]["target/0"]).sum() == 1,
           "desordenada y con huecos: se ordena, el hueco se respeta y se dice")
+    da(w, tabla(habiles("2024-01-01", 45), y[:45]))       # acaba en viernes
+    dias = sale["forecast"].X[:5, 0].astype("datetime64[s]").astype("datetime64[D]")
+    check(list(dias.astype(str)) == ["2024-03-%02d" % i for i in range(4, 9)] and
+          "weekends" in w.note.text(), "de días laborables: sin fines de semana, y se dice")
     grupo = ["a"] * 60 + ["b"] * 25 + ["c"] * 2
     d = tabla(np.r_[t, t[:25], t[:2]], np.r_[y, y[:25] * 2, 1, 2], grupo)
     da(w, d)

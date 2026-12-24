@@ -19,8 +19,9 @@ Primera versión (en construcción, sin publicar).
   Hugging Face, radiografía de sus capas, descarga con pausa y «Probar con mis datos» junto a referencias
   sencillas. El motor se instala, se repara y se borra desde aquí.
 - **Foundation Learner**: clasificar y predecir valores con tablas o imágenes. Funciona en Test & Score, Test &
-  Score Pro y Predictions, y se guarda con la referencia al modelo, no con sus pesos.
+  Score Pro y Predictions, y se guarda con la referencia al modelo, no con sus pesos ni la
+  ruta de las imágenes.
 - **Foundation Forecaster**: pronóstico de una o varias series con su abanico de incertidumbre, covariables y
-  prueba con el final escondido. Compatible con Orange3-Timeseries, sin necesitarlo.
+  prueba con el final escondido. Reconoce las series de días laborables. Compatible con Orange3-Timeseries, sin necesitarlo.
 - **Foundation Embeddings**: representación de las imágenes de una carpeta o de una tabla, con un mapa de
   miniaturas en el que se seleccionan. No necesita Image Analytics.

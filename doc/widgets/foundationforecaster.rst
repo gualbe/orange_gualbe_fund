@@ -18,8 +18,11 @@ Foundation Forecaster
 
    **Series.** The time is taken from the column of dates. If the rows are not in order they are
    sorted, and missing dates are left as gaps; either way, you are told. Without a column of
-   time, each row is a step. *One series for each* separates several series in the same table, such as
-   shops or sensors; if the dates repeat, the widget looks for the column that separates them. The series may have
+   time, each row is a step. If at least two weeks of daily data have no Saturday or Sunday, as in
+   the stock market, the series is taken as Monday to Friday: weekends are neither gaps nor
+   forecast, and holidays are gaps. *One series for each* separates several series in the same table, such as
+   shops or sensors; if the dates repeat, the widget looks for the column that separates them.
+   Rows without a value in that column are left out, and you are told how many. The series may have
    different lengths, and each one is forecast on its own.
 
    **Covariates** are columns that help, such as the price or the temperature. The model always
@@ -50,9 +53,12 @@ Foundation Forecaster
 
    **Series.** El tiempo sale de la columna de fechas. Si las filas no están en orden se ordenan,
    y las fechas que faltan quedan como huecos; en los dos casos se avisa. Sin columna de tiempo,
-   cada fila es un paso. *Una serie por cada* separa varias series de la misma tabla, como tiendas
-   o sensores; si las fechas se repiten, el widget busca la columna que las separa. Las series pueden tener distinta
-   largura, y cada una se pronostica por separado.
+   cada fila es un paso. Si en dos semanas o más de datos diarios no hay ningún sábado ni domingo,
+   como en la bolsa, la serie se toma como de lunes a viernes: los fines de semana ni son huecos ni
+   se pronostican, y los festivos son huecos. *Una serie por cada* separa varias series de la misma tabla, como tiendas
+   o sensores; si las fechas se repiten, el widget busca la columna que las
+   separa. Las filas sin valor en esa columna se dejan fuera, y se dice cuántas son. Las series
+   pueden tener distinta largura, y cada una se pronostica por separado.
 
    **Covariables** son columnas que ayudan, como el precio o la temperatura. El modelo ve siempre
    su pasado. Si además conoces su futuro, dalo en *Future covariates*, o deja esas filas al final

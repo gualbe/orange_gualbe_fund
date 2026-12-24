@@ -259,14 +259,11 @@ def guess_group(data, time):
     if len(np.unique(t)) == len(t):
         return None
     for v in groups(data):
-        if v.is_discrete:
-            codes = data.get_column(v).astype(float)
-        else:
-            _, codes = np.unique(np.array([str(x) for x in data.get_column(v)]),
-                                 return_inverse=True)
-        pairs = np.column_stack([data.get_column(time).astype(float), codes.astype(float)])
-        pairs = pairs[~np.isnan(pairs).any(axis=1)]
-        if len(np.unique(pairs, axis=0)) == len(pairs) and len(np.unique(codes)) < len(data):
+        pairs = np.column_stack([data.get_column(time).astype(float), series.codes(data, v)[1]])
+        pairs = pairs[~np.isnan(pairs[:, 0])]
+        known = pairs[~np.isnan(pairs[:, 1])]      # las filas sin valor no son otra serie
+        if 2 * len(known) > len(pairs) and len(np.unique(known, axis=0)) == len(known) \
+                and len(np.unique(known[:, 1])) < len(known):
             return v
     return None
 

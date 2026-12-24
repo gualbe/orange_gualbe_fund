@@ -141,6 +141,8 @@ ES = {
     "Forecast": "Pronóstico",
     "Test: hidden end": "Prueba: final escondido",
     "Interval of {}, with that of 50% inside": "Intervalo del {}, con el del 50 % dentro",
+    "Monday to Friday only: weekends are not forecast.":
+        "Solo de lunes a viernes: los fines de semana no se pronostican.",
     "Covariates known ahead: {}": "Covariables conocidas en el futuro: {}",
     "{} is not a model for time series.": "{} no es un modelo de series temporales.",
     "This model forecasts one series at a time.": "Este modelo pronostica una serie cada vez.",
@@ -333,6 +335,7 @@ ES = {
         "Las filas no estaban por orden de tiempo: se han ordenado.",
     "{} rows repeat a moment of time: the last one of each is used.":
         "{} filas repiten un instante: se usa la última de cada uno.",
+    "{} rows without a value in {} are not used.": "{} filas sin valor en {} no se usan.",
     "{} rows without a time are not used.": "{} filas sin tiempo no se usan.",
     "{} steps are missing in the data: the model sees them as gaps.":
         "Faltan {} pasos en los datos: el modelo los ve como huecos.",

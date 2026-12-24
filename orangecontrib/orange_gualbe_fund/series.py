@@ -18,31 +18,50 @@ from .i18n import LocalizedMessage
 
 DAY = 86400.
 MIN_STEPS = 3
+MIN_WORKDAYS = 8               # valores en dos semanas laborables, por si hay festivos
 MAX_GRID = 20                  # si al rellenar huecos saldría 20 veces más larga, no es un paso
 _PERIODS = {"month": (12,), "quarter": (4,), "year": (1,), "day": (7,), "hour": (24, 168),
-            "minute": (60, 1440), "week": (52,)}
+            "minute": (60, 1440), "week": (52,), "workday": (5,)}
 
 
 @dataclass(frozen=True)
 class Step:
-    """Cada cuánto hay un valor: ``size`` segundos, meses, o filas si no hay tiempo."""
-    kind: str                     # "seconds", "months" o "rows"
+    """Cada cuánto hay un valor: ``size`` segundos, meses, o filas si no hay tiempo. En los días
+    laborables (de lunes a viernes) ``size`` es un día."""
+    kind: str                     # "seconds", "months", "workdays" o "rows"
     size: float
+    day: int = 31                 # meses: el día, según toda la serie; si un mes no llega, su último
 
     def after(self, last, n):
         """Los ``n`` instantes que siguen a ``last``."""
         ahead = np.arange(1, n + 1)
-        if self.kind != "months":
+        if self.kind == "months":
+            months = _to_months(np.array([last]))[0] + int(self.size) * ahead
+            start = months.astype("datetime64[M]").astype("datetime64[D]").astype(np.int64)
+            days = start + np.minimum(self.day, _month_length(months)) - 1
+        elif self.kind == "workdays":
+            days = np.busday_offset(_to_days(last).astype("datetime64[D]"), ahead).astype(np.int64)
+        else:
             return last + self.size * ahead
-        return _from_months(_to_months(np.array([last]))[0] + int(self.size) * ahead,
-                            np.array([last]))
+        return days * DAY + last % DAY
+
+    def places(self, t):
+        """Cuántos pasos hay desde el primero de unos instantes hasta cada uno."""
+        if self.kind == "months":
+            months = _to_months(t)
+            return (months - months[0]) // int(self.size)
+        if self.kind == "workdays":
+            days = _to_days(t).astype("datetime64[D]")
+            return np.busday_count(days[0], days)
+        return np.round((t - t[0]) / self.size).astype(int)
 
     @property
     def periods(self):
         """Pasos de los ciclos que cabe esperar con este paso (7 días, 12 meses…)."""
         name = {("months", 1): "month", ("months", 3): "quarter", ("months", 12): "year",
                 ("seconds", DAY): "day", ("seconds", 3600.): "hour", ("seconds", 60.): "minute",
-                ("seconds", 7 * DAY): "week"}.get((self.kind, self.size))
+                ("seconds", 7 * DAY): "week", ("workdays", DAY): "workday"}.get(
+                    (self.kind, self.size))
         return _PERIODS.get(name, ())
 
 
@@ -50,22 +69,34 @@ def _to_months(t):
     return t.astype("datetime64[s]").astype("datetime64[M]").astype(int)
 
 
-def _from_months(months, like):
-    """Instantes con el mismo día y hora dentro del mes que ``like``; si no hay ese día, el último
-    del mes."""
-    like = like.astype("datetime64[s]")
-    inside = (like - like.astype("datetime64[M]")).astype("timedelta64[s]").astype(int)
-    ends = _month_end(like)
+def _to_days(t):
+    return np.floor(np.asarray(t) / DAY).astype(np.int64)
+
+
+def _month_length(months):
     start = np.asarray(months).astype("datetime64[M]")
-    days = ((start + 1).astype("datetime64[D]") - start.astype("datetime64[D]")).astype(int)
-    clock = inside % 86400
-    day = np.where(ends.all(), days - 1, np.minimum(inside.max() // 86400, days - 1))
-    return (start.astype("datetime64[s]").astype(np.int64) + day * 86400 + clock[0]).astype(float)
+    return ((start + 1).astype("datetime64[D]") - start.astype("datetime64[D]")).astype(int)
 
 
-def _month_end(t):
-    d = t.astype("datetime64[D]")
-    return (d + 1).astype("datetime64[M]") != d.astype("datetime64[M]")
+def _day_of_month(t):
+    """El día del mes en que cae toda la serie (31 si siempre es el último), o ``None``.
+
+    Hace falta verla entera: un 28 de febrero suelto puede ser «el día 28» o «fin de mes».
+    """
+    months = _to_months(t)
+    length = _month_length(months)
+    day = _to_days(t) - months.astype("datetime64[M]").astype("datetime64[D]").astype(np.int64) + 1
+    usual = 31 if (day == length).all() else int(day.max())
+    return usual if (day == np.minimum(usual, length)).all() else None
+
+
+def _only_workdays(t):
+    """Si unos instantes diarios se saltan los fines de semana, y hay dos semanas para saberlo."""
+    days = _to_days(t)
+    if len(t) < MIN_WORKDAYS or (t % DAY != t[0] % DAY).any() or ((days + 3) % 7 > 4).any():
+        return False                              # el día 0 fue jueves
+    first, last = days[[0, -1]].astype("datetime64[D]")
+    return np.busday_count(first, last) + 1 >= 10
 
 
 def find_step(t):
@@ -74,22 +105,23 @@ def find_step(t):
         return None
     gaps = np.diff(t)
     small = float(np.min(gaps))
-    if (t == np.round(t)).all() and small >= 28 * DAY and abs(t).max() < 1e11:
-        months = _to_months(t)
+    dates = abs(t).max() < 1e11
+    if dates and (t == np.round(t)).all() and small >= 28 * DAY:
+        months, day = _to_months(t), _day_of_month(t)
         d = np.diff(months)
-        stamp = t.astype("datetime64[s]")
-        inside = (stamp - stamp.astype("datetime64[M]")).astype(np.int64)
-        same = (inside // 86400 == inside[0] // 86400).all() or _month_end(stamp).all()
-        if same and (d > 0).all():
+        if day is not None and (d > 0).all():
             size = int(np.gcd.reduce(d))
             if (months[-1] - months[0]) / size < MAX_GRID * len(t) + 1:
-                return Step("months", size)
+                return Step("months", size, day)
     # el paso es el hueco más corto, si todos los demás son múltiplos suyos
     ratio = gaps / small
     if (abs(ratio - np.round(ratio)) < .02 * np.maximum(1, ratio) ** .5).all() \
             and ratio.sum() < MAX_GRID * len(t) + 1:
         size = float((t[-1] - t[0]) / np.round(ratio).sum())
-        return Step("seconds", round(size) if abs(size - round(size)) < 1e-6 * size else size)
+        size = round(size) if abs(size - round(size)) < 1e-6 * size else size
+        if dates and size == DAY and _only_workdays(t):
+            return Step("workdays", DAY)
+        return Step("seconds", size)
     return None
 
 
@@ -146,16 +178,30 @@ def _covariates(data, variables):
     return out
 
 
-def _groups(data, var):
-    if var is None:
-        return [("", np.arange(len(data)))]
+def _missing(text):
+    """Si un valor de una columna de texto es «no se sabe»: vacío, «?», ``None`` o NaN."""
+    return text is None or text != text or str(text).strip() in ("", "?")
+
+
+def codes(data, var):
+    """``(etiquetas, número de la de cada fila)``: NaN en las filas sin valor."""
     column = data.get_column(var)
     if var.is_discrete:
-        codes = column.astype(float)
-        return [(label, np.flatnonzero(codes == i)) for i, label in enumerate(var.values)
-                if (codes == i).any()]
-    texts = np.array([str(v) for v in column], dtype=object)
-    return [(t, np.flatnonzero(texts == t)) for t in sorted(set(texts)) if t not in ("", "?")]
+        return list(var.values), column.astype(float)
+    out = np.full(len(data), np.nan)
+    known = np.array([not _missing(v) for v in column], dtype=bool)
+    names, out[known] = np.unique(np.array([str(v) for v in column[known]], dtype=object),
+                                  return_inverse=True)
+    return list(names), out
+
+
+def _groups(data, var):
+    """``([(etiqueta, filas)], filas sin etiqueta)``."""
+    if var is None:
+        return [("", np.arange(len(data)))], 0
+    names, code = codes(data, var)
+    parts = [(name, np.flatnonzero(code == i)) for i, name in enumerate(names)]
+    return [(name, rows) for name, rows in parts if len(rows)], int(np.isnan(code).sum())
 
 
 def read(data, targets, time=None, group=None, covariates=()):
@@ -166,7 +212,8 @@ def read(data, targets, time=None, group=None, covariates=()):
     columns = {v.name: data.get_column(v).astype(float) for v in targets}
     clock = data.get_column(time).astype(float) if time is not None else None
     unsorted = repeated = irregular = lost = filled = 0
-    for label, rows in _groups(data, group):
+    parts, nameless = _groups(data, group)
+    for label, rows in parts:
         step = Step("rows", 1.)
         t = np.arange(1, len(rows) + 1, dtype=float)
         if clock is not None:
@@ -189,11 +236,7 @@ def read(data, targets, time=None, group=None, covariates=()):
                     step = Step("seconds", float(np.median(np.diff(t))))
                     grid = np.arange(len(t))
                 else:
-                    if step.kind == "months":
-                        months = _to_months(t)
-                        grid = (months - months[0]) // int(step.size)
-                    else:
-                        grid = np.round((t - t[0]) / step.size).astype(int)
+                    grid = step.places(t)
             else:
                 grid = np.arange(len(t))
         else:
@@ -229,6 +272,9 @@ def read(data, targets, time=None, group=None, covariates=()):
             _some([s.name for s in short])))
     if not many.series:
         raise ModelError("There are no series.")
+    if nameless:
+        many.notes.append(LocalizedMessage("{} rows without a value in {} are not used.", nameless,
+                                           group.name))
     for n, text in ((unsorted, "The rows were not in order of time: they have been sorted."),
                     (repeated, "{} rows repeat a moment of time: the last one of each is used."),
                     (lost, "{} rows without a time are not used."),
@@ -271,9 +317,8 @@ def future_covariates(many, horizon, table, covariates, time, group):
         notes.append(LocalizedMessage("The future covariates have no column {}: their rows cannot "
                                       "be matched.", time.name))
         return [{} for _ in many.series], notes
-    parts = _groups(table, same[group.name]) if group is not None and group.name in same \
-        else [(None, np.arange(len(table)))]
-    parts = dict(parts)
+    parts = dict(_groups(table, same[group.name])[0]) \
+        if group is not None and group.name in same else {None: np.arange(len(table))}
     columns = {}
     for v, w in usable:
         x = table.get_column(w).astype(float)

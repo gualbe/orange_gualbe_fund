@@ -441,6 +441,8 @@ class OWFoundationForecaster(FundWidget):
                 lines.append(as_html(self.outcome, 220))
             if self.ahead:
                 lines.append(esc(tr("Covariates known ahead: {}").format(", ".join(self.ahead))))
+            if any(s.step.kind == "workdays" for s in many):
+                lines.append(esc(tr("Monday to Friday only: weekends are not forecast.")))
             told = set(self.outcome.warnings) if isinstance(self.outcome, trial.Trial) else set()
             lines += ["<span style='color:%s'>%s</span>" % (ORANGE, esc(msg_text(n)))
                       for n in found.notes if n not in told]

@@ -3,12 +3,13 @@
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """De una tabla a series: orden, huecos, grupos, pasos, covariables y la prueba con los datos."""
 import numpy as np
-from Orange.data import (ContinuousVariable, DiscreteVariable, Domain, Table, TimeVariable)
+from Orange.data import (ContinuousVariable, DiscreteVariable, Domain, StringVariable, Table,
+                         TimeVariable)
 
 from _util import check, fin, lanza
 from _modelos import ref, usa
 
-from orangecontrib.orange_gualbe_fund import api, series, trial
+from orangecontrib.orange_gualbe_fund import api, forecaster, series, trial
 
 DIA = 86400.
 
@@ -53,7 +54,102 @@ def pasos():
     p = series.find_step(meses)
     check(p.kind == "months" and list(p.after(meses[-1], 2).astype("datetime64[s]").astype(
         "datetime64[D]").astype(str)) == ["2024-04-30", "2024-05-31"], "fin de mes")
+    casos = {
+        "día 28 acabando en febrero": (dia("2020-01", 14, 28), ["2021-03-28", "2021-04-28"]),
+        "día 28 empezando en febrero": (dia("2021-02", 12, 28), ["2022-02-28", "2022-03-28"]),
+        "trimestral, día 30 acabando en junio": (dia("2020-03", 6, 30, 3), ["2021-09-30",
+                                                                             "2021-12-30"]),
+        "día 30, y en febrero el último": (["2023-12-30", "2024-01-30", "2024-02-29"],
+                                           ["2024-03-30", "2024-04-30"]),
+        "anual, 28 de febrero con bisiestos": (dia("2010-02", 10, 28, 12), ["2020-02-28",
+                                                                            "2021-02-28"]),
+        "anual, siempre fin de febrero": (["2019-02-28", "2020-02-29", "2021-02-28"],
+                                          ["2022-02-28", "2023-02-28"]),
+        "fin de mes acabando en febrero": (["2020-12-31", "2021-01-31", "2021-02-28"],
+                                           ["2021-03-31", "2021-04-30"])}
+    for nombre, (t, sigue) in casos.items():
+        t = segundos(t) + 9 * 3600
+        p = series.find_step(t)
+        check(p.kind == "months" and textos(p.after(t[-1], 2)) == [v + "T09" for v in sigue],
+              nombre)
+    t = segundos(dia("2021-02", 20, 28))
+    s = lee(tabla(np.delete(t, 4), np.arange(19.))).series[0]
+    check(np.array_equal(s.times, t) and np.isnan(s.values[4]),
+          "el hueco de una serie que empieza en 28 de febrero")
     check(series.find_step(np.array([0, 1, 5.3, 6, 100.7])) is None, "irregular")
+
+
+def segundos(fechas_):
+    return np.array(fechas_, "datetime64[s]").astype(np.int64).astype(float)
+
+
+def textos(t):
+    return list(np.asarray(t).astype(np.int64).astype("datetime64[s]").astype(
+        "datetime64[h]").astype(str))
+
+
+def dia(desde, n, d, cada=1):
+    """``n`` fechas el día ``d`` de cada mes."""
+    return ["%s-%02d" % (m, d) for m in np.datetime64(desde, "M") + np.arange(n) * cada]
+
+
+def habiles(desde, n):
+    return segundos(np.busday_offset(desde, np.arange(n), roll="forward"))
+
+
+def laborables():
+    t = habiles("2024-01-01", 45) + 17 * 3600                  # acaba en viernes
+    m = lee(tabla(t, np.arange(45.)))
+    s = m.series[0]
+    check(s.step.kind == "workdays" and len(s.values) == 45 and not m.notes and
+          textos(s.step.after(s.times[-1], 6)) == [
+              "2024-03-%02dT17" % d for d in (4, 5, 6, 7, 8, 11)],
+          "de lunes a viernes: sin huecos ni pronóstico en fin de semana")
+    m = lee(tabla(np.delete(t, [4, 20]), np.arange(43.)))
+    s = m.series[0]
+    check(np.array_equal(s.times, t) and list(np.flatnonzero(np.isnan(s.values))) == [4, 20] and
+          m.notes[0].fmt == (2,), "los festivos, incluido un viernes, son huecos")
+    s = lee(tabla(habiles("2024-01-03", 60), np.tile([1., 2, 3, 4, 9], 12))).series[0]
+    check(series.period(s) == 5, "ciclo de cinco días")
+    check(series.find_step(habiles("2024-01-01", 10)).kind == "workdays", "dos semanas bastan")
+    check(series.find_step(habiles("2024-01-01", 7)).kind == "seconds", "menos, no")
+    check(series.find_step(np.r_[t, t[-1] + DIA]).kind == "seconds", "con un sábado es diaria")
+    d = tabla(t, np.arange(45.), precio=np.arange(45.))
+    mas = tabla(fechas("2024-03-02", 10, "D") + 17 * 3600, np.full(10, np.nan),
+                precio=np.arange(10.))
+    f, notas = series.future_covariates(lee(d, covariates=[d.domain["precio"]]), 5, mas,
+                                        [d.domain["precio"]], d.domain["t"], None)
+    check(list(f[0]["precio"]) == [2, 3, 4, 5, 6] and not notas,
+          "las covariables futuras se casan por esas fechas")
+
+
+def sin_grupo():
+    t = np.tile(fechas("2024-01-01", 6, "D"), 3)
+    y = np.arange(18.)
+    d = tabla(t, y)
+    for nada in (None, np.nan, "", "?", " "):
+        g = np.array(["a"] * 6 + ["b"] * 6 + [nada] * 6, dtype=object)
+        d2 = Table.from_numpy(Domain(d.domain.attributes, None, [StringVariable("g")]), d.X, None,
+                              g[:, None])
+        m = lee(d2, group=d2.domain["g"])
+        check([s.name for s in m.series] == ["a", "b"] and
+              m.notes[0].fmt == (6, "g") and "without a value" in m.notes[0].key,
+              "texto sin valor (%r): fuera, y se dice" % (nada,))
+    d3 = tabla(t, y, ["a"] * 6 + ["b"] * 12)
+    with d3.unlocked():
+        d3.X[12:, 2] = np.nan
+    m = lee(d3, group=d3.domain["g"])
+    check([s.name for s in m.series] == ["a", "b"] and m.notes[0].fmt == (6, "g"),
+          "una categórica sin valor, igual")
+    # repetidas entre sí, las filas sin valor no impiden encontrarla
+    g = np.array(["a"] * 6 + ["b"] * 6 + [None, None], dtype=object)
+    d4 = Table.from_numpy(Domain(d.domain.attributes, None, [StringVariable("g")]),
+                          np.r_[d.X[:12], d.X[:1], d.X[:1]], None, g[:, None])
+    check(forecaster.guess_group(d4, d4.domain["t"]) == d4.domain["g"],
+          "dos filas sin valor con la misma fecha")
+    g[2:12] = None
+    d5 = Table.from_numpy(d4.domain, d4.X, None, g[:, None])
+    check(forecaster.guess_group(d5, d5.domain["t"]) is None, "casi toda vacía: no separa nada")
 
 
 def leer():
@@ -148,7 +244,7 @@ def pruebas():
 
 
 if __name__ == "__main__":
-    for parte in (pasos, leer, futuro, pruebas):
+    for parte in (pasos, laborables, leer, sin_grupo, futuro, pruebas):
         print("-", parte.__name__)
         parte()
     fin()
