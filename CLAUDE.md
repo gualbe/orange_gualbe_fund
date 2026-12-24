@@ -62,6 +62,7 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 | `store.py`, `transfer.py` | Versiones con manifiesto JSON y contenido por SHA-256; exportar e importar zips (`.fundmodel`). |
 | `catalog.py` + `catalog.json` | Modelos revisados, con commit y huellas. Lo regenera `assets/generar_catalogo.py`: no editar el JSON a mano. |
 | `sources.py`, `http.py` | Hugging Face: buscar, ver por dentro con solo la cabecera y descargar. Lista cerrada de servidores. |
+| `areas.py` | En qué áreas dicen sus autores que vale un modelo, por sus etiquetas, sus datos y su familia; nunca por el nombre. |
 | `files.py`, `process.py`, `safetensors.py`, `cancel.py` | Escritura atómica, cerrojos entre procesos, lanzar sin `fork`, leer cabeceras, parar. |
 | `reference.py` | `ModelRef`: lo que viaja entre widgets y se guarda. `available`, `default`. |
 | `setup.py` | Qué falta para usar un modelo (`pending`), conseguirlo (`prepare`) y si cabe (`fits_here`). |
