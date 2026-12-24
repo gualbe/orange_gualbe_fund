@@ -45,6 +45,9 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 - Solo hay red cuando el usuario pulsa. Los datos no salen del equipo. No se guardan cuentas ni claves, y no se
   esquiva el inicio de sesión ni la aceptación de licencia de ningún modelo (TabPFN).
 - Un fallo no es un 0: se enseña aparte, con su causa. Toda métrica va junto a su referencia.
+- El `.ows` y los modelos guardados llevan una referencia (`ModelRef`), nunca pesos ni rutas completas. La carpeta de
+  fotos de Foundation Embeddings se guarda por su nombre, una clave y, si está junto al flujo, su ruta relativa; la
+  completa queda en `folders.json`, en la carpeta de datos.
 
 ## Arquitectura
 
@@ -60,6 +63,19 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 | `catalog.py` + `catalog.json` | Modelos revisados, con commit y huellas. Lo regenera `assets/generar_catalogo.py`: no editar el JSON a mano. |
 | `sources.py`, `http.py` | Hugging Face: buscar, ver por dentro con solo la cabecera y descargar. Lista cerrada de servidores. |
 | `files.py`, `process.py`, `safetensors.py`, `cancel.py` | Escritura atómica, cerrojos entre procesos, lanzar sin `fork`, leer cabeceras, parar. |
+| `reference.py` | `ModelRef`: lo que viaja entre widgets y se guarda. `available`, `default`. |
+| `setup.py` | Qué falta para usar un modelo (`pending`), conseguirlo (`prepare`) y si cabe (`fits_here`). |
+
+Entre el motor y los widgets (sin Qt):
+
+| Módulo | Qué hace |
+|---|---|
+| `runtime.py` | El `Models` de la sesión, compartido. `listening`: progreso y parar por hilo, para lo que llama Orange. |
+| `learner.py` | `FoundationLearner` y sus modelos, para tablas e imágenes. |
+| `images.py`, `imagemap.py` | Columnas de imágenes, carpetas, representación con caché; mapa plano y parecido entre clases. |
+| `series.py`, `forecaster.py` | Leer series de una tabla; pronosticar, y el modelo compatible con Orange3-Timeseries. |
+| `trial.py` | «Probar con mis datos», siempre con referencias sencillas. |
+| `i18n.py`, `i18n_es.py` | Textos del motor y de la interfaz. `tests/_claves_i18n.py` exige que no falte ni sobre ninguno. |
 
 Carpeta de datos (`files.default_root()`): `~/Library/Application Support/orange_gualbe_fund`, la misma
 para las dos apps. No sale de `environ.data_dir()`, que es distinta en el fork.
@@ -76,16 +92,30 @@ Cosas que no se ven en el código a la primera:
   (`cross_learning`), y el pronóstico de una cambia entonces según las demás: queda como opción, desactivada.
 - La ficha de TabFM 1.1 pide un módulo (`tabfm_v1_1_0`) que Google no ha publicado: se usa el de la 1.0.
   Comprobado con sus pesos: encajan de forma estricta y acierta.
-- TabPFN: `sources.download` se niega (`LoginRequired`) y el adaptador da error hasta que haya interfaz para
-  el inicio de sesión oficial. Su biblioteca exige un terminal (`sys.stdin.isatty()`).
+- TabPFN: `sources.download` se niega (`LoginRequired`). Se consigue desde Model Explorer con la biblioteca oficial, que
+  abre el navegador del usuario; no se guarda nada suyo. Probado con un servidor falso, no con el de verdad.
 - TimesFM y TabFM prohíben distribuir el modelo o lo ajustado con él: `forbids` lleva `distribution`, y
   exportar lo avisa.
+- El motor guarda hasta 6 modelos cargados (`KEEP`, `SHARE` en `worker.py`): por eso alternarlos entre particiones no los
+  recarga. El mismo modelo en procesador y en GPU cuenta como dos.
+- TimesFM se llama por grupos de largura parecida (los mismos tramos de `input_patch_length`): si no, el
+  pronóstico de una serie cambia con las que la acompañan.
+- Un modelo del catálogo se reconoce por la huella de sus pesos, aunque llegue en un zip sin origen. Con pesos
+  modificados no se puede, y la ayuda lo dice.
+- Test & Score no admite tablas que solo lleven imágenes: hay que pasarlas antes por Foundation Embeddings.
+- HEIC se lee con `pi-heif`, dentro del motor. `generar_bloqueo.py --actualizar` cambia versiones del bloqueo.
 
 ## Widgets
 
 | Widget | Fichero / clase | Qué hace |
 |---|---|---|
-| Ejemplo | `owejemplo.py` / `OWEjemplo` | Widget de la plantilla: sustitúyelo por el primero real. |
+| Model Explorer | `owmodelexplorer.py` / `OWModelExplorer` | Catálogo, búsqueda en Hugging Face, radiografía, descarga, motor y prueba con los datos. |
+| Foundation Learner | `owfoundationlearner.py` / `OWFoundationLearner` | Clasificar y predecir valores con tablas o imágenes. |
+| Foundation Forecaster | `owfoundationforecaster.py` / `OWFoundationForecaster` | Pronóstico de series con su incertidumbre. |
+| Foundation Embeddings | `owfoundationembeddings.py` / `OWFoundationEmbeddings` | Imágenes a números, y mapa con miniaturas. |
+
+Lo común de los widgets: `_base.py` (`FundWidget`), `_model.py` (`ModelBox`), `_ready.py` (instalar y descargar),
+`_shared.py` (aviso entre widgets, licencias), `_common.py` (piezas).
 
 ## Workflows de ejemplo
 
@@ -93,6 +123,7 @@ Al menos tres, en `orangecontrib/orange_gualbe_fund/tutorials/` (Help → Exampl
 Se describen en `assets/generar_ejemplos.py` y se generan con el Python de Orange.app.
 `tests/test_ejemplos.py` los abre y contrasta lo que dicen las notas: si cambia un
 widget o sus ajustes, hay que regenerarlos.
+Hay uno provisional (`1-explorar-modelos.ows`); los de verdad son de la fase 5.
 
 ## Pruebas
 
@@ -107,6 +138,10 @@ apps, y las partes `ciclo`, `proceso`, `modelos` y `zip` se pueden lanzar a la v
 ```bash
 PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python assets/verificar_motor.py <carpeta> preparar
 ```
+
+- `verificar_motor.py` tiene además las partes `sesion` (inicio de sesión, con servidor falso), `heic` y `restringidos`
+  (esta, solo con `--acepto-las-condiciones` y borrando después `<carpeta>/restringidos`).
+- `tests/_modelos.py`: modelos de mentira para lo que hay por encima del motor. `tests/_qt.py`: abrir y cerrar widgets.
 
 `assets/medir_apps.sh`, antes y después, comprueba que las apps no han cambiado. Los tests usan
 `tests/_falso.py` (bibliotecas, ruedas y servidor falsos) y nunca la red ni el almacén del usuario.
@@ -139,6 +174,6 @@ repo no necesitan versión nueva.
 
 ## Pendientes conocidos
 
-- Fase 2: sustituir el widget de ejemplo por los reales, con la interfaz de inicio de sesión de TabPFN.
 - Fase 4: `Adapter.fit` y la carga de ajustes (`delta`) están previstos y sin construir.
-- Sin probar: Windows, Linux y CUDA; y TabPFN con sus pesos.
+- Sin probar: Windows, Linux y CUDA; y TabPFN con su inicio de sesión real y sus pesos.
+- SigLIP por nombre, sin interfaz.
