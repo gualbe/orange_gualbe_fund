@@ -20,3 +20,5 @@ Primera versión (en construcción, sin publicar).
   sencillas. El motor se instala, se repara y se borra desde aquí.
 - **Foundation Learner**: clasificar y predecir valores con tablas o imágenes. Funciona en Test & Score, Test &
   Score Pro y Predictions, y se guarda con la referencia al modelo, no con sus pesos.
+- **Foundation Forecaster**: pronóstico de una o varias series con su abanico de incertidumbre, covariables y
+  prueba con el final escondido. Compatible con Orange3-Timeseries, sin necesitarlo.

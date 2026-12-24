@@ -38,6 +38,9 @@ def as_html(result, wide=150):
                          % (len(metrics) + 1, n, color))
     lines.append("</table>")
     out = ["".join(lines), esc(verdict(result))]
+    if result.coverage is not None:
+        out.append(esc(tr("The {} interval contains {} of the hidden values.").format(
+            percent(result.coverage[0] / 100, 0), percent(result.coverage[1], 0))))
     rows = tr("Tried with {} of {} series." if result.task == "forecast" else
               "Tried with {} of {} rows.").format(num(result.rows, 0), num(result.total, 0))
     spent = result.scores[0].seconds

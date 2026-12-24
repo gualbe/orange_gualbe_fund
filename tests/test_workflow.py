@@ -25,7 +25,12 @@ from orangewidget.workflow.widgetsscheme import WidgetsScheme
 NUESTRO = "orangecontrib.orange_gualbe_fund"
 MODULOS = ["_fuente", "Orange.widgets.data.owtable", "Orange.widgets.evaluate.owtestandscore",
            "Orange.widgets.evaluate.owpredictions"] + [
-    NUESTRO + ".widgets.ow" + m for m in ("modelexplorer", "foundationlearner")]
+    NUESTRO + ".widgets.ow" + m for m in ("modelexplorer", "foundationlearner", "foundationforecaster")]
+try:
+    import orangecontrib.timeseries.widgets.owmodelevaluation as _evalua
+    MODULOS.append(_evalua.__name__)
+except ImportError:                             # Orange3-Timeseries es opcional
+    _evalua = None
 # lo que un widget de Orange redefine a propósito
 A_PROPOSITO = {"Error", "Warning", "Information", "Inputs", "Outputs", "name", "description",
                "icon", "priority", "keywords", "settingsHandler", "sizeHint", "handleNewSignals",
@@ -80,6 +85,11 @@ def main():
             ("OWFoundationLearner", "Model", "OWPredictions", "Predictors")):
         s.add_link(SchemeLink(nodos[de], nodos[de].output_channel(salida),
                               nodos[a], nodos[a].input_channel(entrada)))
+    if _evalua is not None:
+        de, a = nodos["OWFoundationForecaster"], nodos["OWModelEvaluation"]
+        s.add_link(SchemeLink(de, de.output_channel("Time series model"),
+                              a, a.input_channel("Time series model")))
+        check(True, "el lienzo deja llevar el modelo de series a Model Evaluation")
     explora = el(s, "OWModelExplorer")
     check(hasta(lambda: explora.data is not None), "los datos llegan a Model Explorer")
     explora._picked("tabiclv2")

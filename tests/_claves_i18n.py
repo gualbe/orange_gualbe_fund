@@ -20,7 +20,7 @@ LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "S
 
 NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario
                   "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models"}
-FIJOS = {"name", "description", "icon", "keywords", "priority", "__all__"}   # no se traducen
+FIJOS = {"_SPANISH", "name", "description", "icon", "keywords", "priority", "__all__"}   # no se traducen
 
 
 def _textos(n):

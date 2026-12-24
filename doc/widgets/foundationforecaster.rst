@@ -1,0 +1,68 @@
+.. _foundation forecaster:
+
+Foundation Forecaster
+=====================
+
+.. container:: lang-en
+
+   **What comes next?** Forecasts one or many time series with a pretrained model, and draws how
+   sure it is. The model is not fitted: it has already seen many thousands of series.
+
+   **Inputs**: **Time series**, a table (or a series from Orange3-Timeseries); **Future
+   covariates** (optional), what is already known about the future; and **Foundation Model**
+   (optional), from :ref:`model explorer`.
+
+   **Outputs**: **Forecast**, a table with one row per step and, for each column, the forecast and
+   the ends of its interval; and **Time series model**, for Model Evaluation of
+   Orange3-Timeseries, if you have it. This widget does not need that add-on.
+
+   **Series.** The time is taken from the column of dates. If the rows are not in order they are
+   sorted, and missing dates are left as gaps; either way, you are told. Without a column of
+   time, each row is a step. *One series for each* separates several series in the same table, such as
+   shops or sensors; if the dates repeat, the widget looks for the column that separates them. The series may have
+   different lengths, and each one is forecast on its own.
+
+   **Covariates** are columns that help, such as the price or the temperature. The model always
+   sees their past. If you also know their future, give it in *Future covariates*, or leave
+   those rows at the end of the table with the target empty. The rows are matched by date, not by
+   order. A covariate that lacks any value in the steps ahead is used only for its past.
+
+   **The fan.** The line is the forecast; the light band is the chosen interval and the dark one,
+   that of 50%. Move and zoom the chart with the mouse.
+
+   **Try it with the end of the series** hides the last steps, forecasts them and draws them in
+   orange over what happened. The table compares the error with that of repeating the last value,
+   or the last cycle. The *relative error (MASE)* is measured against the usual change from one
+   step to the next: below 1, it errs less than that change. It is a single test, with one cut.
+
+.. container:: lang-es
+
+   **¿Qué viene después?** Pronostica una o muchas series temporales con un modelo ya entrenado, y
+   dibuja lo seguro que está. El modelo no se ajusta: ya ha visto muchos miles de series.
+
+   **Entradas**: **Time series**, una tabla (o una serie de Orange3-Timeseries); **Future
+   covariates** (opcional), lo que ya se sabe del futuro; y **Foundation Model** (opcional), de
+   :ref:`model explorer`.
+
+   **Salidas**: **Forecast**, una tabla con una fila por paso y, para cada columna, el pronóstico y
+   los extremos de su intervalo; y **Time series model**, para Model Evaluation de
+   Orange3-Timeseries, si lo tienes. Este widget no necesita ese add-on.
+
+   **Series.** El tiempo sale de la columna de fechas. Si las filas no están en orden se ordenan,
+   y las fechas que faltan quedan como huecos; en los dos casos se avisa. Sin columna de tiempo,
+   cada fila es un paso. *Una serie por cada* separa varias series de la misma tabla, como tiendas
+   o sensores; si las fechas se repiten, el widget busca la columna que las separa. Las series pueden tener distinta
+   largura, y cada una se pronostica por separado.
+
+   **Covariables** son columnas que ayudan, como el precio o la temperatura. El modelo ve siempre
+   su pasado. Si además conoces su futuro, dalo en *Future covariates*, o deja esas filas al final
+   de la tabla con el objetivo vacío. Las filas se casan por la fecha, no por el orden. De una
+   covariable a la que le falte algún valor en los pasos siguientes solo se usa el pasado.
+
+   **El abanico.** La línea es el pronóstico; la banda clara es el intervalo elegido y la oscura,
+   el del 50 %. El gráfico se mueve y se amplía con el ratón.
+
+   **Probarlo con el final de las series** esconde los últimos pasos, los pronostica y los dibuja
+   en naranja sobre lo que pasó. La tabla compara el error con el de repetir el último valor, o el
+   último ciclo. El *error relativo (MASE)* se mide frente al cambio habitual de un paso al
+   siguiente: por debajo de 1, se equivoca menos que ese cambio. Es una sola prueba, con un corte.

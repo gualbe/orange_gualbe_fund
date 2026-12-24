@@ -116,6 +116,34 @@ ES = {
         "El modelo todavía no está listo: mira el panel de la izquierda.",
     "Connect data to try the model here, or connect this widget to Test & Score.":
         "Conecta datos para probar aquí el modelo, o conecta este widget a Test & Score.",
+    # - Foundation Forecaster -
+    "Series": "Series",
+    "Columns to forecast": "Columnas que pronosticar",
+    "Covariates": "Covariables",
+    "Columns that help to forecast. If the future ones are known, give them in Future covariates.":
+        "Columnas que ayudan a pronosticar. Si se conocen sus valores futuros, dalos en Future "
+        "covariates.",
+    "One series for each:": "Una serie por cada:",
+    "(only one)": "(solo una)",
+    "Time: {}": "Tiempo: {}",
+    "Without a column of time: one step per row.": "Sin columna de tiempo: un paso por fila.",
+    "Steps ahead:": "Pasos por delante:",
+    "Interval:": "Intervalo:",
+    "Try it with the end of the series": "Probarlo con el final de las series",
+    "Hides the last steps, forecasts them and compares them with what happened.":
+        "Esconde los últimos pasos, los pronostica y los compara con lo que pasó.",
+    "Series:": "Serie:",
+    "Connect a series to forecast it.": "Conecta una serie para pronosticarla.",
+    "Known": "Conocido",
+    "Forecast": "Pronóstico",
+    "Test: hidden end": "Prueba: final escondido",
+    "Interval of {}, with that of 50% inside": "Intervalo del {}, con el del 50 % dentro",
+    "Covariates known ahead: {}": "Covariables conocidas en el futuro: {}",
+    "{} is not a model for time series.": "{} no es un modelo de series temporales.",
+    "This model forecasts one series at a time.": "Este modelo pronostica una serie cada vez.",
+    "This model is not fitted to the data: it has no fitted values.":
+        "Este modelo no se ajusta a los datos: no tiene valores ajustados.",
+    "Fit the model to a series first.": "Ajusta antes el modelo a una serie.",
     # - Model Explorer -
     "Filter": "Filtro",
     "Words in the name": "Palabras del nombre",
@@ -227,6 +255,8 @@ ES = {
         "En {}{}, mejora a las referencias sencillas con estos datos.",
     "In {}{}, it does not improve on the simple references with these data.":
         "En {}{}, no mejora a las referencias sencillas con estos datos.",
+    "The {} interval contains {} of the hidden values.":
+        "El intervalo del {} contiene el {} de los valores escondidos.",
     "Tried with {} of {} rows.": "Probado con {} de {} filas.",
     "Tried with {} of {} series.": "Probado con {} de {} series.",
     "The model took {}.": "El modelo ha tardado {}.",

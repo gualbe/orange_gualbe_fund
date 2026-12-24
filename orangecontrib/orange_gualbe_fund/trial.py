@@ -49,6 +49,8 @@ class Trial:
     device: str = ""
     values: np.ndarray = None     # predicción de cada fila, sin haberla visto
     proba: np.ndarray = None
+    detail: dict = field(default_factory=dict)
+    coverage: tuple = None        # (intervalo en %, parte de lo escondido que cae dentro)
 
     @property
     def main(self):
@@ -316,8 +318,13 @@ def models_limits(ref):
 
 # -- series --------------------------------------------------------------------------------------
 
-def forecast(ref, many, horizon=None, device="auto", limit=20, progress=None, should_stop=None):
-    """``Trial`` de un modelo de series: esconde el final de cada una y lo pronostica."""
+def forecast(ref, many, horizon=None, device="auto", limit=20, progress=None, should_stop=None,
+             confidence=80):
+    """``Trial`` de un modelo de series: esconde el final de cada una y lo pronostica.
+
+    ``detail`` lleva ``{nombre de la serie: (instantes, pronóstico, bajo, alto)}``.
+    """
+    from .forecaster import levels
     usable = [s for s in many.series if len(s.values) >= 2 * series.MIN_STEPS]
     if not usable:
         raise ModelError("The series are too short to hide their end and try the model.")
@@ -331,7 +338,7 @@ def forecast(ref, many, horizon=None, device="auto", limit=20, progress=None, sh
     if not pairs:
         raise ModelError("The series are too short to hide their end and try the model.")
     answer = runtime.models().predict_series(
-        ref.version, series.request([c for _, c in pairs]), h, quantiles=[.1, .5, .9],
+        ref.version, series.request([c for _, c in pairs]), h, quantiles=levels(confidence),
         device=device, progress=progress, should_stop=should_stop)
     guess = {ref.name: answer.arrays["prediction"],
              "last": np.array([series.repeat_last(c, h) for _, c in pairs])}
@@ -356,9 +363,16 @@ def forecast(ref, many, horizon=None, device="auto", limit=20, progress=None, sh
                  "cycle": LocalizedMessage("Repeat the last cycle")}.get(name, name)
         scores.append(Score(title, values, answer.seconds if name == ref.name else None,
                             reference=name != ref.name))
+    q = np.sort(answer.arrays["quantiles"], axis=2)
+    detail = {s.name: (s.times[-h:], one, a[:, 0], a[:, -1])
+              for (s, _), one, a in zip(pairs, answer.arrays["prediction"], q)}
+    inside = np.concatenate([(s.values[-h:] >= a[:, 0]) & (s.values[-h:] <= a[:, -1])
+                             for (s, _), a in zip(pairs, q)])
+    known = np.concatenate([np.isfinite(s.values[-h:]) for s, _ in pairs])
+    coverage = confidence, float(inside[known].mean())
     return Trial(ref, FORECAST, scores, len(pairs), total, LocalizedMessage(
         "The last {} steps of each series are hidden and then forecast.", h),
-        list(many.notes) + list(answer.warnings), answer.device)
+        list(many.notes) + list(answer.warnings), answer.device, detail=detail, coverage=coverage)
 
 
 def run(ref, data, device="auto", progress=None, should_stop=None):
