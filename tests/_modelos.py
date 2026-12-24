@@ -189,7 +189,8 @@ def informe(auc=.9, datos="a" * 64, cortes="b" * 64, **mas):
     return dict({
         "format": 1, "task": "classification", "main": "auc", "metrics": {"auc": auc, "f1": .8},
         "reference": {"name": "CatBoost", "metrics": {"auc": .85, "f1": .79}},
-        "beats_reference": auc > .85, "difference": {"value": auc - .85, "low": 0., "high": .1},
+        "beats_reference": auc > .85, "difference": {"value": auc - .85, "low": auc - .86, "high": auc - .84,
+                       "p": .01, "n": 5, "why": "", "compared": 1},
         "partitions": {"fingerprint": cortes, "cuts": 5}, "seed": 0,
         "data": {"fingerprint": datos, "rows": 100}, "libraries": {"torch": "2.9"},
         "device": "cpu", "cost": {"seconds": 3.}}, **mas)

@@ -47,6 +47,11 @@ def evaluaciones():
     check(len(leidas) == 1 and leidas[0].task == "" and leidas[0].fingerprint == "",
           "lo que no se entiende no se enseña ni rompe nada")
     lee = lambda *a, **k: evaluations.read_one(informe(*a, **k))
+    seguro = lambda auc=.9, **d: evaluations.read_one(informe(auc, difference=d)).sure
+    check([seguro(p=.01), seguro(p=.2), seguro(p=None, low=None), seguro(low=.01), seguro(low=-.1),
+           seguro(p="0"), seguro(p=True), seguro(.8, p=.01), seguro()] ==
+          [True, False, False, True, False, False, False, False, False],
+          "mejorar por poco no es mejorar con seguridad")
     igual = evaluations.comparable
     check([igual(lee(), lee(.8)), igual(lee(), lee(datos="c" * 64)), igual(lee(), lee(cortes="c" * 64)),
            igual(lee(), lee(task="regression")), igual(lee(), lee(datos="no")), igual(r, r)] ==

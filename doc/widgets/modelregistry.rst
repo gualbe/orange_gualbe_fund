@@ -14,7 +14,8 @@ Model Registry
    sort or filter them with other widgets.
 
    **The tree.** Each version hangs from the one it comes from. *Last evaluation* always shows
-   the figure next to that of the best reference.
+   the figure next to that of the best reference: in green if it improves on it, and in orange if it
+   does not or if the difference may be chance.
 
    **States.** A version of your own begins as a *draft*. It can be *validated* only after
    evaluating it on this computer with :ref:`foundation evaluation`, and then it can be made the
@@ -51,7 +52,8 @@ Model Registry
    ordenarlas o filtrarlas con otros widgets.
 
    **El árbol.** Cada versión cuelga de aquella de la que sale. *Última evaluación* enseña siempre
-   la cifra junto a la de la mejor referencia.
+   la cifra junto a la de la mejor referencia: en verde si la mejora, y en naranja si no o si la
+   diferencia puede ser azar.
 
    **Estados.** Una versión propia empieza como *borrador*. Solo se puede *validar* después de
    evaluarla en este ordenador con :ref:`foundation evaluation`, y entonces se puede poner como

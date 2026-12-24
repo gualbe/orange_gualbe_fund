@@ -353,8 +353,9 @@ def espacio():
         json.dump(dict(igual, id="futuro", schema=99), f)
     w.refresh()
     fin_ = time.monotonic() + 20
-    while w.measure.task is not None and time.monotonic() < fin_:
+    while "none are deleted" not in w.space_note.text() and time.monotonic() < fin_:
         _qt.eventos()
+        time.sleep(.005)
     check("cannot be read" in w.summary.text() and "newer version" in w.summary.text()
           and "none are deleted" in w.space_note.text(), "una versión que no se entiende se dice")
     _qt.cierra(w)

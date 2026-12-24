@@ -406,7 +406,7 @@ def guardar():
     w.save()
     guardada = evaluations.latest(m.store.get(c))
     check(not w.valid_button.isHidden() and
-          ("does not improve" in w.why_note.text()) == (not guardada.beats), "ya se puede validar")
+          ("does not show" in w.why_note.text()) == (not guardada.sure), "ya se puede validar")
     w.validate()
     check(m.store.get(c)["state"] == api.VALIDATED and w.valid_button.isHidden(), "validada")
     todo = json.dumps(m.store.get(c)["metrics"])

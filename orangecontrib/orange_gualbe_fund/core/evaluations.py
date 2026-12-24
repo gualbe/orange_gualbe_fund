@@ -49,6 +49,13 @@ class Report:
         return _hex(self.partitions.get("fingerprint"))
 
     @property
+    def sure(self):
+        """Si la mejora no se explica bien por azar. Con pocos cortes no se sabe: tampoco."""
+        p, low = self.difference.get("p"), self.difference.get("low")
+        known = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        return self.beats and (p < .05 if known(p) else known(low) and low > 0)
+
+    @property
     def repeatable(self):
         """Si lleva todo lo que hace falta para repetirla."""
         return bool(self.fingerprint and self.cuts and self.main in self.metrics)

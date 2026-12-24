@@ -961,7 +961,7 @@ class OWModelRegistry(FundWidget):
                  DiscreteVariable("State", states), DiscreteVariable("Kind", ("Downloaded", "Own")),
                  DiscreteVariable("Restricted", ("no", "yes")),
                  ContinuousVariable("Evaluations", number_of_decimals=0),
-                 DiscreteVariable("Improves on the best reference", ("no", "yes"))]
+                 DiscreteVariable("Improves on the best reference", ("no", "not sure", "yes"))]
         attrs += [ContinuousVariable(scores.METRICS[k][0], number_of_decimals=4) for k in measures]
         licences = pick(str(m["licence"].get("name") or m["licence"]["id"]) for m in rows)
         metas = [StringVariable("Model"), DiscreteVariable("Licence", licences)] + [
@@ -975,7 +975,7 @@ class OWModelRegistry(FundWidget):
                       self.usage.get(m["id"], {}).get("total", np.nan) / 1e6,
                       api.STATES.index(m["state"]), float(m["kind"] == api.OWN),
                       float(m["licence"]["restricted"]), len(evaluations.read(m)),
-                      np.nan if last is None else float(last.beats)] + [
+                      np.nan if last is None else float(last.beats) + last.sure] + [
                           np.nan if last is None else last.metrics.get(k, np.nan) for k in measures])
             texts.append([m["name"], float(licences.index(
                 str(m["licence"].get("name") or m["licence"]["id"]))),

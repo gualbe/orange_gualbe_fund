@@ -767,9 +767,9 @@ class OWFoundationEvaluation(FundWidget):
         self.repeat_button.setEnabled(idle and self.data is not None)
         notes = [] if why is None or m is None else [esc(why)]
         last = evaluations.latest(m) if m is not None else None
-        if not self.valid_button.isHidden() and not last.beats:
-            notes.append(esc(tr("Its last evaluation does not improve on the best reference: it can "
-                                "be validated, but it will be shown like that.")))
+        if not self.valid_button.isHidden() and not last.sure:
+            notes.append(esc(tr("Its last evaluation does not show that it improves on the best "
+                                "reference: it can be validated, but it will be shown like that.")))
         self.why_note.setText("<br>".join(notes))
         self.why_note.setVisible(bool(notes))
         parts = [report_html(r) for r in reversed(reports[-20:])] or [

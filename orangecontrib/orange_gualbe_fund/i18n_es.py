@@ -726,10 +726,12 @@ ES = {
     "Each cut": "Cada corte",
     "Steps ahead": "Pasos por delante",
     "The lower, the better.": "Cuanto más bajo, mejor.",
-    "Its last evaluation does not improve on the best reference: it can be validated, but it will"
-    " be shown like that.":
-        "Su última evaluación no mejora a la mejor referencia: se puede validar, pero se enseñará"
-        " así.",
+    "Its last evaluation does not show that it improves on the best reference: it can be validated, "
+    "but it will be shown like that.":
+        "Su última evaluación no demuestra que mejore a la mejor referencia: se puede validar, pero se "
+        "enseñará así.",
+    "Better here than the best reference, but it may be chance":
+        "Aquí queda mejor que la mejor referencia, pero puede ser azar",
     "It has no saved evaluations yet.": "Aún no tiene evaluaciones guardadas.",
     "Origins": "Orígenes",
     "About {} left.": "Quedan unos {}.",

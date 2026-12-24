@@ -56,6 +56,8 @@ def standing(report):
     """``(texto, color)``: si mejora a la mejor referencia, y si se midió aquí."""
     if report.imported:
         return tr("Imported, not measured here"), GREY
+    if report.beats and not report.sure:
+        return tr("Better here than the best reference, but it may be chance"), ORANGE
     return (tr("Improves on the best reference"), GREEN) if report.beats else \
         (tr("Does not improve on the best reference"), ORANGE)
 
