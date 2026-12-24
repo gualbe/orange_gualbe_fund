@@ -6,7 +6,6 @@ adaptadores sin descargar los de verdad. Lo lanza ``verificar_motor.py``.
 
     python -I -S _diminutos.py <carpeta> <site>...
 """
-import json
 import os
 import sys
 
@@ -34,12 +33,6 @@ for tarea in ("classification", "regression"):
     ruta = os.path.join(RAIZ, "tabfm", tarea)
     red = TabFM_HF(embed_dim=16, max_classes=10, is_classifier=tarea == "classification")
     red.save_pretrained(ruta)
-    # el config.json de los de verdad dice la tarea así
-    with open(os.path.join(ruta, "config.json"), encoding="utf-8") as f:
-        conf = json.load(f)
-    conf.pop("is_classifier", None)
-    with open(os.path.join(ruta, "config.json"), "w", encoding="utf-8") as f:
-        json.dump(dict(conf, task=tarea), f)
 
 for nombre, arq in (("dinov3", "vit_small_patch16_dinov3"), ("convnextv2", "convnextv2_atto")):
     red = timm.create_model(arq, pretrained=False)

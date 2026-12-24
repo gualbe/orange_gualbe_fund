@@ -5,13 +5,20 @@
 
     PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python \\
         assets/verificar_motor.py <carpeta> [preparar] [ciclo] [proceso] [modelos] [zip]
+    ... assets/verificar_motor.py <carpeta> restringidos --acepto-las-condiciones
 
 Hay que repetirlo con el Python de Orange-Gualbe.app; la carpeta puede ser la misma y sirve para
 las siguientes veces. ``preparar`` va primero (instala el motor y baja los modelos libres); las
 demás partes no dependen entre sí y se pueden lanzar a la vez. No toca el almacén del usuario ni
-descarga ningún modelo de uso restringido.
+descarga ningún modelo de uso restringido si no se le pide.
+
+``restringidos`` nunca va incluida: descarga (3 GB) los modelos que tienen condiciones de uso y se
+bajan sin cuenta. Solo puede lanzarla quien las haya leído y las acepte; están enlazadas en
+``core/catalog.json``. Van a ``<carpeta>/restringidos``, que hay que borrar al terminar.
 """
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,9 +28,10 @@ import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(AQUI, "..", "tests"))
+sys.path[:0] = [os.path.join(AQUI, "..", "tests"), AQUI]
 from _util import check, fin, lanza                                              # noqa: E402
 
+import _calidad                                                                  # noqa: E402
 import numpy as np                                                               # noqa: E402
 from orangecontrib.orange_gualbe_fund import api                                 # noqa: E402
 from orangecontrib.orange_gualbe_fund.core import engine as eng                  # noqa: E402
@@ -33,6 +41,8 @@ RAIZ = os.path.abspath(sys.argv[1])
 CLAVE = eng.target_key()
 LIBRES = ("tabiclv2", "chronos-2-small", "chronos-3-mini", "dinov2-small", "mobilenetv4-small",
           "siglip2-base")
+RESTRINGIDOS = {"tabfm": "tabfm-1.1", "timesfm3": "timesfm-3", "timm:dinov3": "dinov3-vit-small",
+                "timm:convnextv2": "convnextv2-nano"}
 CKPT = {"clasificador.ckpt": "tabicl-classifier-v2-20260212.ckpt",
         "regresor.ckpt": "tabicl-regressor-v2-20260212.ckpt"}
 
@@ -217,7 +227,7 @@ def datos():
             "etiquetas": np.array(["a red wall", "a black square", "noise"])}
 
 
-def por_motor(m, d, disp):
+def por_motor(m, d, disp, claves):
     """Los mismos cálculos que ``_directo.py``, por el proceso motor."""
     out, avisos = {}, []
 
@@ -232,7 +242,7 @@ def por_motor(m, d, disp):
             check(a.arrays["proba"].dtype == np.float64 and desvio < 1e-14,
                   "%s: las probabilidades suman 1 (± %.0e)" % (clave, desvio))
     kw = dict(device=disp)
-    for clave in ("tabicl", "tabfm"):
+    for clave in claves & {"tabicl", "tabfm"}:
         v = VERSION[clave]
         di(clave, m.predict_table(v, d["X"], d["yc"], d["N"], "classification", classes=3, **kw),
            proba="proba")
@@ -240,26 +250,53 @@ def por_motor(m, d, disp):
         di(clave, m.predict_table(v, d["X"], d["yr"], d["N"], "regression", quantiles=pide, **kw),
            media="prediction", **({"cuantiles": "quantiles"} if pide else {}))
     series = [api.Series(d["serie0"]), api.Series(d["serie1"])]
-    for clave in ("chronos:2", "chronos:3"):
-        if clave == "chronos:3" and disp == "gpu":
-            continue                                # float64: solo procesador
+    for clave in claves & {"chronos:2", "chronos:3"}:
         di(clave, m.predict_series(VERSION[clave], series, 24, **kw), cuantiles="quantiles",
            punto="prediction")
         di(clave, m.predict_series(VERSION[clave], [api.Series(
             d["serie0"], {"t": d["cov"][:len(d["serie0"])]}, {"t": d["cov"][-24:]})], 24, **kw),
             covariable="quantiles")
-    di("timesfm3", m.predict_series(VERSION["timesfm3"], series, 24,
-                                    quantiles=[i / 10 for i in range(1, 10)], **kw),
-       cuantiles="quantiles", punto="prediction")
+    if "timesfm3" in claves:
+        di("timesfm3", m.predict_series(VERSION["timesfm3"], series, 24,
+                                        quantiles=[i / 10 for i in range(1, 10)], **kw),
+           cuantiles="quantiles", punto="prediction")
     fotos = list(d["fotos"])
-    di("dinov2", m.embed_images(VERSION["dinov2"], fotos, **kw), rasgos="embedding")
-    di("siglip", m.predict_images(VERSION["siglip"], fotos, labels=d["etiquetas"], **kw),
-       encaje="score")
-    for clave in ("timm:mobilenet", "timm:dinov3", "timm:convnextv2"):
+    if "dinov2" in claves:
+        di("dinov2", m.embed_images(VERSION["dinov2"], fotos, **kw), rasgos="embedding")
+    if "siglip" in claves:
+        di("siglip", m.predict_images(VERSION["siglip"], fotos, labels=d["etiquetas"], **kw),
+           encaje="score")
+    for clave in claves & {"timm:mobilenet", "timm:dinov3", "timm:convnextv2"}:
         di(clave, m.embed_images(VERSION[clave], fotos, **kw), rasgos="embedding")
         if clave != "timm:dinov3":
             di(clave, m.predict_images(VERSION[clave], fotos, **kw), proba="proba")
     return out, avisos
+
+
+def comparar(modelos_, rutas):
+    """Los mismos cálculos por el motor y con la biblioteca, en el procesador y en la GPU."""
+    d = datos()
+    np.savez(os.path.join(TMP, "datos.npz"), **d)
+    for disp, tope in (("cpu", 1e-6), ("gpu", 2e-3)):
+        torch_ = {"gpu": "mps"}.get(disp, disp)
+        # Chronos-3 usa float64: solo procesador
+        usa = {k: r for k, r in rutas.items() if not (disp == "gpu" and k == "chronos:3")}
+        salida = os.path.join(TMP, disp + ".npz")
+        t = time.time()
+        lanzar("_directo.py", os.path.join(TMP, "datos.npz"), salida, torch_,
+               *sitios(modelos_.engine), "--", *("%s=%s" % p for p in usa.items()))
+        print("== %s (biblioteca directa: %.0f s)" % (disp, time.time() - t), flush=True)
+        mio, avisos = por_motor(modelos_, d, disp, set(usa))
+        directo = dict(np.load(salida))
+        check(set(mio) == set(directo), "las mismas salidas %s" % sorted(set(mio) ^ set(directo)))
+        for k in sorted(mio):
+            a, b = mio[k], directo[k].reshape(mio[k].shape)
+            dif = float(np.max(np.abs(a - b)) / max(1e-9, np.max(np.abs(b))))
+            # la biblioteca de SigLIP va imagen a imagen, y el motor, por tandas
+            check(dif <= (max(tope, 1e-4) if k.startswith("siglip") else tope),
+                  "%-26s diferencia relativa máxima %.1e" % (k, dif))
+        print("avisos:", sorted(set(avisos)))
+    return d
 
 
 def modelos():
@@ -296,6 +333,8 @@ def modelos():
 
     class Dos:
         """Cada versión, en el almacén en el que está; el proceso motor es el mismo."""
+        engine = m.engine
+
         def __getattr__(self, nombre):
             def llama(version, *a, **kw):
                 donde = m if version in reales else aparte
@@ -303,25 +342,7 @@ def modelos():
             return llama
     reales = {v["id"] for v in m.store.versions()}
     aparte.client = m.client
-    d = datos()
-    np.savez(os.path.join(TMP, "datos.npz"), **d)
-    for disp, tope in (("cpu", 1e-6), ("gpu", 2e-3)):
-        torch_ = {"gpu": "mps"}.get(disp, disp)
-        usa = {k: r for k, r in rutas.items() if not (disp == "gpu" and k == "chronos:3")}
-        salida = os.path.join(TMP, disp + ".npz")
-        t = time.time()
-        lanzar("_directo.py", os.path.join(TMP, "datos.npz"), salida, torch_, *sitios(m.engine),
-               "--", *("%s=%s" % p for p in usa.items()))
-        print("== %s (biblioteca directa: %.0f s)" % (disp, time.time() - t))
-        mio, avisos = por_motor(Dos(), d, disp)
-        directo = dict(np.load(salida))
-        check(set(mio) == set(directo), "las mismas salidas %s" % sorted(set(mio) ^ set(directo)))
-        for k in sorted(mio):
-            a, b = mio[k], directo[k].reshape(mio[k].shape)
-            dif = float(np.max(np.abs(a - b)) / max(1e-9, np.max(np.abs(b))))
-            # la biblioteca de SigLIP va imagen a imagen, y el motor, por tandas
-            check(dif <= (max(tope, 1e-4) if k.startswith("siglip") else tope), "%-26s diferencia relativa máxima %.1e" % (k, dif))
-        print("avisos:", sorted(set(avisos)))
+    d = comparar(Dos(), rutas)
     corta, larga = api.Series(d["serie0"][:70]), api.Series(np.tile(d["serie1"], 5))
     for clave in ("chronos:2", "chronos:3"):
         sola, junto = (m.embed_series(VERSION[clave], x, device="cpu").arrays["embedding"][0]
@@ -365,9 +386,128 @@ def zip_():
     m.close()
 
 
+# -- los de uso restringido, con sus pesos ---------------------------------------------------------
+
+def pico(m):
+    """Lo más que ha ocupado el proceso motor, contando la GPU. Solo en Mac."""
+    if sys.platform != "darwin":
+        return "?"
+    r = subprocess.run(["footprint", str(m.client.pid)], capture_output=True, text=True,
+                       check=False)
+    p = re.search(r"phys_footprint_peak:\s*(.+)", r.stdout)
+    return p[1].strip() if p else "?"
+
+
+def restringidos():
+    libres, m = api.Models(RAIZ), api.Models(os.path.join(RAIZ, "restringidos"))
+    m.engine, m.client = libres.engine, libres.client
+    VERSION.update({k: m.catalog.get(v).version_id for k, v in RESTRINGIDOS.items()})
+    for clave, modelo in RESTRINGIDOS.items():
+        e, condiciones = m.catalog.get(modelo), m.catalog.get(modelo).licence_record()
+        if not m.store.is_accepted(condiciones):
+            lanza(api.LicenceError, lambda e=e: m.download(e), "%s: no se baja sin aceptar" % modelo)
+            m.store.accept(condiciones)
+        t = time.time()
+        v = m.download(e)
+        check(m.store.verify(v["id"]) == [] and v["licence"]["restricted"]
+              and tuple(v["forbids"]) == e.forbids,
+              "%s: descargado (%.0f s), con sus huellas, restringido" % (modelo, time.time() - t))
+        # una hija que se declare libre hereda las condiciones; al exportar, se avisa
+        peso = os.path.join(TMP, "delta.safetensors")
+        with open(peso, "wb") as f:
+            cab = json.dumps({"w": {"dtype": "F32", "shape": [2],
+                                    "data_offsets": [0, 8]}}).encode()
+            f.write(len(cab).to_bytes(8, "little") + cab + bytes(8))
+        propia = dict(condiciones, id="mit", name="MIT", restricted=False, subject="yo/hija")
+        aparte = api.Store(os.path.join(TMP, "hijas-" + modelo))
+        aparte.accept(condiciones)
+        zip_madre = os.path.join(TMP, "madre" + api.EXTENSION)
+        for aviso in m.export_version(v["id"], zip_madre):
+            print("     aviso: %s" % aviso)
+            break
+        else:
+            check(False, "%s: exportarlo avisa" % modelo)
+        limpio = api.Models(os.path.join(TMP, "limpio-" + modelo))
+        lanza(api.LicenceError, lambda x=limpio: x.import_version(zip_madre),
+              "%s: en otro equipo pide aceptarlas" % modelo)
+        limpio.store.accept(condiciones)
+        check(limpio.import_version(zip_madre)["licence"]["restricted"],
+              "%s: importado sigue restringido" % modelo)
+        hija = limpio.store.add(api.new_manifest("Hija", e.adapter, list(e.tasks), propia,
+                                                 base=v["id"]), {"delta.safetensors": peso})
+        check(hija["licence"]["restricted"] and set(e.forbids) <= set(hija["forbids"])
+              and limpio.export_version(hija["id"], zip_madre) != [],
+              "%s: una versión hija hereda las condiciones y avisa" % modelo)
+        limpio.close()
+        os.remove(zip_madre)
+        shutil.rmtree(limpio.store.root)
+    comparar(m, {k: ficheros(m, k) for k in RESTRINGIDOS})
+
+    class Los:
+        def __getattr__(self, nombre):
+            def llama(version, *a, **kw):
+                donde = m if version in {VERSION[k] for k in RESTRINGIDOS} else libres
+                return getattr(donde, nombre)(version, *a, **kw)
+            return llama
+    los = Los()
+    print("== dispositivo en automático, segundos (ya cargado) y memoria", flush=True)
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(1000, 10))
+    fotos = [(rng.random((300, 400, 3)) * 255).astype(np.uint8) for _ in range(32)]
+    series = [api.Series(rng.normal(size=300).cumsum()) for _ in range(50)]
+    casos = {"tabfm": ("500 filas x 10", lambda **k: m.predict_table(
+                 VERSION["tabfm"], x[:500], x[:500, 0] > 0, x[500:600], "classification",
+                 classes=2, **k)),
+             "timesfm3": ("50 series de 300", lambda **k: m.predict_series(
+                 VERSION["timesfm3"], series, 24, **k)),
+             "timm:dinov3": ("32 fotos", lambda **k: m.embed_images(
+                 VERSION["timm:dinov3"], fotos, **k)),
+             "timm:convnextv2": ("32 fotos", lambda **k: m.predict_images(
+                 VERSION["timm:convnextv2"], fotos, **k))}
+    for clave, (que, hacer) in casos.items():
+        partes = []
+        for disp in ("auto", "cpu"):
+            m.client.close()
+            hacer(device=disp)
+            r = hacer(device=disp)
+            partes.append("%s → %s %.2f s, %s" % (disp, r.device, r.seconds, pico(m)))
+        print("     %-16s %-18s %s" % (clave, que, " | ".join(partes)), flush=True)
+    m.client.close()
+    print("== calidad (el error, cuanto más bajo, mejor)", flush=True)
+    t = _calidad.tablas(los, {"TabFM": VERSION["tabfm"], "TabICL": VERSION["tabiclv2"]})
+    for tarea, e in t.items():
+        check(e["TabFM"] < min(e["lineal"], e["bosque"]) and e["TabFM"] < 1.25 * e["TabICL"],
+              "TabFM, %s: %s" % (tarea, {k: round(v, 3) for k, v in e.items()}))
+    mase, dentro = _calidad.series(los, {"TimesFM": VERSION["timesfm3"],
+                                         "Chronos-2": VERSION["chronos-2-small"]})
+    check(mase["TimesFM"] < mase["ingenuo est."] and mase["TimesFM"] < 1.25 * mase["Chronos-2"]
+          and .6 < dentro["TimesFM"] < .95, "TimesFM: MASE %s, dentro del intervalo del 80 %%: %s" % (
+              {k: round(v, 3) for k, v in mase.items()},
+              {k: round(v, 2) for k, v in dentro.items()}))
+    fotos = _calidad.dibujos(TMP)
+    r = _calidad.rasgos(los, {"DINOv3": VERSION["timm:dinov3"], "DINOv2": VERSION["dinov2-small"]},
+                        fotos)
+    check(all(a > r["DINOv2"][k] - .1 for k, a in r["DINOv3"].items()),
+          "DINOv3 está a la altura de DINOv2")
+    if fotos:
+        check(r["DINOv3"]["qué foto es"] > r["píxeles"]["qué foto es"] + .1,
+              "y reconoce las fotos mejor que los píxeles")
+        c = _calidad.conocidas(los, {"ConvNeXt V2": VERSION["timm:convnextv2"],
+                                     "MobileNetV4": VERSION["mobilenetv4-small"]}, fotos)
+        check(c["ConvNeXt V2"][1] >= .8, "ConvNeXt V2 reconoce lo que hay en las fotos")
+    else:
+        print("     sin las fotos de macOS: ConvNeXt V2 se queda sin comprobar")
+    m.close()
+    print("Bórralos al terminar: %s" % m.store.root)
+
+
 if __name__ == "__main__":
     TMP = tempfile.mkdtemp(prefix="fund-verificar-")
-    partes = sys.argv[2:] or ["preparar", "ciclo", "proceso", "modelos", "zip"]
+    acepto = "--acepto-las-condiciones" in sys.argv
+    partes = [a for a in sys.argv[2:] if not a.startswith("--")] or [
+        "preparar", "ciclo", "proceso", "modelos", "zip"]
+    if "restringidos" in partes and not acepto:
+        sys.exit("Lee las condiciones de los cuatro modelos y añade --acepto-las-condiciones.")
     VERSION = {}
     try:
         for parte in partes:
@@ -376,7 +516,7 @@ if __name__ == "__main__":
                 cat = api.Catalog()
                 VERSION.update({k: cat.get(k).version_id for k in LIBRES})
             {"preparar": preparar, "ciclo": ciclo, "proceso": proceso, "modelos": modelos,
-             "zip": zip_}[parte]()
+             "zip": zip_, "restringidos": restringidos}[parte]()
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
     fin()

@@ -748,11 +748,11 @@
     "es": "Solo tablas sintéticas"
    },
    "notes": {
-    "en": "Up to 10 classes and 500 columns.",
-    "es": "Hasta 10 clases y 500 columnas."
+    "en": "Up to 10 classes and 500 columns. Much slower than TabICL, above all without a GPU.",
+    "es": "Hasta 10 clases y 500 columnas. Mucho más lento que TabICL, sobre todo sin GPU."
    },
    "published": "2026-08-01",
-   "parameters": null
+   "parameters": 822513527
   },
   {
    "key": "tabpfn-3.5-fast",

@@ -181,7 +181,9 @@ MODELOS = [
                 "regression/config.json", "regression/model.safetensors"],
          forbids=["distribution"], limits=dict(max_columns=500, max_classes=10),
          trained_on=t("Only synthetic tables", "Solo tablas sintéticas"),
-         notes=t("Up to 10 classes and 500 columns.", "Hasta 10 clases y 500 columnas.")),
+         notes=t("Up to 10 classes and 500 columns. Much slower than TabICL, above all without a "
+                 "GPU.", "Hasta 10 clases y 500 columnas. Mucho más lento que TabICL, sobre todo "
+                 "sin GPU.")),
     dict(key="tabpfn-3.5-fast", name="TabPFN-3.5 Fast", family="TabPFN", data="table",
          tasks=["classification", "regression"], repo="Prior-Labs/tabpfn_3_5",
          commit="06bf2ba35c80a92a3b9abb436b99cf49e7a0365e", licence="tabpfn35",
@@ -226,7 +228,7 @@ CONVERTIDOS = {
             "3c6913a8b0f85098908174f8df8ad536cd945df8b7e181e9c854f7c8f088dddb",
     },
 }
-PARAMETROS = {"tabiclv2": 56097249}           # los dos juntos
+PARAMETROS = {"tabiclv2": 56097249, "tabfm-1.1": 822513527}    # los dos juntos
 
 
 def pide(url):

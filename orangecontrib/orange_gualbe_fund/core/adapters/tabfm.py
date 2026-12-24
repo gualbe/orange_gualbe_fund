@@ -3,8 +3,9 @@
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """TabFM, de Google: clasificación y regresión de tablas (biblioteca ``tabfm``).
 
-Los pesos no son de uso comercial. La biblioteca publicada (1.0.1) es la de TabFM 1.0; la 1.1 se
-carga con ella de forma estricta, así que, si su red fuera otra, daría error y no números malos.
+Los pesos no son de uso comercial. La ficha de la 1.1 pide un módulo (``tabfm_v1_1_0``) que sus
+autores no han publicado: se usa el de la 1.0. Sus pesos encajan en él, la carga es estricta (si la
+red fuera otra, daría error y no números malos) y acierta (``assets/verificar_motor.py``).
 """
 from .base import Loaded, ModelError
 from .table import TableAdapter
@@ -17,6 +18,9 @@ class TabFM(TableAdapter):
 
     def part(self, params):
         return params["task"] + "/"
+
+    def wants_gpu(self, gpu, options, params, arrays):
+        return True                  # 25 veces más rápida, también con 50 filas (medido)
 
     def load(self, folder, delta, options, part, device, ctx):
         import torch

@@ -208,6 +208,8 @@ def main():
         "mps", {"generation": 2}, {}, x) and ch.wants_gpu("cuda", {"generation": 3}, {}, x),
           "Chronos-3 va al procesador en Mac")
     tabla = lambda n_: {"X_train": np.zeros((n_, 10)), "X_test": np.zeros((10, 10))}
+    check(adapters.get("tabfm").wants_gpu("mps", {}, {}, tabla(100)),
+          "TabFM, siempre en la GPU: en el procesador tarda 25 veces más")
     check(not adapters.get("tabicl").wants_gpu("mps", {}, {}, tabla(100)) and
           adapters.get("tabicl").wants_gpu("mps", {}, {}, tabla(9000)),
           "tablas pequeñas al procesador, grandes a la GPU")
