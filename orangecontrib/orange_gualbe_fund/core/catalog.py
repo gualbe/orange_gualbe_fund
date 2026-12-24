@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from .areas import AREAS
 from .http import Digest
 from .store import check_file_name, slug
 
@@ -80,6 +81,13 @@ class Entry:
     notes: dict = field(default_factory=dict)
     forbids: tuple = ()                               # p. ej. "distillation"
     reviewed: bool = True                             # False: viene de la búsqueda en vivo
+    areas: tuple = ()                                 # de ``areas.AREAS``
+    declared: tuple = ()          # ((datos, tareas), …) que declaran sus autores, sin revisar
+
+    @property
+    def works(self):
+        """``((datos, tareas), …)`` que se enseñan: lo revisado o, si no, lo declarado."""
+        return self.declared or ((self.data, self.tasks),)
 
     @property
     def size(self):
@@ -136,7 +144,7 @@ def _entry(raw):
     raw = dict(raw)
     raw["files"] = tuple(RemoteFile(**f) for f in raw["files"])
     raw["licence"] = Licence(**raw["licence"])
-    for key in ("tasks", "forbids"):
+    for key in ("tasks", "forbids", "areas"):
         raw[key] = tuple(raw.get(key, ()))
     return check_entry(Entry(**raw))
 
@@ -145,7 +153,7 @@ def check_entry(e):
     """Un catálogo mal escrito debe fallar aquí, no a mitad de una descarga."""
     ok = (_REPO.match(e.repo) and _COMMIT.match(e.commit) and e.data in DATA_KINDS
           and e.tasks and set(e.tasks) <= set(TASKS) and e.access in ACCESS
-          and (not e.licence.restricted or e.licence.url))
+          and (not e.licence.restricted or e.licence.url) and set(e.areas) <= set(AREAS))
     if not ok:
         raise ValueError(e.key)
     for f in e.files:

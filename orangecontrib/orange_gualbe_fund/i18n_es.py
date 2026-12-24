@@ -207,7 +207,41 @@ ES = {
     "Asking Hugging Face…": "Preguntando a Hugging Face…",
     "Downloads": "Descargas",
     "Updated": "Actualizado",
-    "Can be used": "Se puede usar",
+    "Usable": "Usable",
+    "If this add-on knows how to use it.": "Si este add-on sabe usarlo.",
+    "Task": "Tarea",
+    "Area": "Área",
+    "Area: {}": "Área: {}",
+    "Any area": "Cualquier área",
+    "Among the models already fetched.": "Entre los modelos ya traídos.",
+    "What its authors declare. It may do others that they do not say.":
+        "Lo que declaran sus autores. Puede que haga otras que no dicen.",
+    "It is what its authors declare. It may do others that they do not say.":
+        "Es lo que declaran sus autores. Puede que haga otras que no dicen.",
+    "Its representation of the images can also be used.":
+        "También se puede usar su representación de las imágenes.",
+    "Reviewed for this add-on.": "Revisado para este add-on.",
+    "Where its authors say it is useful, by its labels and the data it was trained with. General: "
+    "not for one area only. A dash: they do not say it.":
+        "Dónde dicen sus autores que es útil, por sus etiquetas y los datos con los que se entrenó. "
+        "General: no es para una sola área. Un guion: no lo dicen.",
+    "Its authors do not declare any area, or not one that this add-on recognises.":
+        "Sus autores no declaran ningún área, o ninguna que este add-on reconozca.",
+    "Its authors report results on: {}": "Sus autores publican resultados con: {}",
+    "Its authors declare it in its labels.": "Lo declaran sus autores en sus etiquetas.",
+    "By the data sets that its authors declare.": "Por los conjuntos de datos que declaran sus "
+                                                  "autores.",
+    "By its family of models, reviewed for this add-on.":
+        "Por su familia de modelos, revisada para este add-on.",
+    "Few of them are so.": "Hay pocos así.",
+    "None of them is so.": "No hay ninguno así.",
+    "General": "General", "Health": "Salud", "Biology": "Biología",
+    "Chemistry and materials": "Química y materiales", "Finance": "Finanzas", "Energy": "Energía",
+    "Climate and Earth": "Clima y Tierra", "Physics and engineering": "Física e ingeniería",
+    "Commerce": "Comercio", "Transport": "Transporte", "Computing": "Informática",
+    "Law and documents": "Derecho y documentos",
+    "Classif.": "Clasif.", "Regr.": "Regr.", "Forecast.": "Pronóst.",
+    "Repr.": "Repr.", "By name": "Por nombre", "{} and {}": "{} y {}",
     "Green: free to use. Orange: read its terms.":
         "Verde: uso libre. Naranja: lee sus condiciones.",
     "In the last month, according to Hugging Face.": "En el último mes, según Hugging Face.",
@@ -239,11 +273,11 @@ ES = {
         "Hugging Face no da su tamaño en la lista. Quizá se vea al mirar por dentro.",
     "The last time its authors changed it in Hugging Face.":
         "La última vez que sus autores lo cambiaron en Hugging Face.",
-    "Unsafe format": "No es seguro",
+    "Unsafe": "No seguro",
     "Its main folder has no weights in the safe format (.safetensors).":
         "En su carpeta principal no hay pesos en el formato seguro (.safetensors).",
     "On request": "A petición",
-    "Yes, signing in": "Sí, con cuenta",
+    "Sign in": "Con cuenta",
     "Yes, signing in with its authors": "Sí, iniciando sesión con sus autores",
     "The tasks that did answer have no model that fits.":
         "En las tareas que han respondido no hay ningún modelo así.",

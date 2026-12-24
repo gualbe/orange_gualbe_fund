@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from _falso import HuggingFace, Respuesta, Servidor, ficha, safetensors, sha
 from orangecontrib.orange_gualbe_fund import api
-from orangecontrib.orange_gualbe_fund.core import adapters, http, sources
+from orangecontrib.orange_gualbe_fund.core import adapters, areas, http, sources
 from orangecontrib.orange_gualbe_fund.core.catalog import Entry, Licence, RemoteFile
 
 # -- catálogo real ------------------------------------------------------------------------
@@ -25,6 +25,8 @@ check(all(e.licence.text_id and e.licence.summary and e.licence.url.startswith("
 check(all(e.adapter in adapters.names() and adapters.get(e.adapter).data == e.data for e in cat),
       "todos tienen adaptador de su tipo de datos")
 check(all(e.trained_on for e in cat), "y dicen con qué se entrenaron")
+check(all(e.areas and "general" in e.areas for e in cat) and len(cat.get("tabpfn-3").areas) == 7,
+      "y en qué áreas valen, todas revisadas")
 check(all(http.allowed(e.url(f)) for e in cat for f in e.files), "en servidores permitidos")
 check(cat.of_origin(cat.get("tabfm-1.1").origin()) is cat.get("tabfm-1.1") and cat.of_origin(
     dict(cat.get("tabfm-1.1").origin(), commit="0" * 40)).licence.restricted,
@@ -182,13 +184,18 @@ hf = HuggingFace([ficha("chat/%d" % i, "text-generation", 10 ** 6) for i in rang
     [ficha("ambas/tabla", "tabular-regression", 9999, tags=list(api.PIPELINES[:2]))], pagina=2)
 red = http.Http(hf)
 a = api.search(red)
-check(len(a.rows) == 11 and len(hf.pedidas) == 6 and not a.failures and set(a.more) == set(
+check(len(a.rows) == 12 and all("pipeline_tag=" in u for u, _ in hf.pedidas) and len(hf.pedidas) == 6 and not a.failures and set(a.more) == set(
     api.PIPELINES), "sin texto ni tarea: dos de cada una de las seis")
 check(nombres(a)[0] == "ambas/tabla" and nombres(a).count("ambas/tabla") == 1 and
       [m["downloads"] for m in a.rows] == sorted((m["downloads"] for m in a.rows), reverse=True),
       "la que está en dos tareas sale una vez, y todas por descargas")
+otra = sources.Found(a.rows, {k: sources._first_page("", k, 100, "pipeline_tag")
+                              for k in api.PIPELINES[:2]})
+check(nombres(api.search(red, after=otra)).count("ambas/tabla") == 1,
+      "y si vuelve a llegar, no se repite")
+del hf.pedidas[6:]
 b = api.search(red, after=a)
-check(len(hf.pedidas) == 12 and len(b.rows) == 23 and set(nombres(a)) < set(nombres(b)),
+check(len(hf.pedidas) == 12 and len(b.rows) == 24 and set(nombres(a)) < set(nombres(b)),
       "los siguientes se añaden: %d" % len(b.rows))
 c = api.search(red, after=b)
 check(len(c.rows) == 31 and not c.more and len(set(nombres(c))) == 31, "hasta que no hay más")
@@ -198,7 +205,7 @@ check(len(api.search(red, "tabular").rows) == 4 and all("search=tabular" in u fo
       hf.pedidas[n:]), "con palabras, en todas las tareas")
 hf.fallan = {"image-classification": Respuesta(400)}
 a = api.search(red)
-check(len(a.rows) == 9 and list(a.failures) == ["image-classification"], "una tarea que falla")
+check(len(a.rows) == 10 and list(a.failures) == ["image-classification"], "una tarea que falla")
 hf.fallan = {}
 b = api.search(red, after=a)
 check("image-classification/4" in nombres(b) and not b.failures, "se vuelve a pedir con las demás")
@@ -212,6 +219,67 @@ malo.request = lambda *a, **k: Respuesta(200, de_antes(*a, **k).cuerpo, {
     "Link": '<https://huggingface.co/otra/cosa?cursor=1>; rel="next"'})
 check(not api.search(http.Http(malo), pipeline="time-series-forecasting").more,
       "una dirección de página que no es de la búsqueda no se sigue")
+
+# -- tareas y áreas -----------------------------------------------------------------------------
+T = api.PIPELINES
+hf = HuggingFace([
+    ficha("a/clases", T[0], 90), ficha("a/ambas", T[0], 80, tags=[T[0], T[1]]),
+    ficha("a/valores", T[1], 70), ficha("a/preguntas", "question-answering", 99, tags=[T[1]]),
+    ficha("a/frases", "sentence-similarity", 98, tags=[T[0]]),
+    ficha("a/mezcla", T[1], 60, tags=[T[2], T[1]]),
+    ficha("a/fotos", T[3], 50, "timm", tags=[T[3], T[5]])])
+red = http.Http(hf)
+r = api.search(red, pipeline=T[1])
+check(nombres(r) == ["a/ambas", "a/valores", "a/mezcla"] and "filter=tabular-regression" in
+      hf.pedidas[0][0], "una tarea: también los que la declaran sin ser la principal, y ningún ajeno")
+r = {m["repo"]: m for m in api.search(red).rows}
+check(len(r) == 5 and "a/preguntas" not in r, "ni al preguntar por todas")
+check(r["a/clases"]["declared"] == (("table", ("classification",)),) and
+      r["a/clases"]["tasks"] == ("classification",), "una tarea declarada")
+check(r["a/ambas"]["declared"] == (("table", ("classification", "regression")),) and
+      r["a/ambas"]["tasks"] == ("classification", "regression"), "dos")
+check(r["a/mezcla"]["declared"] == (("table", ("regression",)), ("series", ("forecast",))) and
+      r["a/mezcla"]["tasks"] == ("regression",), "de dos tipos de datos: primero la principal")
+check(r["a/fotos"]["declared"] == (("image", ("classification", "zero-shot")),) and
+      r["a/fotos"]["tasks"] == ("classification", "embedding"),
+      "en imágenes, declararla no hace que el add-on sepa usarla")
+hf = HuggingFace([ficha("c/%d" % i, "sentence-similarity", 100 - i, tags=[T[0]]) for i in range(2)] +
+                 [ficha("a/uno", T[0], 5)], pagina=2)
+r = api.search(http.Http(hf), pipeline=T[0])
+check(not r.rows and list(r.more) == [T[0]] and nombres(api.search(http.Http(hf), after=r)) ==
+      ["a/uno"], "una página toda de modelos ajenos: se puede seguir")
+
+de = lambda *tags, repo="x/y": areas.areas_of(repo, tags)
+check(de("Medical", "MRI", "vision") == {"health": "tags"}, "un área, con mayúsculas")
+check(list(de("time_series", "Quantitative Finance", "biology")) == ["biology", "finance"],
+      "varias, siempre en el mismo orden y con espacios o guiones")
+check(de("foundation model") == {"general": "tags"} == de("time-series-foundation-models") and
+      de("dataset:ILSVRC/imagenet-1k") == {"general": "data"}, "generalista")
+check(de("foundation-model", "pathology") == {"health": "tags"},
+      "un modelo fundacional de una sola cosa no es generalista")
+check(de("finance", "dataset:Salesforce/GiftEvalPretrain") == {"general": "data", "finance": "tags"},
+      "las dos, si los datos son variados")
+check(de("observability", "foundation-models", repo="Datadog/Toto-9") == {
+    "general": "family", "computing": "tags"}, "o si su familia está revisada")
+check(de() == de("pytorch", "medicalish", "finance:x", "heart", "matter") == {},
+      "nada, ni con etiquetas parecidas")
+check(de(repo="medical/finance-general") == {}, "el nombre no se mira")
+check(de("dinov2", repo="facebook/dinov2-base") == {"general": "family"} and
+      de("dinov2", repo="microsoft/rad-dino") == {}, "la arquitectura no es la familia")
+check(de("dinov2", "base_model:quantized:facebook/dinov2-small", repo="Xenova/d") == {
+    "general": "family"} and de("dinov2", "base_model:finetune:facebook/dinov2-small",
+                                repo="Xenova/d") == {}, "una conversión, sí; un ajuste, no")
+check(de("dinov3", repo="facebook/dinov3-vitl16-pretrain-sat493m") == {"climate": "family"} and
+      de("timm", "base_model:finetune:facebook/sapiens2-pretrain-1b", repo="timm/s") == {},
+      "los revisados que no son generalistas")
+check(areas.areas_of("a/b", [None, 3, "", "energy"]) == {"energy": "tags"}, "etiquetas raras")
+index = [{"results": [{"dataset": {"name": "GIFT-Eval"}}, {"dataset": {"name": "GIFT-Eval"}},
+                      {"dataset": {"name": None}}, {"dataset": "x"}, 7]}, "x", {"results": None}]
+check(sources._reports(index) == ("GIFT-Eval",) and sources._reports("x") == () ==
+      sources._reports(None) and len(sources._reports([{"results": [
+          {"dataset": {"name": "d%d" % i}} for i in range(50)]}])) == sources.REPORTS,
+      "con qué dicen haberlo medido")
+
 catalogo = HuggingFace([ficha("google/timesfm-3.0-pytorch", "time-series-forecasting"),
                         ficha("Prior-Labs/" + cat.get("tabpfn-3").repo.split("/")[1],
                               "tabular-classification")])
@@ -228,6 +296,9 @@ r = {m["repo"]: m for m in api.Models(carpeta(), http=http.Http(catalogo)).searc
 tfm3, pfn = r["google/timesfm-3.0-pytorch"], r[cat.get("tabpfn-3").repo]
 check(tfm3["adapter"] == "timesfm3" and tfm3["restricted"] and pfn["adapter"] and
       pfn["access"] == api.LOGIN, "los del catálogo salen con lo que se sabe de ellos")
+check(pfn["tasks"] == ("classification", "regression") and pfn["declared"] == () and
+      list(pfn["areas"]) == list(cat.get("tabpfn-3").areas) and set(pfn["areas"].values()) ==
+      {"reviewed"}, "sus tareas y sus áreas son las del catálogo, aunque declaren solo una")
 check(tfm3["size"] == cat.get("timesfm-3").size and tfm3["safe"], "también su tamaño")
 check(r["a/grande"]["size"] == 2 * 10 ** 9 and r["a/grande"]["safe"] is True, "tamaño de la lista")
 check(r["a/clip"]["size"] is None and r["a/clip"]["safe"] is True, "sin tamaño, pero con pesos")
@@ -239,6 +310,12 @@ hf = http.Http(Todo({"x": modelo}))
 e = sources.describe(hf, "b/chronos")
 check(not e.reviewed and e.licence.restricted and [f.path for f in e.files] == [
     "config.json", "model.safetensors"], "ficha de un modelo sin revisar, sin su código")
+lista = dict(modelo, pipeline_tag=T[0], tags=[T[0], T[1], "Finance", "license:mit"])
+e = sources.describe(http.Http(Todo({"x": lista})), "b/chronos")
+r = api.search(http.Http(Todo({"x": [lista]})), pipeline=T[0]).rows[0]
+check((e.declared, e.tasks, e.areas) == (r["declared"], r["tasks"], tuple(r["areas"])) and
+      e.works == (("table", ("classification", "regression")),) and e.areas == ("finance",),
+      "la ficha dice lo mismo que la lista")
 lanza(api.SourceError, lambda: sources.describe(hf, "../../x"), "nombre raro", "name")
 cambiado = dict(modelo, id="Prior-Labs/tabpfn_3", pipeline_tag="tabular-classification",
                 cardData={"license": "apache-2.0"}, tags=[], library_name="tabpfn")

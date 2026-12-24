@@ -77,6 +77,9 @@
  "models": [
   {
    "key": "tabiclv2",
+   "areas": [
+    "general"
+   ],
    "name": "TabICLv2",
    "family": "TabICL",
    "data": "table",
@@ -131,6 +134,9 @@
   },
   {
    "family": "Chronos-3",
+   "areas": [
+    "general"
+   ],
    "data": "series",
    "tasks": [
     "forecast"
@@ -173,6 +179,9 @@
   },
   {
    "family": "Chronos-3",
+   "areas": [
+    "general"
+   ],
    "data": "series",
    "tasks": [
     "forecast"
@@ -215,6 +224,9 @@
   },
   {
    "family": "Chronos-3",
+   "areas": [
+    "general"
+   ],
    "data": "series",
    "tasks": [
     "forecast"
@@ -257,6 +269,9 @@
   },
   {
    "family": "Chronos-3",
+   "areas": [
+    "general"
+   ],
    "data": "series",
    "tasks": [
     "forecast"
@@ -299,6 +314,9 @@
   },
   {
    "family": "Chronos-2",
+   "areas": [
+    "general"
+   ],
    "data": "series",
    "tasks": [
     "forecast"
@@ -342,6 +360,9 @@
   },
   {
    "family": "Chronos-2",
+   "areas": [
+    "general"
+   ],
    "data": "series",
    "tasks": [
     "forecast"
@@ -385,6 +406,9 @@
   },
   {
    "family": "DINOv2",
+   "areas": [
+    "general"
+   ],
    "data": "image",
    "tasks": [
     "embedding"
@@ -426,6 +450,9 @@
   },
   {
    "family": "DINOv2",
+   "areas": [
+    "general"
+   ],
    "data": "image",
    "tasks": [
     "embedding"
@@ -467,6 +494,9 @@
   },
   {
    "key": "siglip2-base",
+   "areas": [
+    "general"
+   ],
    "name": "SigLIP 2 base",
    "family": "SigLIP 2",
    "data": "image",
@@ -523,6 +553,9 @@
   },
   {
    "data": "image",
+   "areas": [
+    "general"
+   ],
    "tasks": [
     "classification",
     "embedding"
@@ -556,6 +589,9 @@
   },
   {
    "data": "image",
+   "areas": [
+    "general"
+   ],
    "tasks": [
     "classification",
     "embedding"
@@ -589,6 +625,9 @@
   },
   {
    "data": "image",
+   "areas": [
+    "general"
+   ],
    "tasks": [
     "classification",
     "embedding"
@@ -622,6 +661,9 @@
   },
   {
    "data": "image",
+   "areas": [
+    "general"
+   ],
    "tasks": [
     "classification",
     "embedding"
@@ -655,6 +697,9 @@
   },
   {
    "key": "timesfm-3",
+   "areas": [
+    "general"
+   ],
    "name": "TimesFM 3.0",
    "family": "TimesFM",
    "data": "series",
@@ -700,6 +745,9 @@
   },
   {
    "key": "tabfm-1.1",
+   "areas": [
+    "general"
+   ],
    "name": "TabFM 1.1",
    "family": "TabFM",
    "data": "table",
@@ -756,6 +804,15 @@
   },
   {
    "key": "tabpfn-3.5-fast",
+   "areas": [
+    "general",
+    "health",
+    "biology",
+    "chemistry",
+    "finance",
+    "climate",
+    "documents"
+   ],
    "name": "TabPFN-3.5 Fast",
    "family": "TabPFN",
    "data": "table",
@@ -797,6 +854,15 @@
   },
   {
    "key": "tabpfn-3",
+   "areas": [
+    "general",
+    "health",
+    "biology",
+    "chemistry",
+    "finance",
+    "climate",
+    "documents"
+   ],
    "name": "TabPFN-3",
    "family": "TabPFN",
    "data": "table",
@@ -851,6 +917,9 @@
   },
   {
    "data": "image",
+   "areas": [
+    "general"
+   ],
    "tasks": [
     "embedding"
    ],
@@ -886,6 +955,9 @@
   },
   {
    "data": "image",
+   "areas": [
+    "general"
+   ],
    "tasks": [
     "classification",
     "embedding"

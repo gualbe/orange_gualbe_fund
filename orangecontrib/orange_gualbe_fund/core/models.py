@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from . import adapters, sources, transfer
+from . import adapters, areas, sources, transfer
 from .adapters.base import ModelError, Sizes, check_limits
 from .catalog import CLASSIFICATION, REGRESSION, Catalog, same_repo
 from .client import Client
@@ -52,13 +52,15 @@ class Models:
 
     def search(self, text="", pipeline=None, after=None, should_stop=None):
         """``sources.search``. Los modelos del catálogo salen como lo que son: se saben usar
-        aunque su ficha no lo diga, y conservan sus condiciones, su tamaño y la vía para
-        conseguirlos."""
+        aunque su ficha no lo diga, y conservan sus tareas, sus áreas, sus condiciones, su tamaño
+        y la vía para conseguirlos."""
         found = sources.search(self.http, text, pipeline, should_stop=should_stop, after=after)
         for m in found.rows:
             known = next((e for e in self.catalog if same_repo(e.repo, m["repo"])), None)
             if known is not None:
                 m.update(adapter=known.adapter, access=known.access, size=known.size, safe=True,
+                         tasks=known.tasks, declared=(),
+                         areas=dict.fromkeys(known.areas, areas.REVIEWED),
                          restricted=known.licence.restricted or m["restricted"])
         return found
 
@@ -78,6 +80,7 @@ class Models:
                 return replace(
                     entry, adapter=known.adapter, options=known.options, limits=known.limits,
                     access=known.access, forbids=known.forbids, tasks=known.tasks,
+                    areas=known.areas, declared=(),
                     licence=replace(known.licence, text_id=entry.licence.text_id,
                                     restricted=known.licence.restricted
                                     or entry.licence.restricted))

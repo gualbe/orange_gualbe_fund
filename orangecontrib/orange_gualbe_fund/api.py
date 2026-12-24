@@ -5,6 +5,7 @@
 
 No importa Qt ni PyTorch. Lo que no está aquí puede cambiar sin avisar.
 """
+from .core.areas import AREAS, DATA, FAMILY, GENERAL, REVIEWED, TAGS  # noqa: F401
 from .core.cancel import Cancelled  # noqa: F401
 from .core.catalog import (CLASSIFICATION, DIRECT, EMBEDDING, FORECAST, GATED,  # noqa: F401
                            IMAGE, LOGIN, REGRESSION, SERIES, TABLE, ZERO_SHOT, Catalog, Entry, Licence)

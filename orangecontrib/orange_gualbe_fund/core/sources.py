@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from urllib.parse import quote, urlencode
 
 from . import adapters, safetensors
-from .catalog import (CLASSIFICATION, DIRECT, EMBEDDING, FORECAST, GATED, IMAGE, LOGIN,
+from .areas import areas_of
+from .catalog import (CLASSIFICATION, DATA_KINDS, DIRECT, EMBEDDING, FORECAST, GATED, IMAGE, LOGIN,
                       REGRESSION, SERIES, TABLE, ZERO_SHOT, Entry, Licence, RemoteFile,
                       check_entry)
 from .engine import READY, EngineError
@@ -30,6 +31,7 @@ _TASKS = {"tabular-classification": (TABLE, (CLASSIFICATION,)),
           "image-feature-extraction": (IMAGE, (EMBEDDING,)),
           "zero-shot-image-classification": (IMAGE, (ZERO_SHOT, EMBEDDING))}
 PIPELINES = tuple(_TASKS)
+REPORTS = 6                       # como mucho, conjuntos con resultados que se nombran
 
 
 class LoginRequired(SourceError):
@@ -54,7 +56,11 @@ def search(http, text="", pipeline=None, limit=100, should_stop=None, after=None
     de cada una; con ``after``, lo que devolvió la vez anterior, trae los siguientes y los une. Si
     fallan todas, es un error.
 
-    Cada fila es un dict: ``repo``, ``data``, ``tasks``, ``licence``, ``restricted``,
+    Con ``pipeline`` salen también los que la declaran sin ser su tarea principal.
+
+    Cada fila es un dict: ``repo``, ``data``, ``tasks``, ``declared`` (lo que declaran sus autores,
+    como en ``Entry``), ``areas`` (``areas.areas_of``), ``reports`` (con qué conjuntos dicen ellos
+    haberlo medido), ``licence``, ``restricted``,
     ``downloads``, ``updated``, ``size`` (bytes según la lista, aproximados, o ``None`` si no lo
     dice), ``safe`` (si ofrece los pesos en formato seguro; ``None``, no se sabe), ``access`` y
     ``adapter`` (``None`` si todavía no se sabe usar).
@@ -64,7 +70,8 @@ def search(http, text="", pipeline=None, limit=100, should_stop=None, after=None
     if after is not None:
         pages = after.more
     else:
-        pages = {k: _first_page(text, k, limit) for k in ([pipeline] if pipeline else PIPELINES)}
+        pages = {k: _first_page(text, k, limit, "filter" if pipeline else "pipeline_tag")
+                 for k in ([pipeline] if pipeline else PIPELINES)}
     if not pages:
         return after
     http.session                         # se crea aquí, no en varios hilos a la vez
@@ -86,14 +93,16 @@ def search(http, text="", pipeline=None, limit=100, should_stop=None, after=None
     return Found(sorted(rows.values(), key=lambda m: -(m["downloads"] or 0)), more, failures)
 
 
-def _first_page(text, pipeline, limit):
+def _first_page(text, pipeline, limit, by):
+    """``by``: ``pipeline_tag`` mira solo la tarea principal, y ``filter``, todas las etiquetas.
+    Preguntando por todas las tareas, con la principal ya salen todos, y ninguno de otra cosa."""
     query = [("sort", "downloads"), ("limit", max(1, min(int(limit), 100))),
-             ("pipeline_tag", pipeline)]
+             (by, pipeline)]
     if text.strip():
         query.append(("search", text.strip()[:100]))
     return API + "?" + urlencode(query + [("expand[]", f) for f in (
         "downloads", "lastModified", "gated", "library_name", "tags", "pipeline_tag", "private",
-        "safetensors", "siblings")])
+        "safetensors", "siblings", "model-index")])
 
 
 def _page(http, url, should_stop):
@@ -105,10 +114,11 @@ def _page(http, url, should_stop):
     for m in found:
         if m.get("private") or m.get("pipeline_tag") not in _TASKS:
             continue
-        data, tasks = _TASKS[m["pipeline_tag"]]
         tags = [t for t in m.get("tags") or [] if isinstance(t, str)]
+        data, tasks, declared = _declared(m["pipeline_tag"], tags)
         names = [t[8:] for t in tags if t.startswith("license:")]
-        rows.append({"repo": m["id"], "data": data, "tasks": tasks,
+        rows.append({"repo": m["id"], "data": data, "tasks": tasks, "declared": declared,
+                     "areas": areas_of(m["id"], tags), "reports": _reports(m.get("model-index")),
                      "licence": names[0] if names else None,
                      "restricted": not names or names[0] not in FREE,
                      "downloads": m.get("downloads"), "updated": m.get("lastModified"),
@@ -119,6 +129,31 @@ def _page(http, url, should_stop):
     following = following and following[1]
     return rows, following if following and following.startswith(API + "?") \
         and following != url else None
+
+
+def _declared(pipeline, tags):
+    """``(datos, tareas, lo declarado)`` de un modelo. La tarea principal dice de qué datos es; las
+    demás van en las etiquetas. En imágenes, lo que se puede hacer sale solo de la principal: otra
+    declarada se enseña, pero quizá el adaptador no sepa hacerla."""
+    data, tasks = _TASKS[pipeline]
+    also = [_TASKS[t] for t in PIPELINES if t == pipeline or t in tags]
+    if data != IMAGE:
+        tasks = tuple(t for d, (t, *_) in also if d == data)
+    kinds = [data] + [d for d in DATA_KINDS if d != data]
+    declared = tuple((k, tuple(t for d, (t, *_) in also if d == k)) for k in kinds)
+    return data, tasks, tuple(d for d in declared if d[1])
+
+
+def _reports(index):
+    """Nombres de los conjuntos con resultados en su ficha: los dan sus autores, sin comprobar."""
+    names = []
+    for m in index if isinstance(index, list) else ():
+        for r in (m.get("results") if isinstance(m, dict) else None) or ():
+            data = r.get("dataset") if isinstance(r, dict) else None
+            name = data.get("name") if isinstance(data, dict) else None
+            if isinstance(name, str) and name.strip() and name.strip()[:80] not in names:
+                names.append(name.strip()[:80])
+    return tuple(names[:REPORTS])
 
 
 def _listed_size(m):
@@ -160,10 +195,10 @@ def describe(http, repo, should_stop=None):
     try:
         repo = m["id"]                    # como lo escribe su autor, aunque se pida de otra forma
         card = m.get("cardData") or {}
-        data, tasks = _TASKS.get(m.get("pipeline_tag"), (None, ()))
-        if data is None:
+        if m.get("pipeline_tag") not in _TASKS:
             raise SourceError("{} is not a model for tables, series or images.", repo)
         tags = m.get("tags") or []
+        data, tasks, declared = _declared(m["pipeline_tag"], tags)
         adapter = guess_adapter(m.get("library_name"), tags)
         files, unsafe = [], False
         for f in m["siblings"]:
@@ -187,7 +222,8 @@ def describe(http, repo, should_stop=None):
                             lic not in FREE, texts[0] if texts else m["sha"]),
             adapter=adapter, access=GATED if m.get("gated") else DIRECT,
             published=(m.get("lastModified") or "")[:10],
-            parameters=(m.get("safetensors") or {}).get("total"), reviewed=False)
+            parameters=(m.get("safetensors") or {}).get("total"), reviewed=False,
+            areas=tuple(areas_of(repo, tags)), declared=declared)
         return check_entry(entry)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError) as e:
         raise SourceError("The server sent an answer that cannot be read.") from e

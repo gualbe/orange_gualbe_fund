@@ -234,7 +234,8 @@ def download_model(to, *, version, which, model_name=None):
 
 
 class HuggingFace(Servidor):
-    """La lista de modelos de Hugging Face: filtra por tarea y palabras, y va por páginas.
+    """La lista de modelos de Hugging Face: filtra por la tarea principal (``pipeline_tag``) o por
+    todas las etiquetas (``filter``), y por palabras, y va por páginas.
 
     ``fallan``: ``{tarea: Respuesta o excepción}``.
     """
@@ -245,14 +246,16 @@ class HuggingFace(Servidor):
     def request(self, method, url, headers=None, **kw):
         self.pedidas.append((url, dict(headers or {})))
         q = parse_qs(urlsplit(url).query)
-        tarea, desde = q.get("pipeline_tag", [None])[0], int(q.get("cursor", ["0"])[0])
+        principal, filtro = q.get("pipeline_tag", [None])[0], q.get("filter", [None])[0]
+        tarea, desde = principal or filtro, int(q.get("cursor", ["0"])[0])
         r = self.fallan.get(tarea)
         if isinstance(r, Exception):
             raise r
         if r is not None:
             return r
-        van = sorted((m for m in self.modelos if q.get("search", [""])[0] in m["id"] and tarea in
-                      (None, m["pipeline_tag"], *m["tags"])), key=lambda m: -m["downloads"])
+        van = sorted((m for m in self.modelos if q.get("search", [""])[0] in m["id"] and
+                      principal in (None, m["pipeline_tag"]) and
+                      filtro in (None, m["pipeline_tag"], *m["tags"])), key=lambda m: -m["downloads"])
         pide = {"id", *q.get("expand[]", ())}         # como el de verdad: solo lo que se pide
         van = [{k: v for k, v in m.items() if k in pide} for m in van]
         hasta = desde + min(self.pagina, int(q["limit"][0]))

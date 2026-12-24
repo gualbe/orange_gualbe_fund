@@ -17,6 +17,34 @@ TASK_LABELS = {api.CLASSIFICATION: "Classification", api.REGRESSION: "Regression
                api.FORECAST: "Forecasting", api.EMBEDDING: "Representation",
                api.ZERO_SHOT: "Classification by name"}
 FREE, LIMITED = GREEN, ORANGE
+AREA_LABELS = {
+    "general": "General", "health": "Health", "biology": "Biology",
+    "chemistry": "Chemistry and materials", "finance": "Finance", "energy": "Energy",
+    "climate": "Climate and Earth", "physics": "Physics and engineering", "commerce": "Commerce",
+    "transport": "Transport", "computing": "Computing", "documents": "Law and documents"}
+_SHORT_DATA = {api.SERIES: "Series"}
+_SHORT_TASKS = {api.CLASSIFICATION: "Classif.", api.REGRESSION: "Regr.",
+                api.FORECAST: "Forecast.", api.EMBEDDING: "Repr.", api.ZERO_SHOT: "By name"}
+
+
+def works_text(works, short=False):
+    """Para qué vale un modelo: «Tables: classification and regression». ``works``, como en
+    ``Entry``. ``short`` abrevia lo justo para una columna: con dos tareas se leen las dos."""
+    out = []
+    for data, tasks in works:
+        names = TASK_LABELS if not short or len(tasks) == 1 and tasks[0] != api.ZERO_SHOT \
+            else _SHORT_TASKS
+        names = [tr(names[t]).lower() for t in tasks]
+        text = names[0]
+        for n in names[1:]:
+            text = tr("{} and {}").format(text, n) if n is names[-1] else text + ", " + n
+        out.append("%s: %s" % (tr((_SHORT_DATA if short else {}).get(data, DATA_LABELS[data])),
+                               text))
+    return "; ".join(out)
+
+
+def areas_text(areas):
+    return ", ".join(tr(AREA_LABELS[a]) for a in areas)
 
 
 class StoreBus(QObject):

@@ -27,7 +27,8 @@ from ._cards import Card, CardList
 from ._common import (GREY, ORANGE, RED, Column, LogAxis, Note, PointNames, RowsTable, boolean, dots,
                       esc, num, one_of, parameters, plot, sanitize_settings, size, text)
 from ._ready import EngineBox, Job, ReadyBox
-from ._shared import DATA_LABELS, FREE, LIMITED, TASK_LABELS, bus, chip
+from ._shared import (AREA_LABELS, DATA_LABELS, FREE, LIMITED, TASK_LABELS, areas_text, bus, chip,
+                      works_text)
 from ._trialview import as_html
 
 SYMBOLS = {api.TABLE: "s", api.SERIES: "t1", api.IMAGE: "o"}
@@ -79,6 +80,7 @@ class OWModelExplorer(FundWidget):
     chosen_model = Setting(None)              # referencia, sin rutas ni pesos
     live_text = Setting("")
     live_kind = Setting("")
+    live_area = Setting("")
     live_usable = Setting(False)
     splitter_state = Setting(b"")
     left_state = Setting(b"")
@@ -89,7 +91,8 @@ class OWModelExplorer(FundWidget):
             "data_filter": one_of(("", *DATA_LABELS)), "task_filter": one_of(("", *TASK_LABELS)),
             "licence_filter": one_of(("", "free", "restricted")), "only_fitting": boolean,
             "only_here": boolean, "live_usable": boolean, "search_text": text, "live_text": text,
-            "live_kind": one_of(("", *api.PIPELINES)), "chosen_model": _reference})
+            "live_kind": one_of(("", *api.PIPELINES)), "live_area": one_of(("", *api.AREAS)),
+            "chosen_model": _reference})
         self.data = None
         self.found, self.live_entry = None, None     # lo que salió de la búsqueda en vivo
         self.inside, self.inside_failure = {}, None  # {versión: radiografía}
@@ -163,9 +166,13 @@ class OWModelExplorer(FundWidget):
         self.live_edit.returnPressed.connect(self.search_live)
         self.live_combo = self.tchoice("live_kind", [("", "Any task")] + [
             (k, _PIPELINE_NAMES[k]) for k in api.PIPELINES])
-        self.live_combo.setSizeAdjustPolicy(
-            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.live_combo.setMinimumContentsLength(14)
+        self.area_combo = self.tchoice("live_area", [("", "Any area")] + list(
+            AREA_LABELS.items()), self._show_live)
+        self.bind(self.area_combo.setToolTip, "Among the models already fetched.")
+        for combo in (self.live_combo, self.area_combo):
+            combo.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(14)
         self.live_button = QPushButton()
         self.live_button.setAutoDefault(False)
         self.bind(self.live_button.setText, "Search in Hugging Face")
@@ -185,22 +192,30 @@ class OWModelExplorer(FundWidget):
         self.usable_check.toggled.connect(self._usable_set)
         row = QHBoxLayout()
         row.addWidget(self.live_combo)
-        row.addWidget(self.usable_check)
+        row.addWidget(self.area_combo)
         row.addStretch(1)
         lay.addLayout(row)
+        lay.addWidget(self.usable_check)
         self.live_note = Note()
         lay.addWidget(self.live_note)
         self.table = RowsTable([
-            Column("Model", lambda m: m["repo"], width=250),
-            Column("Can be used", lambda m: _usable(m)[0], lambda m: _usable(m)[1],
-                   right=False, tip=lambda m: _usable(m)[2], width=110),
+            Column("Model", lambda m: m["repo"], width=190),
+            Column("Usable", lambda m: _usable(m)[0], lambda m: _usable(m)[1],
+                   right=False, tip=lambda m: _usable(m)[2], width=74,
+                   about="If this add-on knows how to use it."),
+            Column("Task", lambda m: works_text(_works(m), True), tip=_about_works, width=158,
+                   about="What its authors declare. It may do others that they do not say."),
+            Column("Area", lambda m: areas_text(m["areas"]) or None,
+                   lambda m: areas_text(m["areas"]) or "–", tip=_about_areas, width=90,
+                   about="Where its authors say it is useful, by its labels and the data it was "
+                         "trained with. General: not for one area only. A dash: they do not say "
+                         "it."),
             Column("Size", self._size_of, lambda m: size(self._size_of(m)) or "–", right=True,
-                   tip=self._about_size, width=80,
+                   tip=self._about_size, width=64,
                    about="Approximate, according to Hugging Face. The exact one, when looking "
                          "inside."),
             Column("Updated", lambda m: m["updated"] or None, lambda m: (m["updated"] or "–")[:10],
-                   about="The last time its authors changed it in Hugging Face.", width=90),
-            Column("Data", lambda m: m["data"], lambda m: tr(DATA_LABELS[m["data"]])),
+                   about="The last time its authors changed it in Hugging Face.", width=80),
             Column("Licence", lambda m: m["licence"] or "", lambda m: m["licence"] or "?",
                    color=lambda m: LIMITED if m["restricted"] else FREE, width=120,
                    about="Green: free to use. Orange: read its terms."),
@@ -210,7 +225,7 @@ class OWModelExplorer(FundWidget):
         self.table.changed.connect(self._live_chosen)
         lay.addWidget(self.table, 1)
         self.more_button = self._button("More models", self.search_more)
-        self.all_button = self._button("See them all", lambda: self.usable_check.setChecked(False))
+        self.all_button = self._button("See them all", self._see_all)
         row = QHBoxLayout()
         row.addWidget(self.more_button)
         row.addWidget(self.all_button)
@@ -251,7 +266,7 @@ class OWModelExplorer(FundWidget):
         self.splitter.addWidget(scroll)
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
-        self.splitter.setSizes([760, 350])
+        self.splitter.setSizes([790, 320])
         self.mainArea.layout().addWidget(self.splitter)
         for s, attr in ((self.splitter, "splitter_state"), (self.left, "left_state")):
             if getattr(self, attr):
@@ -465,7 +480,14 @@ class OWModelExplorer(FundWidget):
 
     def _live_rows(self):
         rows = self.found.rows if self.found is not None else []
-        return [m for m in rows if _usable(m)[0] >= 2] if self.live_usable else rows
+        return [m for m in rows if (not self.live_usable or _usable(m)[0] >= 2)
+                and (not self.live_area or self.live_area in m["areas"])]
+
+    def _see_all(self):
+        self.live_area = ""
+        self.area_combo.setCurrentIndex(0)
+        self.usable_check.setChecked(False)
+        self._show_live()
 
     def _show_live(self):
         """Las filas que tocan, sin mover la tabla ni perder la elegida si sigue estando."""
@@ -666,7 +688,8 @@ class OWModelExplorer(FundWidget):
     def _show_live_note(self):
         found, shown = self.found, len(self.table.rows_model.rows)
         more = found is not None and bool(found.more)
-        few = found is not None and self.live_usable and shown < min(FEW, len(found.rows))
+        few = found is not None and bool(self.live_usable or self.live_area) \
+            and shown < min(FEW, len(found.rows))
         self.more_button.setVisible(more)
         self.all_button.setVisible(few)
         orange = "<span style='color:%s'>%%s</span>" % ORANGE
@@ -679,6 +702,8 @@ class OWModelExplorer(FundWidget):
                 tr("Hugging Face has more.") if more else tr("Hugging Face has no more that fit."))]
             if few:
                 lines.append(orange % " ".join((
+                    (tr("Few of them are so.") if shown else tr("None of them is so."))
+                    if self.live_area else
                     tr("This add-on can use few of them.") if shown else
                     tr("This add-on cannot use any of them yet."),
                     tr("Ask for more, or see them all.") if more else tr("See them all."))))
@@ -708,10 +733,9 @@ class OWModelExplorer(FundWidget):
             if row is None:
                 self.details.setText(tr("Choose a model to see it."))
             else:
-                self.details.setText("<b>%s</b><br>%s · %s<br>%s" % (
-                    esc(row["repo"]), tr(DATA_LABELS[row["data"]]),
-                    ", ".join(tr(TASK_LABELS[t]) for t in row["tasks"]),
-                    chip(row["restricted"], row["licence"] or tr("Unknown licence"))))
+                self.details.setText("<br>".join([
+                    "<b>%s</b>" % esc(row["repo"]), *_purpose(_works(row), row["areas"]),
+                    chip(row["restricted"], row["licence"] or tr("Unknown licence"))]))
             self._show_inside()
             return
         here = entry.version_id in self.here
@@ -735,8 +759,7 @@ class OWModelExplorer(FundWidget):
     def _story(self, e):
         lic = e.licence
         lines = ["<span style='font-size:large'><b>%s</b></span>" % esc(e.name)]
-        lines.append("%s · %s" % (tr(DATA_LABELS[e.data]),
-                                  ", ".join(tr(TASK_LABELS[t]) for t in e.tasks)))
+        lines += _purpose(e.works, e.areas)
         facts = [size(e.size)]
         if e.parameters:
             facts.append(tr("{} parameters").format(parameters(e.parameters)))
@@ -872,6 +895,47 @@ _PIPELINE_NAMES = {
     "zero-shot-image-classification": "Images: classification by name"}
 
 
+def _works(m):
+    return m["declared"] or ((m["data"], m["tasks"]),)
+
+
+def _purpose(works, areas):
+    """Para qué vale y en qué áreas, en la ficha: lo mismo que en la lista."""
+    return [esc(works_text(works))] + (
+        [esc(tr("Area: {}").format(areas_text(areas)))] if areas else [])
+
+
+def _tip(lines):
+    """Con formato siempre: lo que viene de fuera va escapado y no se interpreta."""
+    return "<p>%s</p>" % "<br>".join(esc(t) for t in lines)
+
+
+def _about_works(m):
+    lines = [works_text(_works(m))]
+    if not m["declared"]:
+        return _tip(lines + [tr("Reviewed for this add-on.")])
+    lines.append(tr("It is what its authors declare. It may do others that they do not say."))
+    if m["adapter"] and api.EMBEDDING in m["tasks"] and not any(
+            api.EMBEDDING in tasks for _, tasks in m["declared"]):
+        lines.append(tr("Its representation of the images can also be used."))
+    return _tip(lines)
+
+
+def _about_areas(m):
+    lines = ["%s: %s" % (tr(AREA_LABELS[a]), tr(_AREA_SOURCES[source]))
+             for a, source in m["areas"].items()] or [
+        tr("Its authors do not declare any area, or not one that this add-on recognises.")]
+    if m["reports"]:
+        lines.append(tr("Its authors report results on: {}").format(", ".join(m["reports"])))
+    return _tip(lines)
+
+
+_AREA_SOURCES = {api.TAGS: "Its authors declare it in its labels.",
+                 api.DATA: "By the data sets that its authors declare.",
+                 api.FAMILY: "By its family of models, reviewed for this add-on.",
+                 api.REVIEWED: "Reviewed for this add-on."}
+
+
 def _date(text_):
     return float(np.datetime64(text_[:10], "s").astype(np.int64))
 
@@ -882,10 +946,10 @@ def _usable(m):
     if m["adapter"] is None:
         return 0, tr("Not yet"), tr("This add-on does not know how to use this family of models yet.")
     if m["safe"] is False:
-        return 0, tr("Unsafe format"), tr("Its main folder has no weights in the safe format "
+        return 0, tr("Unsafe"), tr("Its main folder has no weights in the safe format "
                                           "(.safetensors).")
     return {api.GATED: (1, tr("On request"), tr("Its authors ask to request access")),
-            api.LOGIN: (2, tr("Yes, signing in"), tr("Yes, signing in with its authors"))}.get(
+            api.LOGIN: (2, tr("Sign in"), tr("Yes, signing in with its authors"))}.get(
                 m["access"], (3, tr("Yes"), ""))
 
 

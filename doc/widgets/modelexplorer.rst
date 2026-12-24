@@ -47,11 +47,27 @@ Model Explorer
    have not been reviewed for this add-on: read their page. Write some words, choose a task, or
    leave both as they are to see the most downloaded of every task. Each search brings up to 100
    models of each task, and **More models**, the following ones; the network is only used when you
-   press. *Can be used* says whether the add-on knows how to use that family and the model offers its
+   press. *Usable* says whether the add-on knows how to use that family and the model offers its
    weights in a safe format, and **Only those I can use** hides the others: for tables there are
    very few. *Size* is approximate, as Hugging Face gives it in the list; the exact one appears when
    you look inside. A dash means that the list does not say it. *Updated* is the last time its
-   authors changed it. No code that comes with a model is
+   authors changed it.
+
+   *Task* says what each model is for: some tables models only classify, others only predict values,
+   and others do both. It is what their authors declare, so a model may do more than it says; those
+   of the reviewed list show what has been checked. If you choose one task, the models that declare
+   it as a second task are found too.
+
+   *Area* says where its authors say that a model is useful: health, biology, chemistry and
+   materials, finance, energy, climate and Earth (with farming), physics and engineering, commerce,
+   transport, computing, or law and documents. **General** means that it is not for one area only. It
+   comes from the labels its authors wrote, the data sets they trained it with, or its family of
+   models; it is never guessed from its name, and a dash means that they do not say it. It does not
+   prove that the model works well there: try it with your data. Hover over it to see where it comes
+   from and, if there are any, with which data sets its authors report results. The list of areas
+   filters the models already fetched.
+
+   No code that comes with a model is
    ever run. Hugging Face limits how many times it can be asked in a few minutes; if you reach the
    limit, the widget says how long to wait.
 
@@ -106,12 +122,28 @@ Model Explorer
    **Más en Hugging Face** busca entre miles de modelos que publican otras personas. No están
    revisados para este add-on: lee su página. Escribe unas palabras, elige una tarea, o déjalo todo
    como está para ver los más descargados de todas las tareas. Cada búsqueda trae hasta 100 modelos
-   de cada tarea, y **Más modelos**, los siguientes; la red solo se usa cuando pulsas. *Se puede
-   usar* dice si el add-on sabe usar esa familia y el modelo ofrece sus pesos en un formato seguro,
+   de cada tarea, y **Más modelos**, los siguientes; la red solo se usa cuando pulsas. *Usable*
+   dice si el add-on sabe usar esa familia y el modelo ofrece sus pesos en un formato seguro,
    y **Solo los que puedo usar** esconde los demás: para tablas hay muy pocos. *Tamaño* es
    aproximado, el que da Hugging Face en la lista; el exacto sale al mirar por dentro. Un guion
    quiere decir que la lista no lo dice. *Actualizado* es la última vez que sus autores lo
-   cambiaron. Nunca se ejecuta código que venga con un modelo. Hugging Face limita
+   cambiaron.
+
+   *Tarea* dice para qué vale cada modelo: de los de tablas, unos solo clasifican, otros solo
+   predicen valores y otros hacen las dos cosas. Es lo que declaran sus autores, así que un modelo
+   puede hacer más de lo que dice; los de la lista revisada enseñan lo comprobado. Si eliges una
+   tarea, salen también los modelos que la declaran como segunda.
+
+   *Área* dice dónde afirman sus autores que un modelo es útil: salud, biología, química y materiales,
+   finanzas, energía, clima y Tierra (con agricultura), física e ingeniería, comercio, transporte,
+   informática, o derecho y documentos. **General** quiere decir que no es para una sola área. Sale
+   de las etiquetas que escriben sus autores, de los conjuntos con los que lo entrenaron o de su
+   familia de modelos; nunca se deduce del nombre, y un guion quiere decir que no lo dicen. No
+   demuestra que el modelo funcione bien ahí: pruébalo con tus datos. Al pasar el ratón se ve de dónde
+   sale y, si los hay, con qué conjuntos publican resultados sus autores. La lista de áreas filtra los
+   modelos ya traídos.
+
+   Nunca se ejecuta código que venga con un modelo. Hugging Face limita
    cuántas veces se le puede preguntar en unos minutos; si llegas al límite, el widget dice cuánto
    hay que esperar.
 

@@ -93,8 +93,12 @@ AVISO_CH2 = t("Its authors declare a partial overlap with a known benchmark: its
               "Sus autores declaran un solape parcial con un banco de pruebas conocido: con series "
               "públicas, sus resultados pueden ser demasiado buenos.")
 IMAGENET = t("ImageNet-1k", "ImageNet-1k")
+# Áreas (core/areas.py), revisadas a mano por aquello con lo que se entrenó cada modelo. TabPFN es
+# generalista y su página nombra además esas áreas.
+GENERAL = ["general"]
+TABPFN = GENERAL + ["health", "biology", "chemistry", "finance", "climate", "documents"]
 
-CHRONOS3 = dict(family="Chronos-3", data="series", tasks=["forecast"], licence="apache",
+CHRONOS3 = dict(family="Chronos-3", areas=GENERAL, data="series", tasks=["forecast"], licence="apache",
                 adapter="chronos", options=dict(generation=3),
                 files=["config.json", "model.safetensors"],
                 limits=dict(max_context=32768, max_horizon=1024),
@@ -105,19 +109,19 @@ CHRONOS3 = dict(family="Chronos-3", data="series", tasks=["forecast"], licence="
 CHRONOS2 = dict(CHRONOS3, family="Chronos-2", can_tune=True, options=dict(generation=2),
                 trained_on=SERIES_PUBLICAS, limits=dict(max_context=8192, max_horizon=1024),
                 notes=AVISO_CH2)
-DINOV2 = dict(family="DINOv2", data="image", tasks=["embedding"], licence="apache",
+DINOV2 = dict(family="DINOv2", areas=GENERAL, data="image", tasks=["embedding"], licence="apache",
               adapter="dinov2", can_tune=True,
               files=["config.json", "model.safetensors", "preprocessor_config.json"],
               trained_on=t("142 million images without labels (LVD-142M)",
                            "142 millones de imágenes sin etiquetas (LVD-142M)"),
               notes=t("General-purpose image features.",
                       "Representación general de imágenes."))
-TIMM = dict(data="image", tasks=["classification", "embedding"], licence="apache",
+TIMM = dict(data="image", areas=GENERAL, tasks=["classification", "embedding"], licence="apache",
             adapter="timm", can_tune=True, files=["config.json", "model.safetensors"],
             trained_on=IMAGENET)
 
 MODELOS = [
-    dict(key="tabiclv2", name="TabICLv2", family="TabICL", data="table",
+    dict(key="tabiclv2", areas=GENERAL, name="TabICLv2", family="TabICL", data="table",
          tasks=["classification", "regression"], repo="jingang/TabICL",
          commit="4dcd344ece2c00be9e831fdd35bed57b5ad83e19", licence="bsd3", adapter="tabicl",
          can_tune=True, limits=dict(min_rows=300, max_rows=100000, max_columns=100),
@@ -143,7 +147,7 @@ MODELOS = [
          commit="ed25f3a31f01632728cabb09d1542f84ab7b0056"),
     dict(DINOV2, key="dinov2-base", name="DINOv2 base", repo="facebook/dinov2-base",
          commit="f9e44c814b77203eaa57a6bdbbd535f21ede1415"),
-    dict(key="siglip2-base", name="SigLIP 2 base", family="SigLIP 2", data="image",
+    dict(key="siglip2-base", areas=GENERAL, name="SigLIP 2 base", family="SigLIP 2", data="image",
          tasks=["zero-shot", "embedding"], repo="google/siglip2-base-patch16-224",
          commit="75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2", licence="apache", adapter="siglip",
          files=["config.json", "model.safetensors", "preprocessor_config.json",
@@ -164,7 +168,7 @@ MODELOS = [
     dict(TIMM, key="resnet-50", name="ResNet-50", family="ResNet", repo="timm/resnet50.a1_in1k",
          commit="767268603ca0cb0bfe326fa87277f19c419566ef"),
     # -- uso restringido: hay que aceptar sus condiciones ---------------------------------
-    dict(key="timesfm-3", name="TimesFM 3.0", family="TimesFM", data="series",
+    dict(key="timesfm-3", areas=GENERAL, name="TimesFM 3.0", family="TimesFM", data="series",
          tasks=["forecast"], repo="google/timesfm-3.0-pytorch",
          commit="297aa8f81ab7e152fa70c00de64e2da596d50572", licence="timesfm",
          adapter="timesfm3", files=["config.json", "model.safetensors"],
@@ -174,7 +178,7 @@ MODELOS = [
                       "Wikipedia, Google Trends y series sintéticas"),
          notes=t("Several variables and covariates; 9 quantiles.",
                  "Varias variables y covariables; 9 cuantiles.")),
-    dict(key="tabfm-1.1", name="TabFM 1.1", family="TabFM", data="table",
+    dict(key="tabfm-1.1", areas=GENERAL, name="TabFM 1.1", family="TabFM", data="table",
          tasks=["classification", "regression"], repo="google/tabfm-1.1.0-pytorch",
          commit="d7cfd3b8d184d7c8fed4210aeba9e1c967d45f2a", licence="tabfm", adapter="tabfm",
          files=["classification/config.json", "classification/model.safetensors",
@@ -184,7 +188,7 @@ MODELOS = [
          notes=t("Up to 10 classes and 500 columns. Much slower than TabICL, above all without a "
                  "GPU.", "Hasta 10 clases y 500 columnas. Mucho más lento que TabICL, sobre todo "
                  "sin GPU.")),
-    dict(key="tabpfn-3.5-fast", name="TabPFN-3.5 Fast", family="TabPFN", data="table",
+    dict(key="tabpfn-3.5-fast", areas=TABPFN, name="TabPFN-3.5 Fast", family="TabPFN", data="table",
          tasks=["classification", "regression"], repo="Prior-Labs/tabpfn_3_5",
          commit="06bf2ba35c80a92a3b9abb436b99cf49e7a0365e", licence="tabpfn35",
          adapter="tabpfn", access="login", files=["tabpfn-v3.5-fast-20260909.safetensors"],
@@ -192,7 +196,7 @@ MODELOS = [
          trained_on=t("Only synthetic tables", "Solo tablas sintéticas"),
          notes=t("Its authors ask you to sign in, once, in the browser.",
                  "Sus autores piden iniciar sesión, una vez, en el navegador.")),
-    dict(key="tabpfn-3", name="TabPFN-3", family="TabPFN", data="table",
+    dict(key="tabpfn-3", areas=TABPFN, name="TabPFN-3", family="TabPFN", data="table",
          tasks=["classification", "regression"], repo="Prior-Labs/tabpfn_3",
          commit="24a16a89d245878b846555110985634aa2e656d7", licence="tabpfn3", adapter="tabpfn",
          access="login", files={"tabpfn-v3-classifier-v3_default.ckpt": "classifier",

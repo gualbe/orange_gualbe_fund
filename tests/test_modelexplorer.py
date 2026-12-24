@@ -314,7 +314,7 @@ def columnas():
     hasta(lambda: w.task is None)
     modelo = w.table.rows_model
     titulos = [c.title for c in modelo.columns]
-    check(titulos[:4] == ["Model", "Can be used", "Size", "Updated"], "a la vista: %s" % titulos)
+    check(titulos[:6] == ["Model", "Usable", "Task", "Area", "Size", "Updated"], "a la vista: %s" % titulos)
 
     def celda(repo, titulo, papel=Qt.ItemDataRole.DisplayRole):
         n = [r["repo"] for r in modelo.rows].index(repo)
@@ -335,8 +335,8 @@ def columnas():
           "ordena por bytes, y los que no lo dicen van al final en los dos sentidos")
     check(orden("Updated", baja)[0] == "grande" and orden("Updated", sube)[-1] == "nada",
           "y por fecha")
-    check(celda("timm/inseguro", "Can be used") == "Unsafe format" and
-          ".safetensors" in celda("timm/inseguro", "Can be used", ayuda), "sin formato seguro")
+    check(celda("timm/inseguro", "Usable") == "Unsafe" and
+          ".safetensors" in celda("timm/inseguro", "Usable", ayuda), "sin formato seguro")
     w.usable_check.setChecked(True)
     check("timm/inseguro" not in [r["repo"] for r in modelo.rows] and len(modelo.rows) == 4,
           "y no está entre los que se pueden usar")
@@ -355,6 +355,74 @@ def columnas():
     w.search_live()
     hasta(lambda: w.task is None)
     check(celda("timm/medio", "Size") == "400 MB", "también en la búsqueda siguiente")
+    _qt.cierra(w)
+
+
+def para_que():
+    """Tareas y áreas en la búsqueda en vivo."""
+    T = api.PIPELINES
+    indice = [{"results": [{"dataset": {"name": "<b>GIFT</b>"}}]}]
+    m = usa(http=Http(HuggingFace([
+        ficha("a/ambas", T[0], 90, tags=[T[0], T[1], "Finance"], **{"model-index": indice}),
+        ficha("a/una", T[0], 80), ficha("a/mezcla", T[1], 75, tags=[T[2]]),
+        ficha("timm/foto", T[3], 70, "timm", tags=["timm"]),
+        ficha("Prior-Labs/tabpfn_3", T[0], 60, tags=[T[0], "medical"])])))
+    w, _ = _qt.abre(OWModelExplorer)
+    w.tabs.setCurrentIndex(LIVE)
+    w.search_live()
+    hasta(lambda: w.task is None)
+    modelo, ayuda = w.table.rows_model, Qt.ItemDataRole.ToolTipRole
+    titulos = [c.title for c in modelo.columns]
+    filas = lambda: [r["repo"] for r in modelo.rows]
+
+    def celda(repo, titulo, papel=Qt.ItemDataRole.DisplayRole):
+        return modelo.data(modelo.index(filas().index(repo), titulos.index(titulo)), papel)
+    check([celda(r, "Task") for r in filas()] == [
+        "Tables: classif. and regr.", "Tables: classification",
+        "Tables: regression; Series: forecasting", "Images: classification",
+        "Tables: classif. and regr."], "las tareas: %s" % [celda(r, "Task") for r in filas()])
+    check("Tables: classification and regression" in celda("a/ambas", "Task", ayuda) and
+          "authors declare" in celda("a/una", "Task", ayuda) and
+          "Reviewed" in celda("Prior-Labs/tabpfn_3", "Task", ayuda) and
+          "representation" in celda("timm/foto", "Task", ayuda), "y de dónde salen")
+    check([celda(r, "Area") for r in filas()[:4]] == ["Finance", "–", "–", "General"] and
+          celda("Prior-Labs/tabpfn_3", "Area").startswith("General, Health, Biology"), "las áreas")
+    check("in its labels" in celda("a/ambas", "Area", ayuda) and "do not declare" in celda(
+        "a/una", "Area", ayuda) and "By its family" in celda("timm/foto", "Area", ayuda) and
+          "Reviewed" in celda("Prior-Labs/tabpfn_3", "Area", ayuda), "y de dónde salen")
+    check("report results on: &lt;b&gt;GIFT" in celda("a/ambas", "Area", ayuda),
+          "los resultados, como de sus autores, y sin interpretar lo que venga escrito")
+    w.table.select_keys(["a/ambas"])
+    w._live_chosen()
+    check("Tables: classification and regression" in w.details.text() and
+          "Area: Finance" in w.details.text(), "también en la ficha")
+
+    # el filtro de área, sin red
+    pedidas = len(m.http.session.pedidas)
+    elige = lambda a: (w.area_combo.setCurrentIndex(w.area_combo.findData(a)),
+                       w.area_combo.activated.emit(w.area_combo.currentIndex()))
+    elige("finance")
+    check(filas() == ["a/ambas", "Prior-Labs/tabpfn_3"] and "2 of the 5" in w.live_note.text() and
+          "Few of them" in w.live_note.text() and visible(w.all_button), "por área")
+    w.usable_check.setChecked(True)
+    check(filas() == ["Prior-Labs/tabpfn_3"], "y los que se pueden usar")
+    elige("transport")
+    check(not filas() and "None of them" in w.live_note.text(), "ninguno")
+    w.all_button.click()
+    check(len(filas()) == 5 and not w.live_area and not w.area_combo.currentIndex() and
+          not w.usable_check.isChecked() and len(m.http.session.pedidas) == pedidas,
+          "se pueden ver todos, y nada de esto usa la red")
+    w.table.select_keys(["a/ambas"])
+    w._live_chosen()
+    i18n.set_language("es")
+    w.retranslate_dynamic()
+    check(celda("a/ambas", "Task") == "Tablas: clasif. y regr." and celda("a/ambas", "Area") ==
+          "Finanzas" and "Área: Finanzas" in w.details.text(), "en español")
+    i18n.set_language("en")
+    w.tabs.setCurrentIndex(0)
+    w._picked("tabpfn-3")
+    check("Tables: classification and regression" in w.details.text() and
+          "Area: General, Health" in w.details.text(), "y en la ficha de los revisados")
     _qt.cierra(w)
 
 
@@ -386,7 +454,7 @@ def aspecto():
 
 
 if __name__ == "__main__":
-    for parte in (catalogo, datos, descargar, dentro, en_vivo, columnas, aspecto):
+    for parte in (catalogo, datos, descargar, dentro, en_vivo, columnas, para_que, aspecto):
         print("-", parte.__name__)
         parte()
     fin()
