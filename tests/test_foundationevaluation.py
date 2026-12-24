@@ -258,6 +258,74 @@ def parar():
     m.client.tarda = 0
 
 
+def salidas():
+    """Cuando la ventana se vacía, por lo que sea, las salidas también."""
+    m = usa("tabiclv2", "chronos-3-mini")
+    r, serie = ref(m, "tabiclv2"), ref(m, "chronos-3-mini")
+    solo_clases = base_libre(m, tasks=["classification"])
+    solo_clases = api.ModelRef.of_manifest(m.store.get(solo_clases["id"]), m.catalog)
+
+    def otros(d):
+        def cambia(w):
+            w.set_data(d)
+            w.handleNewSignals()
+        return cambia
+
+    def modelo(que):
+        def cambia(w):
+            w.set_model(0, que)
+            w.handleNewSignals()
+        return cambia
+
+    def con_otros_ajustes(w):
+        w._set("folds", 4)
+        check(sale["scores"] is not None and w.outcome is not None, "con otros ajustes aún se ve lo anterior")
+        w.evaluate()
+
+    caminos = {"otros datos": otros(tabla(60, 3, semilla=4)), "sin datos": otros(None),
+               "datos de otro tipo": otros(ondas(3, 60)), "otro objetivo": otros(tabla(60, 0)),
+               "los mismos, copiados": otros(tabla(60)), "un modelo de otro tipo": modelo(serie),
+               "otros ajustes": con_otros_ajustes}
+    for nombre, cambia in caminos.items():
+        w, sale = abre(tabla(60), [r])
+        corre(w)
+        check(sale["scores"] is not None and sale["results"] is not None, "hay algo enviado")
+        cambia(w)
+        check(w.outcome is None and sale["scores"] is None and sale["results"] is None,
+              nombre + ": se vacían a la vez")
+        w.halt()
+        _qt.cierra(w)
+    # un modelo que no vale para el objetivo: lo medido se guarda, pero ni se enseña ni se envía
+    w, sale = abre(tabla(60, 0), [r])
+    corre(w)
+    modelo(solo_clases)(w)
+    check(w.trouble is not None and w.outcome is None and sale["scores"] is None
+          and sale["results"] is None, "un modelo que no sabe hacerlo: también")
+    tres_vistas(w)
+    modelo(r)(w)
+    check(w.trouble is None and w.go_button.text() == "Continue" and "3 calculations" in w.time_note.text()
+          and w.outcome.done == 0 and sale["scores"] is None, "y al volver, solo falta el modelo")
+    corre(w)
+    check(w.outcome.done == 3 and len(sale["scores"]) == 4, "y se envía al acabar")
+    # al seguir calculando tras el cambio, lo enviado es de los datos nuevos
+    otros(tabla(60, 3, semilla=4))(w)
+    corre(w)
+    check(len(sale["results"].domain.class_var.values) == 3 and len(sale["results"].actual) == 60
+          and w.outcome.size == 60, "y lo siguiente que sale es de los datos nuevos")
+    # quitar y poner los mismos datos no deja nada a medias
+    m.client.tarda = .1
+    w._set("folds", 5)
+    w.evaluate()
+    fin_ = time.monotonic() + 60
+    while time.monotonic() < fin_ and (w.outcome is None or w.outcome.done < 1):
+        _qt.eventos(1)
+        time.sleep(.005)
+    otros(None)(w)
+    check(w.task is None and sale["scores"] is None and w.outcome is None, "en mitad de un cálculo: también")
+    m.client.tarda = 0
+    _qt.cierra(w)
+
+
 def varios():
     """Poner, cambiar y quitar modelos: lo ya medido no se repite."""
     m = usa("tabiclv2", "chronos-3-mini")
@@ -521,8 +589,8 @@ def medidas():
 
 
 if __name__ == "__main__":
-    for prueba in (vacio, tablas, orange, con_series, con_imagenes, parar, varios, fallos, ajustes,
-                   guardar, viajar, idiomas, medidas):
+    for prueba in (vacio, tablas, orange, con_series, con_imagenes, parar, salidas, varios, fallos,
+                   ajustes, guardar, viajar, idiomas, medidas):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             prueba()
     runtime.use(None)

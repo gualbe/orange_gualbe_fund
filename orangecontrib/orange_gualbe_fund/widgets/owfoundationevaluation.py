@@ -274,10 +274,14 @@ class OWFoundationEvaluation(FundWidget):
         self.given.pop(index)
 
     def _forget(self):
+        """Vacía la ventana, y con ella las salidas: lo enviado era de lo que se olvida."""
         self.halt()
+        there = self.run is not None
         self.run = self.outcome = self.left = self.repeated = None
         self.saved_as = set()
         self.clear_notes()
+        if there:
+            self._send()
 
     @property
     def refs(self):
@@ -305,7 +309,7 @@ class OWFoundationEvaluation(FundWidget):
 
     def _models_changed(self):
         """Con otros modelos: lo calculado de los que siguen, y las referencias, se conserva."""
-        refs, self.trouble = self.refs, None
+        refs, before, self.trouble = self.refs, self.trouble, None
         if self.data is not None:
             problems = [trial.admits(r, self.data) for r in refs]
             fit = [r.data for r, p in zip(refs, problems) if p is None]
@@ -316,10 +320,12 @@ class OWFoundationEvaluation(FundWidget):
             self.kind = kind
         else:
             self.kind = refs[0].data
-        if self.run is not None and [c.key for c in self.run.models] != [r.version for r in refs]:
+        if self.run is not None and (
+                [c.key for c in self.run.models] != [r.version for r in refs]
+                or (before is None) != (self.trouble is None)):
             self.halt()
             self.run = self.run.fork(refs)
-            self._summarize(True)
+            self._summarize()
         elif self.run is None and self.task is not None:
             self.halt()                             # aún partía los datos, para otros modelos
         self._show_columns()
@@ -449,7 +455,7 @@ class OWFoundationEvaluation(FundWidget):
         self.halt()
         if self.job == "evaluated" and self.run is not None:
             self.run = self.run.fork(self.refs)
-        self._summarize(True)
+        self._summarize()
         self.show_all()
 
     def on_partial_result(self, result):
@@ -466,17 +472,18 @@ class OWFoundationEvaluation(FundWidget):
             self.show_all()
             return
         self.run, self.left = value, None
-        self._summarize(True)
+        self._summarize()
         self.show_all()
 
     def failed(self):
-        self._summarize(False)
+        self._summarize()
         self.show_all()
 
-    def _summarize(self, send):
-        self.outcome = None if self.run is None else self.run.outcome(self.main)
-        if send:
-            self._send()
+    def _summarize(self):
+        """Lo que se enseña y lo que se envía, siempre a la vez."""
+        self.outcome = None if self.run is None or self.trouble is not None else \
+            self.run.outcome(self.main)
+        self._send()
 
     def _send(self):
         there = self.outcome is not None and self.outcome.done > 0
@@ -656,7 +663,7 @@ class OWFoundationEvaluation(FundWidget):
     def _other_main(self, i):
         setattr(self, "main_" + self.task_name, self.main_combo.itemData(i))
         if self.task is None:
-            self._summarize(True)
+            self._summarize()
         self.show_all()
 
     # - gráfico -
