@@ -26,6 +26,12 @@ Foundation Evaluation
    (*origins*) and the next steps are forecast, without seeing what comes after. All the models and
    references get the same cuts, and nothing is learned from the rows to predict.
 
+   **Each figure is an average.** In tables and images, each measure is computed in each cut, and the
+   figure is the average of the cuts; in series, the average of the series. Test & Score instead puts
+   the rows of all the parts together before computing the RMSE and the R², so its figures are not the same
+   even with the same predictions: with *housing* and TabICLv2, the RMSE is 2.718 here and 2.755
+   there. Compare models within the same widget.
+
    **References.** Tables: always the most frequent class (or the mean), a logistic or linear
    regression, and CatBoost (or the boosted trees of scikit-learn, if CatBoost is not installed).
    Images: the same ones, on the image reduced to 8 × 8 pixels. Series: repeating the last value,
@@ -78,6 +84,12 @@ Foundation Evaluation
    aprender. En series temporales, cada una se corta en varios puntos (*orígenes*) y se
    pronostican los pasos siguientes, sin ver lo que viene después. Todos los modelos y referencias
    reciben los mismos cortes, y no se aprende nada de las filas que hay que predecir.
+
+   **Cada cifra es una media.** En tablas e imágenes, cada medida se calcula en cada corte, y la cifra
+   es la media de los cortes; en series, la media de las series. Test & Score, en cambio, junta las
+   filas de todas las partes antes de calcular el RMSE y el R², así que sus cifras no coinciden aunque
+   las predicciones sean las mismas: con *housing* y TabICLv2, el RMSE es 2,718 aquí y 2,755 allí.
+   Compara los modelos dentro del mismo widget.
 
    **Referencias.** Tablas: siempre la clase más frecuente (o la media), una regresión logística o
    lineal, y CatBoost (o los árboles potenciados de scikit-learn, si CatBoost no está instalado).
