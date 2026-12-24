@@ -206,7 +206,7 @@ class OWModelExplorer(FundWidget):
         self.table = RowsTable([
             Column("Model", lambda m: m["repo"], width=190),
             Column("Usable", lambda m: _usable(m)[0], lambda m: _usable(m)[1],
-                   right=False, tip=lambda m: _usable(m)[2], width=74,
+                   right=False, tip=lambda m: _usable(m)[2], width=78,
                    about="If this add-on knows how to use it."),
             Column("Task", lambda m: works_text(_works(m), True), tip=_about_works, width=158,
                    about="What its authors declare. It may do others that they do not say."),
@@ -220,7 +220,7 @@ class OWModelExplorer(FundWidget):
                    about="Approximate, according to Hugging Face. The exact one, when looking "
                          "inside."),
             Column("Updated", lambda m: m["updated"] or None, lambda m: (m["updated"] or "–")[:10],
-                   about="The last time its authors changed it in Hugging Face.", width=80),
+                   about="The last time its authors changed it in Hugging Face.", width=92),
             Column("Licence", lambda m: m["licence"] or "", lambda m: m["licence"] or "?",
                    color=lambda m: LIMITED if m["restricted"] else FREE, width=120,
                    about="Green: free to use. Orange: read its terms."),
