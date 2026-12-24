@@ -1,0 +1,227 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Hugging Face: buscar, ver por dentro sin descargar y descargar al almacén."""
+import os
+import re
+from urllib.parse import quote, urlencode
+
+from . import safetensors
+from .catalog import (CLASSIFICATION, DIRECT, EMBEDDING, FORECAST, GATED, IMAGE, LOGIN,
+                      REGRESSION, SERIES, TABLE, ZERO_SHOT, Entry, Licence, RemoteFile,
+                      check_entry)
+from .files import free_space
+from .http import Http, SourceError
+from .store import ACTIVE, ALLOWED, BASE, Store, StoreError, new_manifest
+
+API = "https://huggingface.co/api/models"
+# Licencias que dejan usar el modelo para cualquier cosa. Las demás, también las que no se
+# reconocen, se tratan como restringidas: se enseñan y se piden aceptar.
+FREE = {"apache-2.0": "Apache-2.0", "mit": "MIT", "bsd-3-clause": "BSD-3-Clause",
+        "bsd-2-clause": "BSD-2-Clause", "cc0-1.0": "CC0-1.0", "cc-by-4.0": "CC-BY-4.0",
+        "isc": "ISC", "unlicense": "Unlicense"}
+_TASKS = {"tabular-classification": (TABLE, (CLASSIFICATION,)),
+          "tabular-regression": (TABLE, (REGRESSION,)),
+          "time-series-forecasting": (SERIES, (FORECAST,)),
+          "image-classification": (IMAGE, (CLASSIFICATION, EMBEDDING)),
+          "image-feature-extraction": (IMAGE, (EMBEDDING,)),
+          "zero-shot-image-classification": (IMAGE, (ZERO_SHOT, EMBEDDING))}
+PIPELINES = tuple(_TASKS)
+
+
+class LoginRequired(SourceError):
+    """El modelo se consigue con la vía de sus autores, no con una descarga directa."""
+
+
+# -- búsqueda en vivo --------------------------------------------------------------------
+
+def search(http, text="", pipeline=None, limit=30, should_stop=None):
+    """Modelos de Hugging Face, los más descargados primero, sin sus ficheros.
+
+    Devuelve dicts: ``repo``, ``data``, ``tasks``, ``licence``, ``downloads``, ``updated``,
+    ``gated`` y ``adapter`` (``None`` si todavía no se sabe usar).
+    """
+    if pipeline is not None and pipeline not in _TASKS:
+        raise ValueError(pipeline)
+    query = {"sort": "downloads", "limit": max(1, min(int(limit), 100)), "full": "true"}
+    if text.strip():
+        query["search"] = text.strip()[:100]
+    if pipeline:
+        query["pipeline_tag"] = pipeline
+    found = http.json(API + "?" + urlencode(query), should_stop)
+    if not isinstance(found, list):
+        raise SourceError("The server sent an answer that cannot be read.")
+    out = []
+    for m in found:
+        if m.get("private") or m.get("pipeline_tag") not in _TASKS:
+            continue
+        data, tasks = _TASKS[m["pipeline_tag"]]
+        tags = [t for t in m.get("tags") or [] if isinstance(t, str)]
+        names = [t[8:] for t in tags if t.startswith("license:")]
+        out.append({"repo": m["id"], "data": data, "tasks": tasks,
+                    "licence": names[0] if names else None,
+                    "restricted": not names or names[0] not in FREE,
+                    "downloads": m.get("downloads"), "updated": m.get("lastModified"),
+                    "gated": bool(m.get("gated")),
+                    "adapter": guess_adapter(m.get("library_name"), tags)})
+    return out
+
+
+def guess_adapter(library, tags):
+    """Con qué adaptador se puede usar un modelo que no está en el catálogo."""
+    if library == "chronos-forecasting":
+        return "chronos"
+    if library == "timm":
+        return "timm"
+    if library == "transformers" and "dinov2" in tags:
+        return "dinov2"
+    if library == "transformers" and "siglip2" in tags:
+        return "siglip"
+    return None
+
+
+def describe(http, repo, should_stop=None):
+    """``Entry`` de cualquier modelo de Hugging Face, con su commit y sus huellas de ahora."""
+    if not re.match(r"[\w.-]+/[\w.-]+\Z", repo, re.ASCII):
+        raise SourceError("{} is not the name of a model.", repo[:80])
+    m = http.json("%s/%s?blobs=true" % (API, quote(repo)), should_stop)
+    try:
+        card = m.get("cardData") or {}
+        data, tasks = _TASKS.get(m.get("pipeline_tag"), (None, ()))
+        if data is None:
+            raise SourceError("{} is not a model for tables, series or images.", repo)
+        tags = m.get("tags") or []
+        adapter = guess_adapter(m.get("library_name"), tags)
+        files, unsafe = [], False
+        for f in m["siblings"]:
+            name = f["rfilename"]
+            if "/" in name or name == "README.md" or not name.endswith(ALLOWED):
+                unsafe = unsafe or name.endswith((".bin", ".ckpt", ".pt", ".pth"))
+                continue
+            digest = f["lfs"]["sha256"] if f.get("lfs") else "git:" + f["blobId"]
+            files.append(RemoteFile(name, f["size"], digest))
+        if not any(f.path.endswith(".safetensors") for f in files):
+            raise SourceError("{} does not offer its weights in a safe format." if unsafe
+                              else "{} has no weights to download.", repo)
+        lic = card.get("license") or "unknown"
+        lic = lic if isinstance(lic, str) else str(lic[0])
+        texts = [f["blobId"] for f in m["siblings"] if f["rfilename"].upper().startswith("LICENSE")]
+        page = "https://huggingface.co/" + repo
+        entry = Entry(
+            key=repo, name=repo.split("/")[1], family=m.get("library_name") or "", data=data,
+            tasks=tasks, repo=repo, commit=m["sha"], files=tuple(files),
+            licence=Licence(lic, FREE.get(lic) or card.get("license_name") or lic, page,
+                            lic not in FREE, texts[0] if texts else m["sha"]),
+            adapter=adapter, access=GATED if m.get("gated") else DIRECT,
+            published=(m.get("lastModified") or "")[:10],
+            parameters=(m.get("safetensors") or {}).get("total"), reviewed=False)
+        return check_entry(entry)
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError) as e:
+        raise SourceError("The server sent an answer that cannot be read.") from e
+
+
+# -- por dentro --------------------------------------------------------------------------
+
+def anatomy(http, entry, should_stop=None):
+    """``{fichero: Anatomy}`` leyendo solo la cabecera de cada fichero de pesos.
+
+    Los que se distribuyen en ``.ckpt`` no tienen cabecera: no salen hasta descargarlos.
+    """
+    out = {}
+    for f in entry.files:
+        if f.path.endswith(".safetensors"):
+            url = entry.url(f)
+            size = safetensors.header_size(http.range(url, 0, 8, should_stop))
+            header = http.range(url, 8, size, should_stop)
+            out[f.target] = safetensors.parse(header, f.size - 8 - size)
+    return out
+
+
+# -- descarga ----------------------------------------------------------------------------
+
+def missing(store, entry):
+    """``(bytes por bajar, bytes ya guardados)`` de un modelo."""
+    try:
+        have = store.get(entry.version_id)["files"]
+    except StoreError:
+        have = {}
+    kept = sum(f["size"] for f in have.values() if store.has(f["sha256"], f["size"]))
+    if have and kept == sum(f["size"] for f in have.values()):
+        return 0, kept
+    here = sum(f.size for f in entry.files
+               if not f.convert and ":" not in f.digest and store.has(f.digest, f.size))
+    return entry.size - here, here
+
+
+def download(store: Store, entry: Entry, http: Http = None, client=None, progress=None,
+             should_stop=None):
+    """Descarga un modelo y devuelve el manifiesto de su versión.
+
+    ``progress(hecho, total)`` en bytes. Parar no pierde lo bajado. ``client`` es el proceso
+    motor, que hace falta para los modelos que se distribuyen en ``.ckpt``.
+    """
+    http = http or Http()
+    store.require_accepted(entry.licence_record())
+    if entry.access == LOGIN:
+        raise LoginRequired("{} is obtained by signing in with its authors.", entry.name)
+    if entry.access == GATED:
+        raise LoginRequired("The author of this model asks for an account: get it from its page.")
+    if entry.adapter is None:
+        raise SourceError("The add-on does not know how to use {} yet.", entry.name)
+    if any(f.convert for f in entry.files) and client is None:
+        raise SourceError("Install the engine before downloading {}.", entry.name)
+    damaged = _damaged(store, entry, should_stop)
+    if damaged is not None and not damaged:
+        return store.get(entry.version_id)
+    todo, here = missing(store, entry)
+    if todo * 1.1 > free_space(store.root):
+        raise StoreError("There is not enough free space: {} MB are needed.", todo >> 20)
+    folder = store.folder("downloads")
+    done, paths = 0, {}
+    for f in entry.files:
+        plain = ":" not in f.digest and not f.convert
+        if plain and store.has(f.digest, f.size):
+            paths[f] = (f.digest, f.size)
+        else:
+            path = os.path.join(folder, f.digest.replace(":", "-"))
+            http.download(entry.url(f), path, f.size, f.digest,
+                          progress and (lambda n, base=done: progress(base + n, entry.size)),
+                          should_stop)
+            paths[f] = path
+        done += f.size
+        if progress:
+            progress(done, entry.size)
+    with store.staging() as tmp:
+        contents = {}
+        for n, f in enumerate(entry.files):
+            if f.convert:
+                target = os.path.join(tmp, str(n))
+                os.mkdir(target)
+                contents.update(client.convert(f.convert, paths[f], target, f.name,
+                                               should_stop=should_stop))
+            else:
+                contents[f.target] = paths[f]
+        if damaged:
+            for name in damaged:
+                source = contents[name]
+                if not isinstance(source, tuple):
+                    store.restore(entry.version_id, name, source)
+            m = store.get(entry.version_id)
+        else:
+            m = store.add(new_manifest(
+                entry.name, entry.adapter, entry.tasks, entry.licence_record(), kind=BASE,
+                state=ACTIVE, origin=entry.origin(), forbids=list(entry.forbids),
+                options=dict(entry.options)), contents, entry.version_id, should_stop)
+    for path in paths.values():               # las que ya estaban o se han convertido
+        if isinstance(path, str) and os.path.exists(path):
+            os.remove(path)
+    return m
+
+
+def _damaged(store, entry, should_stop):
+    """``None`` si el modelo no está guardado; si lo está, qué ficheros hay que reponer."""
+    try:
+        store.get(entry.version_id)
+    except StoreError:
+        return None
+    return store.verify(entry.version_id, should_stop)

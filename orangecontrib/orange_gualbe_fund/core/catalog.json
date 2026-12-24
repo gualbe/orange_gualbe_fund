@@ -1,0 +1,918 @@
+{
+ "updated": "2026-12-24",
+ "licences": {
+  "apache": {
+   "id": "apache-2.0",
+   "name": "Apache-2.0",
+   "restricted": false,
+   "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "bsd3": {
+   "id": "bsd-3-clause",
+   "name": "BSD-3-Clause",
+   "restricted": false,
+   "url": "https://opensource.org/license/bsd-3-clause"
+  },
+  "timesfm": {
+   "id": "timesfm-non-commercial-license-v1.0",
+   "name": "TimesFM Non-Commercial License v1.0",
+   "restricted": true,
+   "url": "https://huggingface.co/google/timesfm-3.0-pytorch/blob/main/LICENSE",
+   "summary": {
+    "en": "Only for testing, evaluation or research not tied to commercial gain. Its predictions cannot be used for commercial or production purposes either. You cannot share the model or any fine-tuned version of it.",
+    "es": "Solo para pruebas, evaluación o investigación sin fin comercial. Tampoco sus predicciones se pueden usar con fines comerciales ni en producción. No se puede compartir el modelo ni ninguna versión ajustada a partir de él."
+   }
+  },
+  "tabfm": {
+   "id": "tabfm-non-commercial-v1.0",
+   "name": "TabFM Non-Commercial License v1.0",
+   "restricted": true,
+   "url": "https://huggingface.co/google/tabfm-1.1.0-pytorch/blob/main/LICENSE",
+   "summary": {
+    "en": "Only for testing, evaluation or research not tied to commercial gain. Its predictions cannot be used for commercial or production purposes either. You cannot share the model or any fine-tuned version of it.",
+    "es": "Solo para pruebas, evaluación o investigación sin fin comercial. Tampoco sus predicciones se pueden usar con fines comerciales ni en producción. No se puede compartir el modelo ni ninguna versión ajustada a partir de él."
+   }
+  },
+  "tabpfn35": {
+   "id": "tabpfn-3-5-license-v1.0",
+   "name": "TABPFN-3.5 Non-Commercial License v1.0",
+   "restricted": true,
+   "url": "https://huggingface.co/Prior-Labs/tabpfn_3_5/blob/main/LICENSE",
+   "summary": {
+    "en": "Not for consumers: accepting it means declaring that you act for professional purposes. Only for testing, evaluation or research not tied to commercial gain. Its predictions cannot be used to train a competing model.",
+    "es": "No es para consumidores: aceptarla es declarar que actúas con fines profesionales. Solo para pruebas, evaluación o investigación sin fin comercial. Sus predicciones no se pueden usar para entrenar un modelo competidor."
+   }
+  },
+  "tabpfn3": {
+   "id": "tabpfn-3-license-v1.0",
+   "name": "TABPFN-3 Non-Commercial License v1.0",
+   "restricted": true,
+   "url": "https://huggingface.co/Prior-Labs/tabpfn_3/blob/main/LICENSE",
+   "summary": {
+    "en": "Not for consumers: accepting it means declaring that you act for professional purposes. Only for testing, evaluation or research not tied to commercial gain. Its predictions cannot be used to train a competing model.",
+    "es": "No es para consumidores: aceptarla es declarar que actúas con fines profesionales. Solo para pruebas, evaluación o investigación sin fin comercial. Sus predicciones no se pueden usar para entrenar un modelo competidor."
+   }
+  },
+  "dinov3": {
+   "id": "dinov3-license",
+   "name": "DINOv3 License",
+   "restricted": true,
+   "url": "https://ai.meta.com/resources/models-and-libraries/dinov3-license",
+   "summary": {
+    "en": "Meta's own licence. If you share the model or something made from it, you must do so under the same terms and with a copy of them. If you publish research done with it, you must say so. Some uses are forbidden, such as military ones: read the full text.",
+    "es": "Licencia propia de Meta. Si compartes el modelo o algo hecho a partir de él, ha de ser con las mismas condiciones y una copia de ellas. Si publicas investigación hecha con él, debes decirlo. Hay usos prohibidos, como los militares: lee el texto completo."
+   }
+  },
+  "ccbync": {
+   "id": "cc-by-nc-4.0",
+   "name": "CC-BY-NC-4.0",
+   "restricted": true,
+   "url": "https://creativecommons.org/licenses/by-nc/4.0/legalcode",
+   "summary": {
+    "en": "You can use, change and share it naming its authors, but never for commercial purposes.",
+    "es": "Se puede usar, cambiar y compartir citando a sus autores, pero nunca con fines comerciales."
+   }
+  }
+ },
+ "models": [
+  {
+   "key": "tabiclv2",
+   "name": "TabICLv2",
+   "family": "TabICL",
+   "data": "table",
+   "tasks": [
+    "classification",
+    "regression"
+   ],
+   "repo": "jingang/TabICL",
+   "commit": "4dcd344ece2c00be9e831fdd35bed57b5ad83e19",
+   "licence": "bsd3",
+   "adapter": "tabicl",
+   "can_tune": true,
+   "limits": {
+    "min_rows": 300,
+    "max_rows": 100000,
+    "max_columns": 100
+   },
+   "files": [
+    {
+     "path": "tabicl-classifier-v2-20260212.ckpt",
+     "size": 110368038,
+     "digest": "bdc7dbd5e4ff21f8f0456fcf90c6b7cdf72dbea960f2d05b19bec19f9b3d4ed0",
+     "name": "classifier",
+     "convert": "tabicl",
+     "converted": {}
+    },
+    {
+     "path": "tabicl-regressor-v2-20260212.ckpt",
+     "size": 114324594,
+     "digest": "0db9cb538f114e79026bf08f45f41ad8dd7ad2de2aaca9a5ca8cd3bd9748ae7a",
+     "name": "regressor",
+     "convert": "tabicl",
+     "converted": {}
+    }
+   ],
+   "trained_on": {
+    "en": "Only synthetic tables",
+    "es": "Solo tablas sintéticas"
+   },
+   "notes": {
+    "en": "Works best with 300 to 100,000 rows. It loses quality with many more than 100 columns.",
+    "es": "Funciona mejor con entre 300 y 100.000 filas. Pierde calidad con mucho más de 100 columnas."
+   },
+   "published": "2026-02-18",
+   "parameters": null
+  },
+  {
+   "family": "Chronos-3",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "licence": "apache",
+   "adapter": "chronos",
+   "options": {
+    "generation": 3
+   },
+   "files": [
+    {
+     "path": "config.json",
+     "size": 2220,
+     "digest": "git:b08a3c11cb6c15b60a444bad2d9a7a3b7e4853f0"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 49500804,
+     "digest": "cb2bcc4c3fdd82bf1a76c19f1265c2eea42eb0639f010239e5f35bd9417ed582"
+    }
+   ],
+   "limits": {
+    "max_context": 32768,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "Public and synthetic time series (the full list is on its page)",
+    "es": "Series públicas y sintéticas (la lista completa está en su página)"
+   },
+   "notes": {
+    "en": "Covariates and 103 quantiles. It cannot be fine-tuned yet.",
+    "es": "Covariables y 103 cuantiles. Todavía no se puede ajustar."
+   },
+   "key": "chronos-3-tiny",
+   "name": "Chronos-3 tiny",
+   "repo": "amazon/chronos-3-tiny",
+   "commit": "54f1ce6f9b179e4d276c025ba91ccb17c93df235",
+   "published": "2026-12-18",
+   "parameters": 24742254
+  },
+  {
+   "family": "Chronos-3",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "licence": "apache",
+   "adapter": "chronos",
+   "options": {
+    "generation": 3
+   },
+   "files": [
+    {
+     "path": "config.json",
+     "size": 2220,
+     "digest": "git:0a148325e1c608f5065504a8828cc44f9389850c"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 92882932,
+     "digest": "dc42c2b3f18cfac3838af76fc325a54a88ddf44b170268a80f719b133504ca4c"
+    }
+   ],
+   "limits": {
+    "max_context": 32768,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "Public and synthetic time series (the full list is on its page)",
+    "es": "Series públicas y sintéticas (la lista completa está en su página)"
+   },
+   "notes": {
+    "en": "Covariates and 103 quantiles. It cannot be fine-tuned yet.",
+    "es": "Covariables y 103 cuantiles. Todavía no se puede ajustar."
+   },
+   "key": "chronos-3-mini",
+   "name": "Chronos-3 mini",
+   "repo": "amazon/chronos-3-mini",
+   "commit": "beab35ff4ac40b6a0c1c814cc2911c87af64cc2f",
+   "published": "2026-12-18",
+   "parameters": 46430990
+  },
+  {
+   "family": "Chronos-3",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "licence": "apache",
+   "adapter": "chronos",
+   "options": {
+    "generation": 3
+   },
+   "files": [
+    {
+     "path": "config.json",
+     "size": 2222,
+     "digest": "git:343265b2b1ff3f481395182444b27ac20eba4f60"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 311325628,
+     "digest": "db823149c223b1c164acac77a93ad1878589a5ba95d89d74ca56c6f2e97dd6d4"
+    }
+   ],
+   "limits": {
+    "max_context": 32768,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "Public and synthetic time series (the full list is on its page)",
+    "es": "Series públicas y sintéticas (la lista completa está en su página)"
+   },
+   "notes": {
+    "en": "Covariates and 103 quantiles. It cannot be fine-tuned yet.",
+    "es": "Covariables y 103 cuantiles. Todavía no se puede ajustar."
+   },
+   "key": "chronos-3-small",
+   "name": "Chronos-3 small",
+   "repo": "amazon/chronos-3-small",
+   "commit": "970fce788f2d59b637d65c748afc6e6ee580a14c",
+   "published": "2026-12-18",
+   "parameters": 155645134
+  },
+  {
+   "family": "Chronos-3",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "licence": "apache",
+   "adapter": "chronos",
+   "options": {
+    "generation": 3
+   },
+   "files": [
+    {
+     "path": "config.json",
+     "size": 2223,
+     "digest": "git:b3d8642384600f48c55a0f0dbea91941589623a7"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 946782092,
+     "digest": "ff8ec0605f8fa6114fa8b9a379a016babb547c7dada91c007ac9bea7643a8ccc"
+    }
+   ],
+   "limits": {
+    "max_context": 32768,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "Public and synthetic time series (the full list is on its page)",
+    "es": "Series públicas y sintéticas (la lista completa está en su página)"
+   },
+   "notes": {
+    "en": "Covariates and 103 quantiles. It cannot be fine-tuned yet.",
+    "es": "Covariables y 103 cuantiles. Todavía no se puede ajustar."
+   },
+   "key": "chronos-3-base",
+   "name": "Chronos-3 base",
+   "repo": "amazon/chronos-3-base",
+   "commit": "b65dbfd2bd25406babf520e5da5a13a5e94beca2",
+   "published": "2026-12-18",
+   "parameters": 473358766
+  },
+  {
+   "family": "Chronos-2",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "licence": "apache",
+   "adapter": "chronos",
+   "options": {
+    "generation": 2
+   },
+   "files": [
+    {
+     "path": "config.json",
+     "size": 1067,
+     "digest": "git:f3207394965100a2aa18820b87da3d2bbad3b1f0"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 477930472,
+     "digest": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42"
+    }
+   ],
+   "limits": {
+    "max_context": 8192,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "Public time series collections, among them the GIFT-Eval pretraining set",
+    "es": "Colecciones públicas de series, entre ellas la de preentrenamiento de GIFT-Eval"
+   },
+   "notes": {
+    "en": "Its authors declare a partial overlap with a known benchmark: its results with public series may be too good.",
+    "es": "Sus autores declaran un solape parcial con un banco de pruebas conocido: con series públicas, sus resultados pueden ser demasiado buenos."
+   },
+   "can_tune": true,
+   "key": "chronos-2",
+   "name": "Chronos-2",
+   "repo": "amazon/chronos-2",
+   "commit": "915ec4364a8c2ad819c5cbfaf17fb092943969b0",
+   "published": "2026-12-17",
+   "parameters": 119477664
+  },
+  {
+   "family": "Chronos-2",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "licence": "apache",
+   "adapter": "chronos",
+   "options": {
+    "generation": 2
+   },
+   "files": [
+    {
+     "path": "config.json",
+     "size": 969,
+     "digest": "git:6a7ca58f3a81e7b9b1b4c3229331a244aedc8c2f"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 111749048,
+     "digest": "492290ae82bb89f9769e3479ce90b3179de1f33e600c34daa0352531538b23cd"
+    }
+   ],
+   "limits": {
+    "max_context": 8192,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "Public time series collections, among them the GIFT-Eval pretraining set",
+    "es": "Colecciones públicas de series, entre ellas la de preentrenamiento de GIFT-Eval"
+   },
+   "notes": {
+    "en": "Its authors declare a partial overlap with a known benchmark: its results with public series may be too good.",
+    "es": "Sus autores declaran un solape parcial con un banco de pruebas conocido: con series públicas, sus resultados pueden ser demasiado buenos."
+   },
+   "can_tune": true,
+   "key": "chronos-2-small",
+   "name": "Chronos-2 small",
+   "repo": "autogluon/chronos-2-small",
+   "commit": "ddec01313e50b6bc58ebaa92ede81bc24a3d9f9a",
+   "published": "2025-12-03",
+   "parameters": 27934624
+  },
+  {
+   "family": "DINOv2",
+   "data": "image",
+   "tasks": [
+    "embedding"
+   ],
+   "licence": "apache",
+   "adapter": "dinov2",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 547,
+     "digest": "git:5664b325e6258d3960fad8c4c1cff958f3cc2272"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 88249960,
+     "digest": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 436,
+     "digest": "git:ff5b47c2edcd1d3556d63c01a65d93b58b9efce1"
+    }
+   ],
+   "trained_on": {
+    "en": "142 million images without labels (LVD-142M)",
+    "es": "142 millones de imágenes sin etiquetas (LVD-142M)"
+   },
+   "notes": {
+    "en": "General-purpose image features.",
+    "es": "Representación general de imágenes."
+   },
+   "key": "dinov2-small",
+   "name": "DINOv2 small",
+   "repo": "facebook/dinov2-small",
+   "commit": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+   "published": "2023-09-06",
+   "parameters": 22056576
+  },
+  {
+   "family": "DINOv2",
+   "data": "image",
+   "tasks": [
+    "embedding"
+   ],
+   "licence": "apache",
+   "adapter": "dinov2",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 548,
+     "digest": "git:5df0129f878aa42d71fa74d27a50f382d13ed71e"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 346345912,
+     "digest": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 436,
+     "digest": "git:ff5b47c2edcd1d3556d63c01a65d93b58b9efce1"
+    }
+   ],
+   "trained_on": {
+    "en": "142 million images without labels (LVD-142M)",
+    "es": "142 millones de imágenes sin etiquetas (LVD-142M)"
+   },
+   "notes": {
+    "en": "General-purpose image features.",
+    "es": "Representación general de imágenes."
+   },
+   "key": "dinov2-base",
+   "name": "DINOv2 base",
+   "repo": "facebook/dinov2-base",
+   "commit": "f9e44c814b77203eaa57a6bdbbd535f21ede1415",
+   "published": "2024-01-17",
+   "parameters": 86580480
+  },
+  {
+   "key": "siglip2-base",
+   "name": "SigLIP 2 base",
+   "family": "SigLIP 2",
+   "data": "image",
+   "tasks": [
+    "zero-shot",
+    "embedding"
+   ],
+   "repo": "google/siglip2-base-patch16-224",
+   "commit": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+   "licence": "apache",
+   "adapter": "siglip",
+   "files": [
+    {
+     "path": "config.json",
+     "size": 253,
+     "digest": "git:c8cd2a20e58a738f44f267ae19f9568ff1095698"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 1500800904,
+     "digest": "612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 394,
+     "digest": "git:2e52d8e8492b5c496ae04c37bfa09760469fb18b"
+    },
+    {
+     "path": "special_tokens_map.json",
+     "size": 636,
+     "digest": "git:8d6368f7e735fbe4781bf6e956b7c6ad0586df80"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 34363039,
+     "digest": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
+    },
+    {
+     "path": "tokenizer_config.json",
+     "size": 47164,
+     "digest": "git:d97c5412159422c3b56fbc99076b1dcc25dd7856"
+    }
+   ],
+   "trained_on": {
+    "en": "Images from the web with their texts (WebLI)",
+    "es": "Imágenes de la web con sus textos (WebLI)"
+   },
+   "notes": {
+    "en": "Classifies from the names of the classes, without examples.",
+    "es": "Clasifica a partir de los nombres de las clases, sin ejemplos."
+   },
+   "published": "2025-02-21",
+   "parameters": 375187970
+  },
+  {
+   "data": "image",
+   "tasks": [
+    "classification",
+    "embedding"
+   ],
+   "licence": "apache",
+   "adapter": "timm",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 681,
+     "digest": "git:11e5b6c7bfdd1a7a2ccec5962020a1470b146844"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 15223016,
+     "digest": "7a7102ec18f62bbfb555b6fe829bbb5af749516b84174926c29ffdfdfc03aec4"
+    }
+   ],
+   "trained_on": {
+    "en": "ImageNet-1k",
+    "es": "ImageNet-1k"
+   },
+   "key": "mobilenetv4-small",
+   "name": "MobileNetV4 small",
+   "family": "MobileNetV4",
+   "repo": "timm/mobilenetv4_conv_small.e2400_r224_in1k",
+   "commit": "331fb803779522b685cf942e15f914fb6741c1eb",
+   "published": "2025-01-21",
+   "parameters": 3799112
+  },
+  {
+   "data": "image",
+   "tasks": [
+    "classification",
+    "embedding"
+   ],
+   "licence": "apache",
+   "adapter": "timm",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 578,
+     "digest": "git:13a639ebb2aa187a78940776a4a85237d4372256"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 21355344,
+     "digest": "d569899762ea9b1384ee07f4af64805cf8caa1c55f9253ebb1080dc40e87a2cd"
+    }
+   ],
+   "trained_on": {
+    "en": "ImageNet-1k",
+    "es": "ImageNet-1k"
+   },
+   "key": "efficientnet-b0",
+   "name": "EfficientNet-B0",
+   "family": "EfficientNet",
+   "repo": "timm/efficientnet_b0.ra_in1k",
+   "commit": "1b5383e5f79cc0f7fc067e372f8f26a5fa73f26a",
+   "published": "2025-01-21",
+   "parameters": 5330564
+  },
+  {
+   "data": "image",
+   "tasks": [
+    "classification",
+    "embedding"
+   ],
+   "licence": "apache",
+   "adapter": "timm",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 580,
+     "digest": "git:771f23b0c8b217598c86577b8dd62548e4049d45"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 38974140,
+     "digest": "4485270508895e596dbfbc00132c3fc479da57cd15822b8de0a6cba707f6345f"
+    }
+   ],
+   "trained_on": {
+    "en": "ImageNet-21k",
+    "es": "ImageNet-21k"
+   },
+   "key": "vit-tiny",
+   "name": "ViT-Tiny",
+   "family": "ViT",
+   "repo": "timm/vit_tiny_patch16_224.augreg_in21k",
+   "commit": "3d5f75e2fe58abe541d5651356278a1df3fd3ab3",
+   "published": "2025-01-21",
+   "parameters": 9740115
+  },
+  {
+   "data": "image",
+   "tasks": [
+    "classification",
+    "embedding"
+   ],
+   "licence": "apache",
+   "adapter": "timm",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 756,
+     "digest": "git:a46d4b41419f9be488db0b62bf8fe9f39f49ebea"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 102469840,
+     "digest": "773525d5821de224f8f30c33377b7a795d7863e08522698200d3217d3f2a41bb"
+    }
+   ],
+   "trained_on": {
+    "en": "ImageNet-1k",
+    "es": "ImageNet-1k"
+   },
+   "key": "resnet-50",
+   "name": "ResNet-50",
+   "family": "ResNet",
+   "repo": "timm/resnet50.a1_in1k",
+   "commit": "767268603ca0cb0bfe326fa87277f19c419566ef",
+   "published": "2025-07-11",
+   "parameters": 25610152
+  },
+  {
+   "key": "timesfm-3",
+   "name": "TimesFM 3.0",
+   "family": "TimesFM",
+   "data": "series",
+   "tasks": [
+    "forecast"
+   ],
+   "repo": "google/timesfm-3.0-pytorch",
+   "commit": "297aa8f81ab7e152fa70c00de64e2da596d50572",
+   "licence": {
+    "ref": "timesfm",
+    "text_id": "a91b931cb18b7c36e501366a4acec4cc51abc2d3"
+   },
+   "adapter": "timesfm3",
+   "files": [
+    {
+     "path": "config.json",
+     "size": 1273,
+     "digest": "git:c1de41214b9c86940224b802a0d1744d65ad7781"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 1322898824,
+     "digest": "a7592b0a8432baee54483254e5647856911ce69e09d09a9bb65904b2d98f17da"
+    }
+   ],
+   "forbids": [
+    "distribution"
+   ],
+   "limits": {
+    "max_context": 15360,
+    "max_horizon": 1024
+   },
+   "trained_on": {
+    "en": "GIFT-Eval pretraining set, Wikipedia page views, Google Trends and synthetic series",
+    "es": "Conjunto de preentrenamiento de GIFT-Eval, visitas de Wikipedia, Google Trends y series sintéticas"
+   },
+   "notes": {
+    "en": "Several variables and covariates; 9 quantiles.",
+    "es": "Varias variables y covariables; 9 cuantiles."
+   },
+   "published": "2026-11-27",
+   "parameters": 330710976
+  },
+  {
+   "key": "tabfm-1.1",
+   "name": "TabFM 1.1",
+   "family": "TabFM",
+   "data": "table",
+   "tasks": [
+    "classification",
+    "regression"
+   ],
+   "repo": "google/tabfm-1.1.0-pytorch",
+   "commit": "d7cfd3b8d184d7c8fed4210aeba9e1c967d45f2a",
+   "licence": {
+    "ref": "tabfm",
+    "text_id": "a3249e41530e93c8c9ab421367f97d00c3565d90"
+   },
+   "adapter": "tabfm",
+   "files": [
+    {
+     "path": "classification/config.json",
+     "size": 324,
+     "digest": "git:3ece4eac352ad3e265858b1e29ceebb5937790ae"
+    },
+    {
+     "path": "classification/model.safetensors",
+     "size": 820550772,
+     "digest": "c34b2acf1274b2e7e2ccaf60b191e625a35da5416f1548dcd5b732f2aad1e717"
+    },
+    {
+     "path": "regression/config.json",
+     "size": 325,
+     "digest": "git:d0381b11fb161c11f8c22b5d92fff88df0857c54"
+    },
+    {
+     "path": "regression/model.safetensors",
+     "size": 824695714,
+     "digest": "6b75cf04d5ace29209dde0106c7969233fda9808983a145b3a742aaee0903d0e"
+    }
+   ],
+   "forbids": [
+    "distribution"
+   ],
+   "limits": {
+    "max_columns": 500,
+    "max_classes": 10
+   },
+   "trained_on": {
+    "en": "Only synthetic tables",
+    "es": "Solo tablas sintéticas"
+   },
+   "notes": {
+    "en": "Up to 10 classes and 500 columns.",
+    "es": "Hasta 10 clases y 500 columnas."
+   },
+   "published": "2026-08-01",
+   "parameters": null
+  },
+  {
+   "key": "tabpfn-3.5-fast",
+   "name": "TabPFN-3.5 Fast",
+   "family": "TabPFN",
+   "data": "table",
+   "tasks": [
+    "classification",
+    "regression"
+   ],
+   "repo": "Prior-Labs/tabpfn_3_5",
+   "commit": "06bf2ba35c80a92a3b9abb436b99cf49e7a0365e",
+   "licence": {
+    "ref": "tabpfn35",
+    "text_id": "f2ccdfbafd475b61f5cba1061b78131633b0c9fe"
+   },
+   "adapter": "tabpfn",
+   "access": "login",
+   "files": [
+    {
+     "path": "tabpfn-v3.5-fast-20260909.safetensors",
+     "size": 334181708,
+     "digest": "14e0b81285bca7a6d1ef121169f27f651f76dff49cad6c0b8779d5c836018550"
+    }
+   ],
+   "options": {
+    "version": "v3.5-fast"
+   },
+   "forbids": [
+    "distillation"
+   ],
+   "trained_on": {
+    "en": "Only synthetic tables",
+    "es": "Solo tablas sintéticas"
+   },
+   "notes": {
+    "en": "Its authors ask you to sign in, once, in the browser.",
+    "es": "Sus autores piden iniciar sesión, una vez, en el navegador."
+   },
+   "published": "2026-09-09",
+   "parameters": null
+  },
+  {
+   "key": "tabpfn-3",
+   "name": "TabPFN-3",
+   "family": "TabPFN",
+   "data": "table",
+   "tasks": [
+    "classification",
+    "regression"
+   ],
+   "repo": "Prior-Labs/tabpfn_3",
+   "commit": "24a16a89d245878b846555110985634aa2e656d7",
+   "licence": {
+    "ref": "tabpfn3",
+    "text_id": "5efdc4513b6e6637dfdff400025a9bde4effcc92"
+   },
+   "adapter": "tabpfn",
+   "access": "login",
+   "files": [
+    {
+     "path": "tabpfn-v3-classifier-v3_default.ckpt",
+     "size": 212804803,
+     "digest": "d0d865d54dfbc524f5703104be90620182dca7e5fb2c16de72e9959ea18f3988",
+     "name": "classifier",
+     "convert": "tabpfn"
+    },
+    {
+     "path": "tabpfn-v3-regressor-v3_default.ckpt",
+     "size": 233289807,
+     "digest": "311ce18d97e9533d8585eaadafe040fbdd8070533209ed8696641dadc97a7301",
+     "name": "regressor",
+     "convert": "tabpfn"
+    }
+   ],
+   "options": {
+    "version": "v3"
+   },
+   "forbids": [
+    "distillation"
+   ],
+   "limits": {
+    "max_rows": 1000000,
+    "max_columns": 2000
+   },
+   "trained_on": {
+    "en": "Only synthetic tables",
+    "es": "Solo tablas sintéticas"
+   },
+   "notes": {
+    "en": "Its authors ask you to sign in, once, in the browser.",
+    "es": "Sus autores piden iniciar sesión, una vez, en el navegador."
+   },
+   "published": "2026-07-04",
+   "parameters": null
+  },
+  {
+   "data": "image",
+   "tasks": [
+    "embedding"
+   ],
+   "licence": {
+    "ref": "dinov3",
+    "text_id": "f531b1e6b5ab2318957bbf8ad1bda9f800a23e17"
+   },
+   "adapter": "timm",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 670,
+     "digest": "git:3ffe9c85d38c30e7920af2d98ca629b03143c905"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 86362376,
+     "digest": "2a1ec16ae28ffa07bc0ead0241ee7df9fc26451fe6f9f839b7b3afa0a906b040"
+    }
+   ],
+   "trained_on": {
+    "en": "1,689 million images without labels (LVD-1689M)",
+    "es": "1.689 millones de imágenes sin etiquetas (LVD-1689M)"
+   },
+   "key": "dinov3-vit-small",
+   "name": "DINOv3 ViT-S",
+   "family": "DINOv3",
+   "repo": "timm/vit_small_patch16_dinov3.lvd1689m",
+   "commit": "3bf4720a82ec2066db88137180ff1f83a675cef0",
+   "published": "2025-09-24",
+   "parameters": 21586944
+  },
+  {
+   "data": "image",
+   "tasks": [
+    "classification",
+    "embedding"
+   ],
+   "licence": {
+    "ref": "ccbync",
+    "text_id": "aacb23b94d2adf0b206df6c8a75798b672183d6d"
+   },
+   "adapter": "timm",
+   "can_tune": true,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 901,
+     "digest": "git:29019a83145f6659fa9dae4b3bf9249b129d8e24"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 62511014,
+     "digest": "cfe56a92303c90a6154fc4dedee2ff8d38a137672dd4316931402999f2110314"
+    }
+   ],
+   "trained_on": {
+    "en": "ImageNet-22k and ImageNet-1k",
+    "es": "ImageNet-22k e ImageNet-1k"
+   },
+   "key": "convnextv2-nano",
+   "name": "ConvNeXt V2 nano",
+   "family": "ConvNeXt V2",
+   "repo": "timm/convnextv2_nano.fcmae_ft_in22k_in1k",
+   "commit": "aacb23b94d2adf0b206df6c8a75798b672183d6d",
+   "published": "2025-01-21",
+   "parameters": 15623800
+  }
+ ]
+}

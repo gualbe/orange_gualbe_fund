@@ -49,3 +49,4 @@ namespaces = true
 "orangecontrib.orange_gualbe_fund.widgets" = ["icons/*.svg"]
 "orangecontrib.orange_gualbe_fund.tutorials" = ["*.ows"]
 "orangecontrib.orange_gualbe_fund" = ["_help/html/**/*"]
+"orangecontrib.orange_gualbe_fund.core" = ["*.json"]
