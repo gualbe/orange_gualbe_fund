@@ -24,7 +24,7 @@ from ._base import FundWidget, progress_of
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Note, boolean, esc, number, one_of, plot,
                       sanitize_settings, seconds, text)
 from ._evaluationview import (conclusion, cost_html, metric_title, outcome_html, repeat_html,
-                              report_html, who)
+                              report_html, show, who)
 from ._model import ModelBox
 from ._shared import bus
 from .owfoundationforecaster import MAX_HORIZON, ColumnList, _name, _names
@@ -249,6 +249,7 @@ class OWFoundationEvaluation(FundWidget):
             w.setAutoFillBackground(False)
         note.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        note.setContentsMargins(0, 0, 14, 0)          # en macOS la barra se pinta encima
         lay = QVBoxLayout(page)
         lay.addWidget(scroll, 1)
         return page, lay
@@ -594,7 +595,7 @@ class OWFoundationEvaluation(FundWidget):
         self.stale_note.setText("<span style='color:%s'>%s</span>" % (ORANGE, esc(tr(
             "These results are of the previous settings: press Evaluate to redo them."))))
         self.stale_note.setVisible(stale)
-        self.result_note.setText("<br><br>".join(self.result_lines()))
+        show(self.result_note, "<br><br>".join(self.result_lines()))
 
     def result_lines(self):
         if self.data is None:
@@ -775,7 +776,7 @@ class OWFoundationEvaluation(FundWidget):
             esc(tr("It has no saved evaluations yet."))]
         if self.repeated is not None and self.repeated[0] == ref.version:
             parts.insert(0, repeat_html(self.repeated[1]))
-        self.saved_note.setText("<br><br>".join(parts))
+        show(self.saved_note, "<br><br>".join(parts))
 
     def _why_not_save(self, ref):
         """Por qué no se puede guardar, o ``None``."""

@@ -29,7 +29,7 @@ from ._base import FundWidget
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Bar, Column, Note, RowsTable, boolean, esc,
                       sanitize_settings, size)
 from ._evaluationview import (STATE_LABELS, day, headline, metric_text, metric_title, report_html,
-                              standing, table)
+                              standing, show, table)
 from ._ready import Job
 from ._shared import (DATA_LABELS, LIMITED, TASK_LABELS, ask_licence, bus, chip, licence_line)
 
@@ -313,6 +313,7 @@ class OWModelRegistry(FundWidget):
         for w in (scroll.viewport(), note):
             w.setAutoFillBackground(False)
         note.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        note.setContentsMargins(0, 0, 14, 0)          # en macOS la barra se pinta encima
         QVBoxLayout(page).addWidget(scroll, 1)
         return page
 
@@ -679,7 +680,7 @@ class OWModelRegistry(FundWidget):
         self.notes.setVisible(m is not None)
         self.notes_label.setVisible(m is not None)
         if m is None:
-            self.details.setText("")
+            show(self.details, "")
             self.note_of = None
             return
         if self.note_of != m["id"] or not self._write.isActive() and not self.notes.hasFocus():
@@ -687,7 +688,7 @@ class OWModelRegistry(FundWidget):
             if self.notes.toPlainText() != m["notes"]:
                 with QSignalBlocker(self.notes):
                     self.notes.setPlainText(m["notes"])
-        self.details.setText(self.details_html(m))
+        show(self.details, self.details_html(m))
 
     def details_html(self, m):
         ref = api.ModelRef.of_manifest(m, models().catalog)
@@ -864,9 +865,9 @@ class OWModelRegistry(FundWidget):
     def _show_comparison(self):
         a, b = self.current, self.manifests.get(self.other_version)
         if a is None or b is None:
-            self.compared.setText(esc(tr("To compare, there must be at least two models.")))
+            show(self.compared, esc(tr("To compare, there must be at least two models.")))
             return
-        self.compared.setText(self.comparison_html(a, b))
+        show(self.compared, self.comparison_html(a, b))
 
     # - espacio -
     def _tab_changed(self, i):

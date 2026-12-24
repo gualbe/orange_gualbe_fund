@@ -2,7 +2,10 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Cómo se enseñan las medidas de una evaluación, igual en Registry y en Evaluation."""
+import re
 from datetime import datetime
+
+from AnyQt.QtGui import QTextDocument, QTextOption
 
 from .. import scores
 from ..i18n import get_language, msg_text, tr
@@ -60,8 +63,10 @@ def standing(report):
 def report_html(report):
     """Una evaluación guardada, con su referencia al lado."""
     text, color = standing(report)
-    keys = [k for k in scores.METRICS if k in report.metrics] + \
-        [k for k in report.metrics if k not in scores.METRICS]
+    known = list(scores.OF_TASK.get(report.task, ()))
+    known += [k for k in scores.METRICS if k not in known]
+    keys = [k for k in known if k in report.metrics] + \
+        [k for k in report.metrics if k not in known]
     keys = keys[:12]
     rows = [[tr("This version")] + [metric_text(k, report.metrics[k]) for k in keys]]
     if report.reference_metrics:
@@ -82,11 +87,17 @@ def report_html(report):
         table([""] + [metric_title(k) for k in keys], rows))
 
 
+_FIGURE = re.compile(r"[-+−<=p\d][-+−<=p\d., ]*(%|[a-zA-Z]{1,3})?")
+
+
 def table(head, rows, colors=None):
-    """Tabla HTML. ``colors``: ``{(fila, columna): color}``."""
+    """Tabla HTML. ``colors``: ``{(fila, columna): color}``. Las cifras no se parten en dos líneas."""
+    whole = lambda v: "<p style='margin:0;white-space:nowrap'>%s</p>" if _FIGURE.fullmatch(
+        str(v)) else "%s"
     cell = lambda v, c, i, j: "<td align='%s'>%s</td>" % (
         "left" if j == 0 else "right",
-        "<span style='color:%s'>%s</span>" % (c, esc(v)) if c else esc(v))
+        (whole(v) if j else "%s") % (
+            "<span style='color:%s'>%s</span>" % (c, esc(v)) if c else esc(v)))
     out = ["<table cellspacing='0' cellpadding='3'><tr>%s</tr>" % "".join(
         "<td align='%s'><span style='color:%s'>%s</span></td>" % (
             "left" if not j else "right", GREY, esc(h)) for j, h in enumerate(head))]
@@ -94,6 +105,21 @@ def table(head, rows, colors=None):
         out.append("<tr>%s</tr>" % "".join(
             cell(v, (colors or {}).get((i, j)), i, j) for j, v in enumerate(r)))
     return "".join(out) + "</table>"
+
+
+def show(note, text):
+    """Pone ``text`` en una nota que se desplaza. Si alguna tabla no cabe, que se desplace también de
+    lado: una cifra cortada se leería como otra."""
+    doc = QTextDocument()
+    doc.setDefaultFont(note.font())
+    wrap = QTextOption()
+    wrap.setWrapMode(QTextOption.WrapMode.WordWrap)        # como corta QLabel; si no, mide de menos
+    doc.setDefaultTextOption(wrap)
+    doc.setHtml(text)
+    doc.setTextWidth(10)
+    edge = note.contentsMargins()
+    note.setMinimumWidth(int(doc.size().width()) + 1 + edge.left() + edge.right())
+    note.setText(text)
 
 
 # -- una evaluación en marcha o acabada -----------------------------------------------------------
@@ -147,7 +173,7 @@ def outcome_html(outcome):
         if outcome.done < outcome.total:
             text = tr("So far, with {} of the {} cuts:").format(outcome.done, outcome.total) + \
                 " " + text
-        out.append("<b><span style='color:%s'>%s</span></b>" % (color, esc(text)))
+        head = "<b><span style='color:%s'>%s</span></b>" % (color, esc(text))
         good = [r for r in outcome.rows if r.metrics]
         keys = [main] + [k for k in scores.OF_TASK[outcome.task]
                          if k != main and any(k in r.metrics for r in good)]
@@ -157,7 +183,7 @@ def outcome_html(outcome):
             if up is not None and len(have) > 1:
                 top = max(have) if up else min(have)
                 colors.update({(i, j): GREEN for i, r in enumerate(good) if r.metrics.get(k) == top})
-        out.append(table([""] + [metric_title(k) for k in keys], [
+        out.append(head + table([""] + [metric_title(k) for k in keys], [
             [who(r)] + [metric_text(k, r.metrics.get(k)) for k in keys] for r in good], colors)
             + _grey(_reading(outcome, good)))
     for r in outcome.rows:
@@ -227,7 +253,7 @@ def cost_html(outcome):
     if outcome.memory[0]:
         text += " " + tr("The engine has used up to {} of memory, with everything loaded.").format(
             size(outcome.memory[0]) + (" + %s (GPU)" % size(outcome.memory[1])
-                                       if outcome.memory[1] else ""))
+                                       if outcome.memory[1] > 1e7 else ""))
     return out + _grey(text)
 
 

@@ -16,6 +16,8 @@ from _util import carpeta, check, fin
 from _modelos import base_libre, familia, fotos, propia, ref, usa
 from test_evaluar import C, ondas, tabla
 
+from AnyQt.QtGui import QTextDocument, QTextOption
+
 from Orange.data import DiscreteVariable, Domain, StringVariable, Table
 from Orange.widgets.evaluate.owcalibrationplot import OWCalibrationPlot
 from Orange.widgets.evaluate.owconfusionmatrix import OWConfusionMatrix
@@ -501,6 +503,18 @@ def medidas():
                 w.tabs.setCurrentIndex(i)
                 _qt.eventos()
                 check(w.minimumSizeHint().width() <= 960, "cabe: %d" % w.minimumSizeHint().width())
+            # con el ancho mínimo, ninguna cifra se corta: si no cabe, se desplaza de lado
+            w.resize(w.minimumSizeHint().width(), 480)
+            w.tabs.setCurrentIndex(0)
+            _qt.eventos()
+            doc = QTextDocument()
+            doc.setDefaultFont(w.result_note.font())
+            como = QTextOption()
+            como.setWrapMode(QTextOption.WrapMode.WordWrap)         # como corta QLabel
+            doc.setDefaultTextOption(como)
+            doc.setHtml(texto(w))
+            doc.setTextWidth(w.result_note.contentsRect().width())
+            check(doc.size().width() <= w.result_note.contentsRect().width() + 1, "sin cortar cifras")
             w.hide()
             _qt.cierra(w)
     i18n.set_language("en")

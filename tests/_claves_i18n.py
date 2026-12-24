@@ -20,7 +20,7 @@ LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "S
 
 NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario
                   "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models",
-                  "p < ", "p = ", " (GPU)"}
+                  "p < ", "p = ", " (GPU)", " (%s)"}
 SIGLAS = {"AUC", "MCC", "F1", "sMAPE", "R²", "RMSE"}
 FIJOS = {"_SPANISH", "name", "description", "icon", "keywords", "priority", "__all__"}   # no se traducen
 
@@ -41,7 +41,7 @@ def _llamada(n):
 def _parece_texto(s):
     limpio = s.strip().replace("<b>", "")
     return len(limpio) > 1 and (
-        limpio[0].isupper() or limpio[0] in "(■" and " " in limpio
+        limpio[0].isupper() or limpio[0] in "(■" and (" " in limpio or limpio[-1] == ")")
         or limpio[0] in "{1234567890" and len(re.sub("[^a-z]", "", limpio)) > 1
         or " " in limpio and limpio[0].isalpha()) and not s.startswith("<")
 

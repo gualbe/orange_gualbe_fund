@@ -697,6 +697,7 @@ ES = {
     "How many times all the data is divided again, in another way.":
         "Cuántas veces se vuelven a dividir todos los datos, de otra forma.",
     "Keep together:": "Sin separar:",
+    "(nothing)": "(nada)",
     "Rows with the same value in this column (a patient, a shop…) always go in the same part, and"
     " the column is not used to predict.":
         "Las filas con el mismo valor en esta columna (un paciente, una tienda…) van siempre en "
