@@ -76,7 +76,9 @@ def timm(ruta):
 def timesfm3(ruta):
     from timesfm3 import TimesFM3Forecaster
     m = TimesFM3Forecaster.from_pretrained(ruta, device=DISP, local_files_only=True)
-    out = list(m.predict_batch([SERIES[0], SERIES[1]], horizon=24, return_quantiles=True))
+    # de una en una: juntas, la corta se rellena hasta la larga y su pronóstico cambia. El motor
+    # las agrupa por largura para que no pase
+    out = [o for s in SERIES for o in m.predict_batch([s], horizon=24, return_quantiles=True)]
     return {"punto": np.stack([np.asarray(o.forecast).ravel() for o in out]),
             "cuantiles": np.stack([np.asarray(o.quantiles).reshape(24, -1) for o in out])}
 
