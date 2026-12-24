@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Si usas este software, cítalo con los metadatos de este fichero."
+type: software
+title: "orange_gualbe_fund"
+abstract: "Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining"
+authors:
+  - family-names: "Asencio Cortés"
+    given-names: "Gualberto"
+version: "0.1.0"
+date-released: "2026-12-24"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/gualbe/orange_gualbe_fund"
+url: "https://pypi.org/project/orange-gualbe-fund/"
+keywords:
+  - "Orange Data Mining"
+  - "orange3 add-on"

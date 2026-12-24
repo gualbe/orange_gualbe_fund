@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orange_gualbe_fund"
+version = "0.1.0"
+description = "Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    {name = "Gualberto Asencio Cortés", email = "gualbe@gmail.com"},
+]
+keywords = ["orange3 add-on"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = [
+    "Orange3>=3.32.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/gualbe/orange_gualbe_fund"
+Repository = "https://github.com/gualbe/orange_gualbe_fund"
+Issues = "https://github.com/gualbe/orange_gualbe_fund/issues"
+
+[project.entry-points."orange3.addon"]
+orange_gualbe_fund = "orangecontrib.orange_gualbe_fund"
+
+[project.entry-points."orange.widgets"]
+"Foundation Models" = "orangecontrib.orange_gualbe_fund.widgets"
+
+[project.entry-points."orange.widgets.tutorials"]
+exampletutorials = "orangecontrib.orange_gualbe_fund.tutorials"
+
+[project.entry-points."orange.canvas.help"]
+intersphinx = "orangecontrib.orange_gualbe_fund.widgets:WIDGET_HELP_PATH"
+
+[tool.setuptools.packages.find]
+include = ["orangecontrib*"]
+namespaces = true
+
+[tool.setuptools.package-data]
+"orangecontrib.orange_gualbe_fund.widgets" = ["icons/*.svg"]
+"orangecontrib.orange_gualbe_fund.tutorials" = ["*.ows"]
+"orangecontrib.orange_gualbe_fund" = ["_help/html/**/*"]

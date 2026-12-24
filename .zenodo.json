@@ -1,0 +1,23 @@
+{
+  "title": "orange_gualbe_fund",
+  "upload_type": "software",
+  "description": "<p>Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining</p>\n<p>© 2026 Gualberto Asencio Cortés. Software libre bajo la licencia GPL-3.0-or-later, con los términos adicionales del fichero NOTICE.</p>",
+  "creators": [
+    {
+      "name": "Asencio Cortés, Gualberto"
+    }
+  ],
+  "license": "gpl-3.0-or-later",
+  "language": "spa",
+  "keywords": [
+    "Orange Data Mining",
+    "orange3 add-on"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://pypi.org/project/orange-gualbe-fund/",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
