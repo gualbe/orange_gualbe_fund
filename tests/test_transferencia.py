@@ -127,6 +127,11 @@ prueba("versión de esquema futura", "newer", manifiesto=lambda m: m["version"].
 prueba("número que no es número", manifiesto=lambda m: m["version"].update(number="1"))
 prueba("base que no es la suya", manifiesto=lambda m: m["base"].update(id="otra"))
 prueba("sin manifiesto", quita=["manifest.json"])
+for numero in ("NaN", "Infinity", "-Infinity", "1e999"):
+    crudo_ = BUENO["manifest.json"].replace(b'"mae": 1.0', b'"mae": ' + numero.encode())
+    check(crudo_ != BUENO["manifest.json"], "la medida está")
+    prueba("medida que no es un número: " + numero, "damaged", cambia={"manifest.json": crudo_})
+prueba("texto que no se puede guardar", "damaged", manifiesto=lambda m: m["version"].update(notes="\ud800"))
 prueba("manifiesto que no es JSON", cambia={"manifest.json": b"\xff\xfe"})
 prueba("zip cortado", toca=lambda x: x[:len(x) // 2])
 prueba("no es un zip", toca=lambda x: b"hola")

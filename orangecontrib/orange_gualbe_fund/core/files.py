@@ -52,9 +52,13 @@ def write_atomic(path, data):
         raise
 
 
+def to_json(value):
+    """Como se guarda. ``ValueError`` si lleva NaN, infinitos o texto que no es UTF-8."""
+    return json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False).encode("utf-8")
+
+
 def write_json(path, value):
-    write_atomic(path, json.dumps(value, ensure_ascii=False, indent=1,
-                                  allow_nan=False).encode("utf-8"))
+    write_atomic(path, to_json(value))
 
 
 def read_json(path):

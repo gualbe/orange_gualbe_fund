@@ -132,6 +132,7 @@ def _read_manifest(z):
             raise _Damaged()
         with z.open(info) as f:
             spec = json.loads(f.read(MAX_MANIFEST + 1).decode("utf-8"))
+        fs.to_json(spec)                       # NaN, infinitos...: no se podría guardar
         if spec["format"] > FORMAT:
             raise StoreError("This model needs a newer version of the add-on.")
         m, base = spec["version"], spec["base"]
