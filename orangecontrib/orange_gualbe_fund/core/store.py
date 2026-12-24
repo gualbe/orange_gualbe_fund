@@ -1,0 +1,434 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Almacén de modelos y versiones, común a todas las instalaciones de Orange del usuario.
+
+    objects/ab/abcd…            un fichero por contenido (SHA-256): nunca se repite ni se cambia
+    versions/<id>.json          manifiesto de una versión: qué es, de dónde sale y qué ficheros usa
+    models/<nombre>.json        último número dado a las versiones de un modelo
+    accepted/<clave>.json       condiciones de uso aceptadas, y cuándo
+    downloads/                  descargas a medias, que se pueden seguir
+    leases/                     versiones cargadas ahora mismo por algún proceso
+    engine/                     paquetes del motor (``engine``)
+
+Los ficheros grandes se preparan sin cerrojo. Bajo el cerrojo solo se ponen en su sitio y se
+escribe el manifiesto, que es lo que hace que existan: por eso la limpieza, que también lo
+coge, no puede encontrarse un peso recién llegado y todavía sin dueño.
+"""
+import copy
+import os
+import re
+import shutil
+import stat
+import tempfile
+import time
+import unicodedata
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+
+from ..i18n import LocalizedError
+from . import files as fs
+
+SCHEMA = 1
+DRAFT, VALIDATED, ACTIVE, ARCHIVED = STATES = ("draft", "validated", "active", "archived")
+BASE, OWN = "base", "own"
+_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\Z")
+_SHA = re.compile(r"[0-9a-f]{64}\Z")
+_FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*){0,3}\Z")
+# Con qué contenido se puede guardar una versión: nada que se ejecute al abrirlo
+ALLOWED = (".safetensors", ".json", ".txt", ".md", ".model")
+_FIXED = ("schema", "id", "model", "number", "kind", "files", "created")
+
+
+class StoreError(LocalizedError):
+    """Operación imposible en el almacén (el mensaje dice por qué)."""
+
+
+class LicenceError(StoreError):
+    """Faltan por aceptar unas condiciones de uso: están en ``licence``."""
+
+    def __init__(self, licence):
+        super().__init__("Accept the terms of use of {} before downloading or importing it.",
+                         licence["subject"])
+        self.licence = licence
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def slug(name):
+    text = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:60] or "model"
+
+
+def check_file_name(name):
+    """Ruta relativa sencilla, sin salidas de la carpeta y de un tipo permitido."""
+    if not isinstance(name, str) or not _FILE.match(name) or ".." in name \
+            or not name.lower().endswith(ALLOWED):
+        raise StoreError("The file {} is not allowed in a model.", str(name)[:80])
+    return name
+
+
+def new_manifest(name, adapter, tasks, licence, **more):
+    """Manifiesto de una versión propia, para completarlo y dárselo a ``Store.add``."""
+    out = {"name": name, "kind": OWN, "state": DRAFT, "parent": None, "base": None,
+           "origin": None, "licence": licence, "forbids": [], "adapter": adapter,
+           "options": {}, "tasks": list(tasks), "recipe": {}, "seed": None, "data": None,
+           "libraries": {}, "metrics": [], "notes": "", "imported": None}
+    unknown = set(more) - set(out)
+    if unknown:
+        raise TypeError(sorted(unknown))
+    return dict(out, **more)
+
+
+def check_manifest(m):
+    """Comprueba la forma de un manifiesto, venga del disco o de un zip."""
+    try:
+        if m["schema"] > SCHEMA:
+            raise StoreError("This model needs a newer version of the add-on.")
+        ok = (type(m["schema"]) is int and _ID.match(m["id"]) and _ID.match(m["model"])
+              and type(m["number"]) is int and m["number"] >= 1
+              and m["kind"] in (BASE, OWN) and m["state"] in STATES
+              and isinstance(m["name"], str) and 0 < len(m["name"]) <= 200
+              and all(m[k] is None or _ID.match(m[k]) for k in ("parent", "base"))
+              and isinstance(m["licence"]["id"], str)
+              and isinstance(m["licence"]["subject"], str)
+              and type(m["licence"]["restricted"]) is bool
+              and isinstance(m["adapter"], str) and isinstance(m["options"], dict)
+              and isinstance(m["tasks"], list) and isinstance(m["metrics"], list)
+              and isinstance(m["forbids"], list) and isinstance(m["notes"], str)
+              and isinstance(m["files"], dict) and m["files"])
+        for name, f in m["files"].items() if ok else ():
+            check_file_name(name)
+            ok = ok and _SHA.match(f["sha256"]) and type(f["size"]) is int and f["size"] >= 0
+    except (KeyError, TypeError, AttributeError) as e:
+        raise StoreError("The description of the model is damaged.") from e
+    if not ok:
+        raise StoreError("The description of the model is damaged.")
+    return m
+
+
+class Store:
+    def __init__(self, root=None):
+        self.root = os.path.abspath(root or fs.default_root())
+        self._lock = fs.FileLock(self._path("store.lock"))
+
+    def _path(self, *parts):
+        return os.path.join(self.root, *parts)
+
+    def folder(self, name):
+        path = self._path(name)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    @contextmanager
+    def staging(self):
+        """Carpeta temporal en el mismo disco: mover un fichero de aquí al almacén no copia."""
+        path = tempfile.mkdtemp(dir=self.folder("tmp"))
+        try:
+            yield path
+        finally:
+            shutil.rmtree(path, ignore_errors=True)
+
+    # -- contenido ---------------------------------------------------------------------
+
+    def object_path(self, sha256):
+        if not _SHA.match(sha256):
+            raise StoreError("The description of the model is damaged.")
+        return self._path("objects", sha256[:2], sha256)
+
+    def has(self, sha256, size=None):
+        path = self.object_path(sha256)
+        return os.path.isfile(path) and (size is None or os.path.getsize(path) == size)
+
+    def _adopt(self, path, sha256, size):
+        """Pone un fichero ya comprobado en su sitio. Hay que tener el cerrojo."""
+        target = self.object_path(sha256)
+        if not self.has(sha256, size):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            os.chmod(path, stat.S_IREAD | stat.S_IRGRP | stat.S_IROTH)
+            if os.name == "nt" and os.path.exists(target):
+                os.chmod(target, stat.S_IWRITE)
+            os.replace(path, target)
+
+    # -- versiones ---------------------------------------------------------------------
+
+    def _manifest_path(self, version):
+        if not isinstance(version, str) or not _ID.match(version):
+            raise StoreError("There is no model version {}.", str(version)[:80])
+        return self._path("versions", version + ".json")
+
+    def get(self, version):
+        """Manifiesto de una versión."""
+        try:
+            m = fs.read_json(self._manifest_path(version))
+        except FileNotFoundError:
+            raise StoreError("There is no model version {}.", version) from None
+        except ValueError as e:
+            raise StoreError("The description of the model is damaged.") from e
+        return check_manifest(m)
+
+    def scan(self):
+        """``(manifiestos, dañados)``: uno que no se entiende no esconde a los demás."""
+        good, bad = [], {}
+        folder = self._path("versions")
+        for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            if file.endswith(".json") and not file.startswith("."):
+                try:
+                    good.append(self.get(file[:-5]))
+                except StoreError as e:
+                    if os.path.exists(os.path.join(folder, file)):
+                        bad[file[:-5]] = e
+        good.sort(key=lambda m: (m["model"], m["number"]))
+        return good, bad
+
+    def versions(self, model=None, kind=None):
+        return [m for m in self.scan()[0]
+                if model in (None, m["model"]) and kind in (None, m["kind"])]
+
+    def add(self, manifest, contents, version=None, should_stop=None):
+        """Guarda una versión con sus ficheros ``{nombre: ruta}``, que se mueven al almacén.
+
+        Un valor ``(sha256, size)`` en vez de una ruta es un fichero que ya está guardado.
+        """
+        listed = {}
+        for name, source in contents.items():
+            check_file_name(name)
+            if isinstance(source, tuple):
+                sha, size = source
+            else:
+                sha, size = fs.sha256_file(source, should_stop), os.path.getsize(source)
+            listed[name] = {"sha256": sha, "size": size}
+        with self._lock.held(should_stop):
+            if version is not None and os.path.exists(self._manifest_path(version)):
+                return self.get(version)          # otra ventana la ha guardado antes
+            m = dict(copy.deepcopy(manifest), files=listed, schema=SCHEMA,
+                     id=version or uuid.uuid4().hex, model=slug(manifest["name"]),
+                     created=now(), updated=now())
+            m["number"] = 1
+            check_manifest(m)
+            self._inherit(m)
+            for name, source in contents.items():
+                f = listed[name]
+                if not isinstance(source, tuple):
+                    self._adopt(source, f["sha256"], f["size"])
+                elif not self.has(f["sha256"], f["size"]):
+                    raise StoreError("The file {} of the model is missing. Download it again.",
+                                     name)
+            m["number"] = self._next_number(m["model"])
+            self._write(m)
+        return m
+
+    def _inherit(self, m):
+        """Una versión hereda las restricciones de aquello de lo que sale."""
+        if m["state"] == ACTIVE and m["kind"] == OWN:
+            raise StoreError("Validate this version before activating it.")
+        for key in ("parent", "base"):
+            if m[key] is None:
+                continue
+            above = self.get(m[key])
+            if above["licence"]["restricted"] and not m["licence"]["restricted"]:
+                m["licence"] = copy.deepcopy(above["licence"])
+            m["forbids"] = sorted(set(m["forbids"]) | set(above["forbids"]))
+
+    def _next_number(self, model):
+        path = os.path.join(self.folder("models"), model + ".json")
+        last = max([v["number"] for v in self.versions(model)], default=0)
+        try:
+            last = max(last, int(fs.read_json(path)["last"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        fs.write_json(path, {"last": last + 1})
+        return last + 1
+
+    def _write(self, m):
+        self.folder("versions")
+        fs.write_json(self._manifest_path(m["id"]), m)
+
+    def _edit(self, version, change):
+        with self._lock.held():
+            m = self.get(version)
+            fixed = {k: copy.deepcopy(m[k]) for k in _FIXED}
+            change(m)
+            m.update(fixed, updated=now())
+            self._write(check_manifest(m))
+            return m
+
+    def annotate(self, version, notes):
+        return self._edit(version, lambda m: m.update(notes=str(notes)))
+
+    def add_metrics(self, version, report):
+        """Añade una evaluación: ``{task, metrics, reference, beats_reference, data…}``."""
+        if not isinstance(report, dict) or not report.get("metrics") \
+                or not report.get("reference") \
+                or type(report.get("beats_reference")) is not bool:
+            raise StoreError("An evaluation needs its metrics and those of its reference.")
+        return self._edit(version, lambda m: m["metrics"].append(dict(report, date=now())))
+
+    def set_state(self, version, state):
+        """Cambia el estado. Al activar una versión, la que estaba activa deja de estarlo."""
+        if state not in STATES:
+            raise ValueError(state)
+
+        def change(m):
+            if m["kind"] == BASE and state not in (ACTIVE, ARCHIVED):
+                raise StoreError("A downloaded model can only be active or archived.")
+            if m["kind"] == OWN and state in (VALIDATED, ACTIVE) and not m["metrics"]:
+                raise StoreError("Validate this version before activating it.")
+            m["state"] = state
+
+        with self._lock.held():
+            m = self._edit(version, change)
+            if state == ACTIVE and m["kind"] == OWN:
+                for other in self.versions(m["model"], OWN):
+                    if other["id"] != version and other["state"] == ACTIVE:
+                        self._edit(other["id"], lambda o: o.update(state=VALIDATED))
+        return m
+
+    def children(self, version):
+        """Versiones que necesitan los pesos de esta para funcionar."""
+        return [m for m in self.scan()[0] if m["base"] == version]
+
+    def delete(self, version):
+        """Borra una versión. Sus ficheros se van con ``clean`` si nadie más los usa."""
+        with self._lock.held():
+            m = self.get(version)
+            needed = self.children(version)
+            if needed:
+                raise StoreError("{} needs this model: delete it first.",
+                                 "%s v%d" % (needed[0]["name"], needed[0]["number"]))
+            if m["kind"] == OWN and m["state"] == ACTIVE:
+                raise StoreError("This version is active: activate or archive another first.")
+            if version in fs.Lease.alive(self._path("leases")):
+                raise StoreError("This model is in use now. Close what uses it and try again.")
+            os.remove(self._manifest_path(version))
+
+    # -- uso y limpieza ----------------------------------------------------------------
+
+    def lease(self, version):
+        """Avisa de que esta versión se está usando, hasta ``release()`` o hasta morir."""
+        with self._lock.held():
+            self.get(version)
+            return fs.Lease(self._path("leases"), version)
+
+    def spec(self, version):
+        """Lo que necesita el proceso motor para cargar una versión, con su modelo base."""
+        m = self.get(version)
+        out = {"id": m["id"], "adapter": m["adapter"], "options": m["options"],
+               "files": self._located(m), "delta": None}
+        if m["base"]:
+            base = self.get(m["base"])
+            out.update(files=self._located(base), delta=out["files"],
+                       options={**base["options"], **m["options"]})
+        return out
+
+    def _located(self, m):
+        out = {}
+        for name, f in m["files"].items():
+            if not self.has(f["sha256"], f["size"]):
+                raise StoreError("The file {} of the model is missing. Download it again.", name)
+            out[name] = {"path": self.object_path(f["sha256"]), "sha256": f["sha256"]}
+        return out
+
+    def verify(self, version, should_stop=None):
+        """Nombres de los ficheros de una versión que faltan o han cambiado.
+
+        Lo dañado se quita, para que volver a descargarlo lo reponga.
+        """
+        wrong = []
+        for name, f in self.get(version)["files"].items():
+            path = self.object_path(f["sha256"])
+            if os.path.isfile(path) and fs.sha256_file(path, should_stop) == f["sha256"]:
+                continue
+            wrong.append(name)
+            if os.path.isfile(path):
+                with self._lock.held(should_stop):
+                    _drop(path)
+        return wrong
+
+    def restore(self, version, name, path):
+        """Repone un fichero que faltaba, si es exactamente el que era."""
+        f = self.get(version)["files"][name]
+        if fs.sha256_file(path) != f["sha256"]:
+            raise StoreError("The downloaded file does not match its checksum.")
+        with self._lock.held():
+            self._adopt(path, f["sha256"], f["size"])
+
+    def _objects(self):
+        for folder, _, names in os.walk(self._path("objects")):
+            for name in names:
+                if _SHA.match(name):
+                    yield name, os.path.join(folder, name)
+
+    def clean(self, downloads_older_than=30 * 86400):
+        """Borra el contenido que ninguna versión usa. Devuelve los bytes recuperados.
+
+        Si algún manifiesto no se entiende (dañado, o de una versión más nueva del add-on), no
+        se sabe qué pesos usa, así que no se borra ninguno.
+        """
+        freed = 0
+        with self._lock.held():
+            good, bad = self.scan()
+            if bad:
+                raise StoreError("Nothing was cleaned: the description of {} cannot be read.",
+                                 sorted(bad)[0])
+            used = {f["sha256"] for m in good for f in m["files"].values()}
+            for sha, path in list(self._objects()):
+                if sha not in used:
+                    freed += _drop(path)
+            old = time.time() - downloads_older_than
+            for folder in ("downloads", "tmp"):
+                base = self._path(folder)
+                for name in os.listdir(base) if os.path.isdir(base) else []:
+                    path = os.path.join(base, name)
+                    if os.path.getmtime(path) < old:
+                        freed += _drop(path)
+        return freed
+
+    def usage(self):
+        """Bytes por versión: ``own``, lo que se recuperaría al borrarla; ``total``, lo que usa."""
+        good = self.scan()[0]
+        owners = {}
+        for m in good:
+            for f in m["files"].values():
+                owners.setdefault(f["sha256"], set()).add(m["id"])
+        size = lambda m, only: sum(
+            {f["sha256"]: f["size"] for f in m["files"].values()
+             if not only or len(owners[f["sha256"]]) == 1}.values())
+        return {m["id"]: {"own": size(m, True), "total": size(m, False)} for m in good}
+
+    # -- condiciones de uso --------------------------------------------------------------
+
+    def _acceptance(self, licence):
+        key = "%s--%s--%s" % (slug(licence["subject"]), slug(licence["id"]),
+                              str(licence.get("text_id") or "")[:12])
+        return os.path.join(self.folder("accepted"), key + ".json")
+
+    def is_accepted(self, licence):
+        """Si el usuario aceptó estas condiciones (este mismo texto) para este modelo."""
+        return not licence["restricted"] or os.path.exists(self._acceptance(licence))
+
+    def accept(self, licence):
+        """Apunta que el usuario acepta las condiciones. Solo debe llamarlo su clic."""
+        fs.write_json(self._acceptance(licence), {"licence": licence, "date": now()})
+
+    def require_accepted(self, licence):
+        if not self.is_accepted(licence):
+            raise LicenceError(licence)
+
+
+def _drop(path):
+    size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs_ in os.walk(path) for f in fs_) \
+        if os.path.isdir(path) else os.path.getsize(path)
+    try:
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        else:
+            if os.name == "nt":
+                os.chmod(path, stat.S_IWRITE)
+            os.remove(path)
+    except OSError:                # en Windows, un fichero abierto no se puede borrar
+        return 0
+    return size
