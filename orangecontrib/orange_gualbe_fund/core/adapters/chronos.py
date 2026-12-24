@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Chronos-2 y Chronos-3, de Amazon (biblioteca ``chronos-forecasting``)."""
+import numpy as np
+
+from .base import Loaded
+from .series import SeriesAdapter
+
+SMALL = 20000                 # valores: por debajo no compensa la GPU
+
+
+class Chronos(SeriesAdapter):
+    can = ("predict", "embed", "fit")
+    OPTIONS = {"batch_size": int, "context_length": int, "cross_learning": bool}
+
+    def wants_gpu(self, gpu, options, params, arrays):
+        # la biblioteca de Chronos-3 usa float64, que la GPU de Apple no tiene
+        if gpu == "mps" and options.get("generation") != 2:
+            return False
+        return sum(a.size for n, a in arrays.items()) > SMALL
+
+    def load(self, folder, delta, options, part, device, ctx):
+        from chronos import BaseChronosPipeline
+        self._no_delta(delta)
+        pipeline = BaseChronosPipeline.from_pretrained(folder, device_map=device,
+                                                       local_files_only=True)
+        return Loaded(pipeline.model, device, pipeline)
+
+    def _inputs(self, params, arrays):
+        past_names, future_names = params.get("past") or [], params.get("future") or []
+        out = []
+        for y, past, future in self.items(params, arrays):
+            item = {"target": y}
+            if past is not None:
+                item["past_covariates"] = dict(zip(past_names, past.astype(np.float32)))
+            if future is not None:
+                item["future_covariates"] = dict(zip(future_names, future.astype(np.float32)))
+            out.append(item if past_names else y)
+        return out
+
+    def predict(self, model, params, arrays, ctx):
+        levels, pipeline = self.levels(params), model.extra
+        self.warn_levels(levels, pipeline.quantiles, ctx)
+        q, point = pipeline.predict_quantiles(
+            self._inputs(params, arrays), prediction_length=params["horizon"],
+            quantile_levels=levels, **self.options(params))
+        return self.result(levels, [np.asarray(v) for v in q], [np.asarray(v) for v in point])
+
+    def embed(self, model, params, arrays, ctx):
+        """Media de los tramos de cada variable."""
+        options = {k: v for k, v in self.options(params).items() if k != "cross_learning"}
+        parts, _ = model.extra.embed([y for y, _, _ in self.items(dict(params, horizon=1, past=[],
+                                                                       future=[]), arrays)],
+                                     **options)
+        out = np.concatenate([p.float().cpu().numpy()[:, :-2].mean(1) for p in parts])
+        return {}, {"embedding": out}

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Parte pública del núcleo: lo que usan los widgets y otros add-ons.
+
+No importa Qt ni PyTorch. Lo que no está aquí puede cambiar sin avisar.
+"""
+from .core.cancel import Cancelled  # noqa: F401
+from .core.catalog import (CLASSIFICATION, EMBEDDING, FORECAST, IMAGE, REGRESSION,  # noqa: F401
+                           SERIES, TABLE, ZERO_SHOT, Catalog, Entry, Licence)
+from .core.client import Answer, Client, WorkerDied, WorkerError  # noqa: F401
+from .core.adapters.base import ModelError  # noqa: F401
+from .core.engine import (DAMAGED, MISSING, OUTDATED, READY, UNSUPPORTED,  # noqa: F401
+                          Engine, EngineError, Plan)
+from .core.files import BusyError, fingerprint  # noqa: F401
+from .core.http import Http, SourceError, Unreachable  # noqa: F401
+from .core.models import Models, Series  # noqa: F401
+from .core.sources import LoginRequired, anatomy, describe, missing, search  # noqa: F401
+from .core.store import (ACTIVE, ARCHIVED, BASE, DRAFT, OWN, VALIDATED,  # noqa: F401
+                         LicenceError, Store, StoreError, new_manifest)
+from .core.transfer import EXTENSION  # noqa: F401
+from .i18n import LocalizedError, LocalizedMessage, msg_text  # noqa: F401
+
+VERSION = 1                   # sube si algo de esto deja de ser compatible
