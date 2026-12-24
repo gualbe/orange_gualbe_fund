@@ -147,5 +147,192 @@ def localized(value):
 # en el código (widgets y núcleo).
 # --------------------------------------------------------------------------
 ES = {
-    "Cancelled.": "Cancelado.",
+    "Cancelled.":
+        "Cancelado.",
+    "The engine closed unexpectedly ({}). Try again: it starts by itself.":
+        "El motor se ha cerrado de forma inesperada ({}). Vuelve a intentarlo: arranca solo.",
+    "The engine does not start.":
+        "El motor no arranca.",
+    "The model failed: {}":
+        "El modelo ha fallado: {}",
+    "Downloading the engine…":
+        "Descargando el motor…",
+    "Installing the engine…":
+        "Instalando el motor…",
+    "Checking the engine…":
+        "Comprobando el motor…",
+    "There is no engine yet for this system and version of Python ({}).":
+        "Todavía no hay motor para este sistema y esta versión de Python ({}).",
+    "The engine is damaged: repair it.":
+        "El motor está dañado: repáralo.",
+    "The engine is not installed.":
+        "El motor no está instalado.",
+    "The engine is in use now. Close what uses it and try again.":
+        "El motor se está usando ahora. Cierra lo que lo usa y vuelve a intentarlo.",
+    "The engine needs macOS {} or later.":
+        "El motor necesita macOS {} o posterior.",
+    "There is not enough free space: {} MB are needed.":
+        "No hay espacio libre suficiente: hacen falta {} MB.",
+    "The package {} is not valid.":
+        "El paquete {} no es válido.",
+    "The engine does not work on this computer: {}":
+        "El motor no funciona en este ordenador: {}",
+    "The engine could not be repaired: delete it and install it again.":
+        "No se ha podido reparar el motor: bórralo y vuelve a instalarlo.",
+    "Another Orange window is using the models folder. Try again in a moment.":
+        "Otra ventana de Orange está usando la carpeta de modelos. Vuelve a intentarlo dentro "
+        "de un momento.",
+    "The server sent an answer that cannot be read.":
+        "El servidor ha enviado una respuesta que no se puede leer.",
+    "The server answered with error {}.":
+        "El servidor ha respondido con el error {}.",
+    "The connection was lost.":
+        "Se ha perdido la conexión.",
+    "Too many redirects.":
+        "Demasiadas redirecciones.",
+    "The author of this model asks for an account: get it from its page.":
+        "El autor de este modelo pide una cuenta: consíguelo desde su página.",
+    "No connection with {}.":
+        "No hay conexión con {}.",
+    "The downloaded file does not match its checksum.":
+        "El fichero descargado no coincide con su huella.",
+    "The address {} is not allowed.":
+        "La dirección {} no está permitida.",
+    "The file is larger than {} MB.":
+        "El fichero ocupa más de {} MB.",
+    "The server cannot continue this download. Delete it and start again.":
+        "El servidor no puede continuar esta descarga. Bórrala y empieza de nuevo.",
+    "The connection was lost. What was downloaded is kept: try again to continue.":
+        "Se ha perdido la conexión. Lo descargado se conserva: vuelve a intentarlo para seguir.",
+    "The size of {} is not the declared one.":
+        "El tamaño de {} no es el declarado.",
+    "There are no series.":
+        "No hay series.",
+    "This model cannot do that.":
+        "Este modelo no puede hacer eso.",
+    "The covariates of series {} do not match it.":
+        "Las covariables de la serie {} no encajan con ella.",
+    "The weights file is damaged.":
+        "El fichero de pesos está dañado.",
+    "{} is not the name of a model.":
+        "{} no es el nombre de un modelo.",
+    "{} is obtained by signing in with its authors.":
+        "{} se consigue iniciando sesión con sus autores.",
+    "The add-on does not know how to use {} yet.":
+        "El add-on todavía no sabe usar {}.",
+    "Install the engine before downloading {}.":
+        "Instala el motor antes de descargar {}.",
+    "{} is not a model for tables, series or images.":
+        "{} no es un modelo para tablas, series o imágenes.",
+    "{} does not offer its weights in a safe format.":
+        "{} no ofrece sus pesos en un formato seguro.",
+    "{} has no weights to download.":
+        "{} no tiene pesos que descargar.",
+    "Accept the terms of use of {} before downloading or importing it.":
+        "Acepta las condiciones de uso de {} antes de descargarlo o importarlo.",
+    "The file {} is not allowed in a model.":
+        "El fichero {} no está permitido en un modelo.",
+    "The description of the model is damaged.":
+        "La descripción del modelo está dañada.",
+    "This model needs a newer version of the add-on.":
+        "Este modelo necesita una versión más nueva del add-on.",
+    "There is no model version {}.":
+        "No existe la versión de modelo {}.",
+    "Validate this version before activating it.":
+        "Valida esta versión antes de activarla.",
+    "An evaluation needs its metrics and those of its reference.":
+        "Una evaluación necesita sus métricas y las de su referencia.",
+    "A downloaded model can only be active or archived.":
+        "Un modelo descargado solo puede estar activo o archivado.",
+    "{} needs this model: delete it first.":
+        "{} necesita este modelo: bórralo antes.",
+    "This version is active: activate or archive another first.":
+        "Esta versión está activa: activa otra o archívala antes.",
+    "This model is in use now. Close what uses it and try again.":
+        "Este modelo se está usando ahora. Cierra lo que lo usa y vuelve a intentarlo.",
+    "The file {} of the model is missing. Download it again.":
+        "Falta el fichero {} del modelo. Vuelve a descargarlo.",
+    "Nothing was cleaned: the description of {} cannot be read.":
+        "No se ha limpiado nada: no se puede leer la descripción de {}.",
+    "This version needs the model {}: download it first.":
+        "Esta versión necesita el modelo {}: descárgalo antes.",
+    "The file is damaged or is not an exported model.":
+        "El fichero está dañado o no es un modelo exportado.",
+    "The file contains something that should not be there: {}.":
+        "El fichero contiene algo que no debería estar: {}.",
+    "The licence of this model ({}) does not let you share it: keep this file for your own use.":
+        "La licencia de este modelo ({}) no permite compartirlo: guarda este fichero solo para "
+        "tu uso.",
+    "To use this file, the other computer needs the model {}.":
+        "Para usar este fichero, el otro ordenador necesita el modelo {}.",
+    "The file {} does not match its checksum.":
+        "El fichero {} no coincide con su huella.",
+    "These are not the original weights of {}.":
+        "Estos no son los pesos originales de {}.",
+    "This model has a restricted licence ({}): it also applies to whoever receives this file.":
+        "Este modelo tiene una licencia restringida ({}): también obliga a quien reciba este "
+        "fichero.",
+    "The file {} of the model is damaged. Download it again.":
+        "El fichero {} del modelo está dañado. Vuelve a descargarlo.",
+    "Loading the model…":
+        "Cargando el modelo…",
+    "Computing…":
+        "Calculando…",
+    "This computer has no GPU that the engine can use.":
+        "Este ordenador no tiene una GPU que el motor pueda usar.",
+    "The GPU could not do it, so the processor was used.":
+        "La GPU no ha podido hacerlo, así que se ha usado el procesador.",
+    "The GPU has run out of memory: use the processor, or less data at once.":
+        "La GPU se ha quedado sin memoria: usa el procesador, o menos datos a la vez.",
+    "The weights file cannot be opened safely.":
+        "El fichero de pesos no se puede abrir de forma segura.",
+    "This model works best with at least {} rows, and there are {}.":
+        "Este modelo funciona mejor con al menos {} filas, y hay {}.",
+    "This model works best with up to {} rows, and there are {}.":
+        "Este modelo funciona mejor con hasta {} filas, y hay {}.",
+    "This model works best with up to {} columns, and there are {}.":
+        "Este modelo funciona mejor con hasta {} columnas, y hay {}.",
+    "This model works with up to {} classes, and there are {}.":
+        "Este modelo funciona con hasta {} clases, y hay {}.",
+    "This model only looks at the last {} steps, and there are {}.":
+        "Este modelo solo mira los últimos {} pasos, y hay {}.",
+    "This model works best with horizons of up to {} steps, and {} are asked for.":
+        "Este modelo funciona mejor con horizontes de hasta {} pasos, y se piden {}.",
+    "The model returned predictions that are not numbers.":
+        "El modelo ha devuelto predicciones que no son números.",
+    "The option {} is not valid for this model.":
+        "La opción {} no es válida para este modelo.",
+    "There are no images.":
+        "No hay imágenes.",
+    "None of the images can be opened: {}":
+        "No se puede abrir ninguna de las imágenes: {}",
+    "The horizon must be at least 1.":
+        "El horizonte debe ser al menos 1.",
+    "The past values of a future covariate are missing.":
+        "Faltan los valores pasados de una covariable futura.",
+    "The quantiles must be between 0 and 1.":
+        "Los cuantiles deben estar entre 0 y 1.",
+    "This model was trained with quantiles from {} to {}: those outside use the nearest one.":
+        "Este modelo se entrenó con cuantiles de {} a {}: los que quedan fuera usan el más "
+        "cercano.",
+    "Series {} is too short: it needs at least {} steps.":
+        "La serie {} es demasiado corta: necesita al menos {} pasos.",
+    "Series {} has no valid values.":
+        "La serie {} no tiene valores válidos.",
+    "At least two class names are needed.":
+        "Hacen falta al menos dos nombres de clase.",
+    "The library of the engine cannot open this version of the model.":
+        "La biblioteca del motor no puede abrir esta versión del modelo.",
+    "The training and test data do not match.":
+        "Los datos de entrenamiento y de prueba no encajan.",
+    "The data has no features.":
+        "Los datos no tienen atributos.",
+    "The model needs at least two rows with a known target.":
+        "El modelo necesita al menos dos filas con el objetivo conocido.",
+    "This model does not give prediction intervals.":
+        "Este modelo no da intervalos de predicción.",
+    "The training data has only one class, so it is always predicted.":
+        "Los datos de entrenamiento solo tienen una clase, así que siempre se predice esa.",
+    "TabPFN is not available yet: it needs to sign in with its authors.":
+        "TabPFN todavía no está disponible: necesita iniciar sesión con sus autores.",
 }

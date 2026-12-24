@@ -98,8 +98,11 @@ class Client:
             self._send({"type": "request", "id": number, "op": op, "params": params or {}},
                        arrays, should_stop)
             return self._wait(number, progress, should_stop)
-        except BaseException:
+        except BaseException as e:
             if self.pid is None:
+                self._reap()
+            elif not isinstance(e, (WorkerError, Cancelled)):
+                self._kill()          # ha fallado este lado: que no siga calculando para nadie
                 self._reap()
             raise
         finally:
@@ -234,8 +237,8 @@ class Client:
                 cause = signal.Signals(-code).name
             except ValueError:
                 cause = "signal %d" % -code
-        elif not cause:
-            cause = "exit code %s" % code
+        else:
+            cause = "exit code %s%s" % (code, ": " + cause if cause else "")
         return WorkerDied("The engine closed unexpectedly ({}). Try again: it starts by itself.",
                           cause, cause=cause)
 

@@ -160,6 +160,21 @@ def proceso():
     lanza(api.Cancelled, lambda: pide(should_stop=parar), "cancelar una predicción")
     print("     tarda %.2f s en parar; mismo proceso: %s" % (time.time() - t - 3,
                                                              m.client.pid == pid))
+    if m.client.request("probe", {"part": "base"}).data["devices"] != ["cpu"]:
+        t = time.time()
+        lanza(api.Cancelled, lambda: m.predict_table(
+            v, x, y, n, "classification", classes=2, device="gpu", should_stop=lambda:
+            time.time() > t + 2.5), "cancelar en la GPU")
+        print("     tarda %.2f s en parar" % (time.time() - t - 2.5))
+        poca = api.Models(RAIZ, gpu_memory_gb=.3)
+        kw = dict(classes=2)
+        lanza(api.WorkerError, lambda: poca.predict_table(
+            v, x[:2500], y[:2500], n[:500], "classification", device="gpu", **kw),
+              "límite de memoria de la GPU", "run out of memory")
+        r = poca.predict_table(v, x[:2500], y[:2500], n[:500], "classification", **kw)
+        check(r.device == "cpu" and len(r.warnings) == 1,
+              "en automático sigue en el procesador y avisa: %s" % [str(w) for w in r.warnings])
+        poca.close()
     pid = m.client.pid
     m.close()
     check(espera(lambda: not vivo(pid)), "al cerrar no queda proceso")

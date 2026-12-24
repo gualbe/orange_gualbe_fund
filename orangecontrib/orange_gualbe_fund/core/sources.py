@@ -178,22 +178,25 @@ def download(store: Store, entry: Entry, http: Http = None, client=None, progres
         raise StoreError("There is not enough free space: {} MB are needed.", todo >> 20)
     folder = store.folder("downloads")
     done, paths = 0, {}
-    for f in entry.files:
+    wanted = [f for f in entry.files if not damaged or f.target in damaged
+              or any(n.startswith(f.target + ".") for n in damaged)]     # los convertidos
+    total = sum(f.size for f in wanted)
+    for f in wanted:
         plain = ":" not in f.digest and not f.convert
         if plain and store.has(f.digest, f.size):
             paths[f.path] = (f.digest, f.size)
         else:
             path = os.path.join(folder, f.digest.replace(":", "-"))
             http.download(entry.url(f), path, f.size, f.digest,
-                          progress and (lambda n, base=done: progress(base + n, entry.size)),
+                          progress and (lambda n, base=done: progress(base + n, total)),
                           should_stop)
             paths[f.path] = path
         done += f.size
         if progress:
-            progress(done, entry.size)
+            progress(done, total)
     with store.staging() as tmp:
         contents = {}
-        for n, f in enumerate(entry.files):
+        for n, f in enumerate(wanted):
             if f.convert:
                 target = os.path.join(tmp, str(n))
                 os.mkdir(target)
@@ -203,9 +206,8 @@ def download(store: Store, entry: Entry, http: Http = None, client=None, progres
                 contents[f.target] = paths[f.path]
         if damaged:
             for name in damaged:
-                source = contents[name]
-                if not isinstance(source, tuple):
-                    store.restore(entry.version_id, name, source)
+                if not isinstance(contents[name], tuple):
+                    store.restore(entry.version_id, name, contents[name])
             m = store.get(entry.version_id)
         else:
             m = store.add(new_manifest(

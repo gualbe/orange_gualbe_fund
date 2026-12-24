@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Gualberto Asencio Cortés
+# Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
+"""Motor, modelos y servidor de mentira: los tests ni usan la red ni instalan PyTorch.
+
+El proceso motor es el de verdad; lo falso son las bibliotecas que carga. La de Chronos hace lo
+que diga el ``config.json`` del modelo: responder, tardar, escribir por la salida o morirse.
+"""
+import hashlib
+import io
+import json
+import os
+import re
+import struct
+import zipfile
+
+import numpy as np
+
+_NUMPY = os.path.dirname(os.path.dirname(os.path.abspath(np.__file__)))
+_VACIOS = ("torchvision", "transformers", "safetensors", "tabicl", "timm", "peft", "timesfm3",
+           "timesfm3/torch", "tabfm", "xgboost")
+_PAQUETES = ("torch", "torchvision", "transformers", "safetensors", "tabicl",
+             "chronos-forecasting", "timm", "peft", "timesfm", "tabfm", "xgboost", "numpy",
+             "scikit-learn")
+CODIGO = {
+    # el numpy de Orange, y solo él
+    "numpy/__init__.py": "import sys\nsys.path.insert(0, %r)\ndel sys.modules['numpy']\n"
+                         "import numpy\nsys.path.remove(%r)\n" % (_NUMPY, _NUMPY),
+    "torch/__init__.py": """
+import numpy as np
+from . import nn
+def arange(n, device=None): return np.arange(n)
+class _No:
+    @staticmethod
+    def is_available(): return False
+cuda = _No
+class backends: mps = _No
+""",
+    "torch/nn.py": """
+class Layer:
+    def __init__(self): self.hooks = []
+    def register_forward_pre_hook(self, f):
+        self.hooks.append(f); hooks = self.hooks
+        class Hook:
+            def remove(self): hooks.remove(f)
+        return Hook()
+    def __call__(self):
+        for h in list(self.hooks): h(self, ())
+class ModuleList(list): pass
+class Net:
+    def __init__(self): self.layers = ModuleList([Layer()])
+    def modules(self): return [self, self.layers]
+""",
+    "chronos/__init__.py": """
+import json, os, sys, time
+import numpy as np
+from torch import nn
+class BaseChronosPipeline:
+    quantiles = [.1, .5, .9]
+    @classmethod
+    def from_pretrained(cls, folder, device_map=None, local_files_only=None):
+        self = cls(); self.model = nn.Net()
+        with open(os.path.join(folder, "config.json")) as f: self.config = json.load(f)
+        assert os.path.exists(os.path.join(folder, "model.safetensors"))
+        return self
+    def predict_quantiles(self, inputs, prediction_length, quantile_levels, **kw):
+        c = self.config
+        print("ruido por la salida"); sys.stdout.flush(); os.write(1, b"mas ruido\\n")
+        if c.get("socket"):
+            import socket; socket.create_connection(("example.com", 443), 2)
+        if c.get("muere"): os._exit(7)
+        if c.get("falla"): raise ValueError(c["falla"])
+        end = time.monotonic() + c.get("tarda", 0)
+        while time.monotonic() < end:
+            time.sleep(.01)
+            if not c.get("sordo"): self.model.layers[0]()
+        q, m = [], []
+        for y in inputs:
+            y = y["target"] if isinstance(y, dict) else y
+            last = np.nan_to_num(y[:, -1:]) + c.get("suma", 0)
+            if c.get("nan"): last = last * np.nan
+            m.append(np.repeat(last, prediction_length, 1))
+            q.append(m[-1][:, :, None] + np.array(quantile_levels) - .5)
+        return q, m
+"""}
+
+
+def ficheros_motor():
+    """``{ruta: contenido}`` de los paquetes falsos."""
+    out = {n + "/__init__.py": "" for n in _VACIOS}
+    out.update(CODIGO)
+    for p in _PAQUETES:
+        out["%s-1.0.dist-info/METADATA" % p.replace("-", "_")] = \
+            "Metadata-Version: 2.1\nName: %s\nVersion: 1.0\n" % p
+    return out
+
+
+def sitio(ruta):
+    """Carpeta de paquetes falsos, ya desempaquetada."""
+    for n, texto in ficheros_motor().items():
+        p = os.path.join(ruta, n)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(texto)
+    return ruta
+
+
+def rueda(ficheros):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, texto in ficheros.items():
+            z.writestr(n, texto)
+    return out.getvalue()
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def safetensors(**tensores):
+    """Un fichero safetensors con matrices float32."""
+    cabecera, datos = {}, b""
+    for n, a in tensores.items():
+        b = np.asarray(a, dtype="<f4").tobytes()
+        cabecera[n.replace("__", ".")] = {"dtype": "F32", "shape": list(np.shape(a)),
+                                          "data_offsets": [len(datos), len(datos) + len(b)]}
+        datos += b
+    h = json.dumps(cabecera).encode()
+    return struct.pack("<Q", len(h)) + h + datos
+
+
+class Respuesta:
+    def __init__(self, codigo, cuerpo=b"", cabeceras=None, corta=None):
+        self.status_code, self.cuerpo, self.headers = codigo, cuerpo, cabeceras or {}
+        self.corta = corta
+
+    def iter_content(self, n):
+        import requests
+        cuerpo = self.cuerpo if self.corta is None else self.cuerpo[:self.corta]
+        for i in range(0, len(cuerpo), n):
+            yield cuerpo[i:i + n]
+        if self.corta is not None:
+            raise requests.ConnectionError("cortada")
+
+    def close(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        pass
+
+
+class Servidor:
+    """Sesión de requests falsa: ``{url: bytes | Respuesta | lista (una por petición)}``."""
+
+    def __init__(self, contenido):
+        self.contenido, self.pedidas = dict(contenido), []
+
+    def request(self, method, url, headers=None, **kw):
+        self.pedidas.append((url, dict(headers or {})))
+        assert method == "GET" and kw["allow_redirects"] is False
+        r = self.contenido.get(url, Respuesta(404))
+        if isinstance(r, list):
+            r = r.pop(0) if len(r) > 1 else r[0]
+        if isinstance(r, Exception):
+            raise r
+        if isinstance(r, Respuesta) and r.corta is None:
+            return r
+        corta, r = (r.corta, r.cuerpo) if isinstance(r, Respuesta) else (None, r)
+        rango = re.match(r"bytes=(\d+)-(\d*)", (headers or {}).get("Range", ""))
+        if rango:
+            a, b = int(rango[1]), int(rango[2]) + 1 if rango[2] else len(r)
+            return Respuesta(206, r[a:b], corta=corta)
+        return Respuesta(200, r, corta=corta)
