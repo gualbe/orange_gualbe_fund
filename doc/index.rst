@@ -9,6 +9,8 @@ orange_gualbe_fund
 
    - **Model Explorer** shows the available models, what they are for, how big they are and
      under which terms, and downloads and tries them.
+   - **Foundation Learner** classifies or predicts values, from tables or images, and works in
+     Test & Score and Predictions.
 
    **The engine.** These models need libraries that Orange does not include. The add-on installs
    them apart, in its own folder, when you press **Install**: about 230 MB to download and 0.9 GB
@@ -30,6 +32,8 @@ orange_gualbe_fund
 
    - **Model Explorer** enseña los modelos que hay, para qué sirven, cuánto ocupan y con qué
      condiciones, y los descarga y los prueba.
+   - **Foundation Learner** clasifica o predice valores, con tablas o imágenes, y funciona en
+     Test & Score y Predictions.
 
    **El motor.** Estos modelos necesitan bibliotecas que Orange no trae. El add-on las instala
    aparte, en su propia carpeta, cuando pulsas **Instalar**: unos 230 MB de descarga y 0,9 GB en
@@ -47,6 +51,7 @@ orange_gualbe_fund
    :caption: Widgets
 
    widgets/modelexplorer
+   widgets/foundationlearner
 
 .. toctree::
    :maxdepth: 1

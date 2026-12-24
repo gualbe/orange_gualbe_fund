@@ -18,3 +18,5 @@ Primera versión (en construcción, sin publicar).
 - **Model Explorer**: los modelos en fichas y en un mapa, con sus condiciones de uso, filtros, búsqueda en
   Hugging Face, radiografía de sus capas, descarga con pausa y «Probar con mis datos» junto a referencias
   sencillas. El motor se instala, se repara y se borra desde aquí.
+- **Foundation Learner**: clasificar y predecir valores con tablas o imágenes. Funciona en Test & Score, Test &
+  Score Pro y Predictions, y se guarda con la referencia al modelo, no con sus pesos.

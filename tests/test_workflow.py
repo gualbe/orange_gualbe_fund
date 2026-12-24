@@ -23,8 +23,9 @@ from orangewidget.workflow.discovery import WidgetDiscovery
 from orangewidget.workflow.widgetsscheme import WidgetsScheme
 
 NUESTRO = "orangecontrib.orange_gualbe_fund"
-MODULOS = ["_fuente", "Orange.widgets.data.owtable"] + [
-    NUESTRO + ".widgets.ow" + m for m in ("modelexplorer",)]
+MODULOS = ["_fuente", "Orange.widgets.data.owtable", "Orange.widgets.evaluate.owtestandscore",
+           "Orange.widgets.evaluate.owpredictions"] + [
+    NUESTRO + ".widgets.ow" + m for m in ("modelexplorer", "foundationlearner")]
 # lo que un widget de Orange redefine a propósito
 A_PROPOSITO = {"Error", "Warning", "Information", "Inputs", "Outputs", "name", "description",
                "icon", "priority", "keywords", "settingsHandler", "sizeHint", "handleNewSignals",
@@ -70,7 +71,13 @@ def main():
     check(not errores, "el lienzo crea los widgets sin errores")
     for de, salida, a, entrada in (
             ("OWFuente", "Data", "OWModelExplorer", "Data"),
-            ("OWModelExplorer", "Catalogue", "OWTable", "Data")):
+            ("OWModelExplorer", "Catalogue", "OWTable", "Data"),
+            ("OWModelExplorer", "Foundation Model", "OWFoundationLearner", "Foundation Model"),
+            ("OWFuente", "Data", "OWFoundationLearner", "Data"),
+            ("OWFuente", "Data", "OWTestAndScore", "Data"),
+            ("OWFuente", "Data", "OWPredictions", "Data"),
+            ("OWFoundationLearner", "Learner", "OWTestAndScore", "Learner"),
+            ("OWFoundationLearner", "Model", "OWPredictions", "Predictors")):
         s.add_link(SchemeLink(nodos[de], nodos[de].output_channel(salida),
                               nodos[a], nodos[a].input_channel(entrada)))
     explora = el(s, "OWModelExplorer")
@@ -79,6 +86,28 @@ def main():
     explora.try_model()
     check(hasta(lambda: explora.task is None) and "Logistic" in explora.trial_note.text(),
           "Model Explorer prueba un modelo dentro del workflow")
+    aprende, prueba = el(s, "OWFoundationLearner"), el(s, "OWTestAndScore")
+    predice = el(s, "OWPredictions")
+    check(hasta(lambda: aprende.outcome is not None) and aprende.given.key == "tabiclv2",
+          "Foundation Learner usa el modelo elegido en Model Explorer")
+
+    def evaluado():
+        filas = list(prueba.learners.values())
+        return len(filas) == 1 and filas[0].results is not None
+    check(hasta(evaluado) and not list(prueba.learners.values())[0].results.value.failed[0],
+          "Test & Score lo evalúa")
+    check(hasta(lambda: predice.predictors and predice.predictors[0].results is not None and
+                not isinstance(predice.predictors[0].results, str)), "Predictions lo usa")
+    # parar Test & Score a mitad, como al cambiar los datos
+    modelos.client.tarda = .5
+    prueba._invalidate()
+    prueba.commit()
+    hasta(lambda: len(modelos.client.pedidos) > 60, 2)
+    antes = time.monotonic()
+    prueba.cancel()
+    modelos.client.tarda = 0
+    hasta(lambda: prueba._OWTestAndScore__task is None, 5)
+    check(time.monotonic() - antes < 3, "Test & Score se puede parar a mitad")
 
     archivo = io.BytesIO()
     s.sync_node_properties()
@@ -107,7 +136,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        usa("tabiclv2")
+        modelos = usa("tabiclv2")
         main()
     except Exception:
         check(False, traceback.format_exc())      # main() cambia el excepthook

@@ -156,7 +156,10 @@ def guardar():
     lanza(api.ModelError, lambda: otro.__setstate__(dict(estado, fund_format=99)),
           "un formato más nuevo", "newer version")
     usa()                                     # otro ordenador, sin ese modelo
-    lanza(api.StoreError, lambda: pickle.loads(b)(iris), "en un equipo sin el modelo, lo dice")
+    lanza(api.ModelError, lambda: pickle.loads(b)(iris), "en un equipo sin el modelo, lo dice",
+          "get it in Model Explorer")
+    usa("tabiclv2", motor=api.MISSING)
+    lanza(api.ModelError, lambda: pickle.loads(b)(iris), "y sin el motor", "engine")
 
 
 def con_imagenes():

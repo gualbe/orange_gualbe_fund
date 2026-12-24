@@ -92,6 +92,30 @@ ES = {
         "Sus autores piden además iniciar sesión en su web y aceptar allí la licencia. Su propia "
         "biblioteca abre tu navegador; este add-on ni ve ni guarda tu contraseña.",
     "I accept these terms": "Acepto estas condiciones",
+    "The workflow was saved with another revision of this model.":
+        "El flujo se guardó con otra revisión de este modelo.",
+    # - Foundation Learner -
+    "Options": "Opciones",
+    "Name": "Nombre",
+    "Name:": "Nombre:",
+    "Run on:": "Calcular en:",
+    "The fastest": "Lo más rápido",
+    "Graphics card": "Tarjeta gráfica",
+    "Processor": "Procesador",
+    "Images:": "Imágenes:",
+    "Try it with these data": "Probarlo con estos datos",
+    "Predict each row without having seen it": "Predecir cada fila sin haberla visto",
+    "Up to {} rows, at random": "Hasta {} filas, al azar",
+    "All the rows": "Todas las filas",
+    "Compute": "Calcular",
+    "Predicted": "Predicho",
+    "Real": "Real",
+    "Real: {}": "Real: {}",
+    "{} rows of {} predicted as {} ({})": "{} filas de {} predichas como {} ({})",
+    "The model is not ready yet: see the panel on the left.":
+        "El modelo todavía no está listo: mira el panel de la izquierda.",
+    "Connect data to try the model here, or connect this widget to Test & Score.":
+        "Conecta datos para probar aquí el modelo, o conecta este widget a Test & Score.",
     # - Model Explorer -
     "Filter": "Filtro",
     "Words in the name": "Palabras del nombre",
@@ -207,6 +231,11 @@ ES = {
     "Tried with {} of {} series.": "Probado con {} de {} series.",
     "The model took {}.": "El modelo ha tardado {}.",
     # - datos -
+    "The engine that runs the models is not ready: install it or repair it in Model Explorer.":
+        "El motor que hace funcionar los modelos no está listo: instálalo o repáralo en Model "
+        "Explorer.",
+    "{} is not on this computer: get it in Model Explorer.":
+        "{} no está en este ordenador: consíguelo en Model Explorer.",
     "The data has several targets: choose one with Select Columns.":
         "Los datos tienen varios objetivos: elige uno con Select Columns.",
     "The data has no target: choose one with Select Columns.":

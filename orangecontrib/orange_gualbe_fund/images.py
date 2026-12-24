@@ -37,18 +37,26 @@ def image_variables(domain):
     return sorted(found, key=lambda v: v.attributes.get("type") != "image")
 
 
+def columns(data):
+    """Las columnas que de verdad llevan imágenes: las marcadas o, si no hay, las que por sus
+    valores lo parezcan."""
+    found = image_variables(data.domain)
+    marked = [v for v in found if v.attributes.get("type") == "image"]
+    if marked:
+        return marked
+    out = []
+    for v in found:
+        some = [str(t) for t in data.get_column(v)[:50] if str(t) not in ("", "?", "nan")]
+        if some and all(t.lower().endswith(EXTENSIONS) for t in some):
+            out.append(v)
+    return out
+
+
 def find_variable(data, name=""):
     """La columna de imágenes ``name`` o, si no se dice, la que lo parezca. O ``None``."""
-    found = image_variables(data.domain)
     if name:
-        return next((v for v in found if v.name == name), None)
-    for v in found:
-        if v.attributes.get("type") == "image":
-            return v
-        some = [str(t) for t in data.get_column(v)[:50] if str(t) not in ("", "?", "nan")]
-        if v.is_string and some and all(t.lower().endswith(EXTENSIONS) for t in some):
-            return v
-    return None
+        return next((v for v in image_variables(data.domain) if v.name == name), None)
+    return next(iter(columns(data)), None)
 
 
 def paths(data, var):
@@ -170,6 +178,7 @@ def embed(ref, files, device="auto"):
         if k is not None and rows[i] is None:
             first.setdefault(k, i)
     if first:
+        runtime.require(ref)
         order = list(first)
         answer = runtime.models().embed_images(
             ref.version, [k[1] for k in order], strict=False, device=device, **runtime.hooks())

@@ -151,6 +151,7 @@ class TableModel(_FoundationModel):
         n = len(target.values) if target.is_discrete else None
         if not len(new):
             return (np.zeros(0), np.zeros((0, n))) if n else np.zeros(0)
+        runtime.require(self.ref)
         answer = runtime.models().predict_table(
             self.ref.version, self.x, self.y, new, task_of(domain), classes=n,
             categorical=[i for i, a in enumerate(domain.attributes) if a.is_discrete],

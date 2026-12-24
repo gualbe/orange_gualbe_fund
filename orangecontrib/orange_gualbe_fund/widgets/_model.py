@@ -26,7 +26,8 @@ class ModelBox(QWidget):
         self.kinds, self.wants = tuple(data_kinds), wants or (lambda ref: True)
         self.connected = None
         self.chosen = api.ModelRef.from_dict(saved) if isinstance(saved, dict) else None
-        self.kind = self.kinds[0]
+        self.kind = self.kinds[0]                # el que se propone…
+        self.offer = self.kinds                  # …y los que se pueden elegir
         self.replaced = None
         self._settle()
         self.combo, self.note, self.box = QComboBox(), Note(), ReadyBox()
@@ -79,12 +80,14 @@ class ModelBox(QWidget):
         self.connected = ref
         self._told(before)
 
-    def set_kind(self, kind):
-        """Los datos piden otro tipo de modelo: solo cambia si no hay ninguno elegido de ese."""
-        if kind == self.kind or kind not in self.kinds:
+    def set_kind(self, kind, offer=None):
+        """Lo que piden los datos: el tipo que se propone y los que valen (``offer``). El modelo
+        elegido solo se deja si no vale."""
+        offer = tuple(offer or (kind,))
+        if (kind, offer) == (self.kind, self.offer):
             return
-        before, self.kind = self.ref, kind
-        if self.chosen is not None and self.chosen.data != kind:
+        before, self.kind, self.offer = self.ref, kind, offer
+        if self.chosen is not None and self.chosen.data not in offer:
             self.chosen = None
         self._told(before)
 
@@ -100,7 +103,8 @@ class ModelBox(QWidget):
 
     def show_state(self):
         m, ref = models(), self.ref
-        self.options = [r for r in api.available(m, self.kind) if self.wants(r)]
+        kinds = [self.kind] + [k for k in self.offer if k != self.kind]
+        self.options = [r for k in kinds for r in api.available(m, k) if self.wants(r)]
         if ref.version not in {r.version for r in self.options} and self.connected is None:
             self.options.insert(0, ref)
         here = {v["id"] for v in m.store.versions()}
@@ -114,6 +118,8 @@ class ModelBox(QWidget):
         self.combo.setVisible(self.connected is None)
         lines = [] if self.connected is None else ["<b>%s</b>" % esc(ref.name)]
         lines.append(licence_line(ref))
+        if self.replaced is not None and ref == self.chosen:
+            lines.append(esc(tr("The workflow was saved with another revision of this model.")))
         self.note.setText("<br>".join(lines))
         self.box.look(ref)
 

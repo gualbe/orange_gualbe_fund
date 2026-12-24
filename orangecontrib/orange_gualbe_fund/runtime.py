@@ -64,3 +64,16 @@ def tell(warnings):
     who = getattr(_here, "listener", None)
     if who is not None:
         who.hear(warnings)
+
+
+def require(ref):
+    """Falla, diciendo cómo arreglarlo, si a un modelo guardado le falta aquí el motor o sus pesos."""
+    here = models()
+    if here.engine.problem is None and here.engine.status() != api.READY:
+        raise api.ModelError("The engine that runs the models is not ready: install it or repair it "
+                             "in Model Explorer.")
+    try:
+        here.store.get(ref.version)
+    except api.StoreError as e:
+        raise api.ModelError("{} is not on this computer: get it in Model Explorer.",
+                             ref.name) from e
