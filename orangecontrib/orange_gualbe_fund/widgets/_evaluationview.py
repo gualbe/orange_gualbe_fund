@@ -203,8 +203,8 @@ def _comparisons(outcome):
               if outcome.task == "forecast" else
               "Test corrected because the cuts share rows (Nadeau and Bengio).")
     if len(rows) > 1:
-        text += " " + tr("The p values are corrected for making {} comparisons (Holm).").format(
-            len(rows))
+        text += " " + tr("The p values are corrected for making {} comparisons (Holm); the "
+                         "intervals are those of each one on its own.").format(len(rows))
     return "<b>%s</b>%s%s" % (esc(tr("Improvement in {}").format(metric_title(outcome.main))), table(
         ["", tr("Improvement"), tr("95% interval"), tr("Chance")], rows), _grey(text))
 

@@ -565,12 +565,16 @@ def guardar():
 
 
 def estimar():
+    m = usa("tabiclv2")
+    a, b = ref(m, "tabiclv2"), ref(m, "tabfm-1.1")
     s = ev.Setup()
     t = lambda *a, **k: ev.estimate(*a, **k)
-    check(t("table", s, 1, 300, 10) < t("table", s, 1, 3000, 10) < t("table", s, 2, 30000, 50)
-          and t("image", s, 1, 100) < t("image", s, 2, 1000)
-          and t("series", s, 1, 10, length=100) < t("series", s, 1, 1000, length=1000)
-          and t("table", ev.Setup(rows=100), 1, 10 ** 6, 10) == t("table", s, 1, 100, 10),
+    check(t("table", s, [a], 300, 10) < t("table", s, [a], 3000, 10) < t("table", s, [a, a], 30000, 50)
+          and t("image", s, [a], 100) < t("image", s, [a, a], 1000)
+          and t("series", s, [a], 10, length=100) < t("series", s, [a], 1000, length=1000)
+          and t("table", s, [b], 300, 10) > 1.5 * t("table", s, [a], 300, 10)
+          and t("image", s, [a, a], 43, classes=6) < 70            # medido: 38 s
+          and t("table", ev.Setup(rows=100), [a], 10 ** 6, 10) == t("table", s, [a], 100, 10),
           "la estimación crece con los datos, y cuenta con la muestra")
 
 

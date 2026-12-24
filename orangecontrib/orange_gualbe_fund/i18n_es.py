@@ -648,8 +648,10 @@ ES = {
         "{} no mejora a la mejor referencia, {}: {}",
     "The interval should contain {} of the values.":
         "El intervalo debería contener el {} de los valores.",
-    "The p values are corrected for making {} comparisons (Holm).":
-        "Los valores p están corregidos por hacer {} comparaciones (Holm).",
+    "The p values are corrected for making {} comparisons (Holm); the intervals are those of each "
+    "one on its own.":
+        "Los valores p están corregidos por hacer {} comparaciones (Holm); los intervalos son los de "
+        "cada una por separado.",
     "Improvement": "Mejora",
     "95% interval": "Intervalo del 95 %",
     "Chance": "Azar",

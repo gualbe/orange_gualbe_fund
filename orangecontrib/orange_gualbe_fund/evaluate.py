@@ -894,16 +894,22 @@ def tolerance(metric, value, rows):
 
 # -- cuánto va a tardar ---------------------------------------------------------------------------
 
-def estimate(kind, setup, models, rows, columns=0, classes=0, length=0):
+SLOW = {"tabfm": 11}              # veces lo que tarda TabICL
+
+
+def estimate(kind, setup, refs, rows, columns=0, classes=0, length=0):
     """Segundos, a ojo y antes de calcular nada, con lo medido en un Mac con M4 Max. ``rows``: filas
     o series; ``length``: valores de cada una. Tras el primer corte vale ``Evaluation.remaining``."""
+    models = len(refs)
     start = 5 + 3 * models                        # abrir el motor y cargar
+    pace = sum(SLOW.get(r.key.split("-")[0], 1) for r in refs)
     if kind == SERIES:
         return start + setup.origins * rows * (models * (.003 + 1.1e-5 * length) + .01)
     n, cuts = min(rows, setup.rows or rows), setup.folds * setup.repeats
     if kind == IMAGE:
         start += n * (.01 + .015 * models)
-        columns, models = 3 * PIXELS ** 2, 0
+        columns, pace = 3 * PIXELS ** 2, 0
     learnt = n * (1 - 1 / setup.folds)
-    trees = .3 + max(classes if classes > 2 else 1, 1) * columns * (.012 + 7e-6 * learnt)
-    return start + cuts * (trees + models * (.15 + n * (2e-4 + 4e-6 * columns) + 9e-9 * n ** 2))
+    trees = .3 + max(classes if classes > 2 else 1, 1) * columns * (
+        min(.012, 4e-5 * learnt) + 7e-6 * learnt)         # con pocas filas, árboles más pequeños
+    return start + cuts * (trees + pace * (.15 + n * (2e-4 + 4e-6 * columns) + 9e-9 * n ** 2))

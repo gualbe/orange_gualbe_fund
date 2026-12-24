@@ -570,15 +570,15 @@ class OWFoundationEvaluation(FundWidget):
         self.time_note.setVisible(bool(note))
 
     def _estimate(self):
-        d, n = self.data.domain, len(self.refs)
+        d, refs = self.data.domain, self.refs
         if self.kind == api.SERIES:
             targets, _, by = self._columns()
             many = len(targets) * (1 if by is None else len(np.unique(
                 series.codes(self.data, by)[1][:100000])))
-            return evaluate.estimate(self.kind, self.setup(), n, many,
+            return evaluate.estimate(self.kind, self.setup(), refs, many,
                                      length=len(self.data) * len(targets) / max(many, 1))
         return evaluate.estimate(
-            self.kind, self.setup(), n, int(np.isfinite(self.data.Y.astype(float)).sum()),
+            self.kind, self.setup(), refs, int(np.isfinite(self.data.Y.astype(float)).sum()),
             len(d.attributes), len(d.class_var.values) if d.class_var.is_discrete else 0)
 
     def _show_result(self):
@@ -817,6 +817,8 @@ class OWFoundationEvaluation(FundWidget):
             found = [r for r in evaluations.read(models().store.get(ref.version)) if r.repeatable]
         except api.StoreError as e:
             self.problem(e)
+            return
+        if not found:
             return
         self.repeated, self.job = None, "repeated"
         self.repeating = ref.version
