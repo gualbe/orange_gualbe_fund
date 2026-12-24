@@ -312,7 +312,33 @@ def en_el_learner():
     nuevas = images.read_folder(fotos(n=2))
     da(w, nuevas.transform(Domain([], None, nuevas.domain.metas)))
     check(list(modelo(sale["embeddings"])) == list(nuevas.Y), "un modelo de Orange vale para otras")
-    _qt.cierra(w)
+    # Test & Score rechaza una tabla que solo lleve imágenes, y admite la que sale de aquí
+    from Orange.widgets.evaluate.owtestandscore import OWTestAndScore
+    from orangecontrib.orange_gualbe_fund.learner import FoundationLearner
+    from orangecontrib.orange_gualbe_fund.widgets.owfoundationlearner import OWFoundationLearner
+    solas = images.read_folder(fotos(n=6))
+    da(w, solas)
+    m = usa("dinov2-small")
+    prueba, _ = _qt.abre(OWTestAndScore)
+    prueba.set_train_data(solas)
+    check(prueba.Error.train_data_error.is_shown(), "Orange no admite solas las imágenes")
+    prueba.set_train_data(sale["embeddings"])
+    prueba.insert_learner(0, FoundationLearner(ref(m, "dinov2-small")))
+    prueba.handleNewSignals()
+    fin_ = time.monotonic() + 30
+    while prueba._OWTestAndScore__state.name == "Running" and time.monotonic() < fin_:
+        _qt.eventos(1)
+        time.sleep(.005)
+    hecho = list(prueba.learners.values())[0].results
+    check(hecho is not None and hecho.success and not hecho.value.failed[0] and
+          (hecho.value.predicted[0] == hecho.value.actual).all(),
+          "con sus números sí, y aprende de las imágenes")
+    aprende, _ = _qt.abre(OWFoundationLearner)
+    aprende.set_data(solas)
+    aprende.handleNewSignals()
+    _qt.espera(aprende)
+    check("Foundation Embeddings" in str(aprende.Information.note), "Foundation Learner lo avisa")
+    _qt.cierra(w, prueba, aprende)
 
 
 if __name__ == "__main__":

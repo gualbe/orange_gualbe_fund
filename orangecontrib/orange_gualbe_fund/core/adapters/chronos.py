@@ -14,10 +14,11 @@ class Chronos(SeriesAdapter):
     can = ("predict", "embed", "fit")
     OPTIONS = {"batch_size": int, "context_length": int, "cross_learning": bool}
 
-    def wants_gpu(self, gpu, options, params, arrays):
+    def can_use(self, gpu, options):
         # la biblioteca de Chronos-3 usa float64, que la GPU de Apple no tiene
-        if gpu == "mps" and options.get("generation") != 2:
-            return False
+        return gpu != "mps" or options.get("generation") == 2
+
+    def wants_gpu(self, gpu, options, params, arrays):
         return sum(a.size for n, a in arrays.items()) > SMALL
 
     def load(self, folder, delta, options, part, device, ctx):

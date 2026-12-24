@@ -327,6 +327,9 @@ class OWFoundationLearner(FundWidget):
                 notes = trial.advice(self._limits(ref), ref, self.data)
                 if notes:
                     self.show_localized(self.Warning.note, notes[0])
+                if ref.data == api.IMAGE and not self.data.domain.attributes:
+                    self.say(self.Information.note, "Test & Score does not accept a table with "
+                             "only images: pass it through Foundation Embeddings first.")
                 if self.learner is not None:
                     self.launch(_work, self.learner, self.data, self.evaluate,
                                 trial.SAMPLE if self.rows == QUICK else None)

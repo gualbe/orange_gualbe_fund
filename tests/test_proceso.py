@@ -212,8 +212,8 @@ def main():
     lanza(api.ModelError, lambda: check_limits(adapters.get("tabfm"), {"max_classes": 10},
                                                Sizes(classes=11)), "límite que no se puede pasar")
     x = {"target/0": np.zeros((1, 10 ** 6))}
-    check(not ch.wants_gpu("mps", {"generation": 3}, {}, x) and ch.wants_gpu(
-        "mps", {"generation": 2}, {}, x) and ch.wants_gpu("cuda", {"generation": 3}, {}, x),
+    check(not ch.can_use("mps", {"generation": 3}) and ch.can_use("mps", {"generation": 2}) and
+          ch.can_use("cuda", {"generation": 3}) and ch.wants_gpu("mps", {"generation": 2}, {}, x),
           "Chronos-3 va al procesador en Mac")
     tabla = lambda n_: {"X_train": np.zeros((n_, 10)), "X_test": np.zeros((10, 10))}
     check(adapters.get("tabfm").wants_gpu("mps", {}, {}, tabla(100)),

@@ -116,6 +116,9 @@ ES = {
         "El modelo todavía no está listo: mira el panel de la izquierda.",
     "Connect data to try the model here, or connect this widget to Test & Score.":
         "Conecta datos para probar aquí el modelo, o conecta este widget a Test & Score.",
+    "Test & Score does not accept a table with only images: pass it through Foundation Embeddings "
+    "first.": "Test & Score no admite una tabla que solo lleve imágenes: pásala antes por Foundation "
+              "Embeddings.",
     # - Foundation Forecaster -
     "Series": "Series",
     "Columns to forecast": "Columnas que pronosticar",

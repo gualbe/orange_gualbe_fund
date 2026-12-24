@@ -153,7 +153,9 @@ def total_memory():
         return None
 
 
-ENGINE_MEMORY = 1200 * MB          # lo que gasta el motor antes de cargar un modelo (medido)
+# Lo que gasta el motor aparte de los pesos. Medido en un Mac: de 300 a 500 MB en el procesador, y
+# picos de hasta 1.600 con imágenes en la tarjeta gráfica
+ENGINE_MEMORY = 1600 * MB
 
 
 def needed_memory(size):

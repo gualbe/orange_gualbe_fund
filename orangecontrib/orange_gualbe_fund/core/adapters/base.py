@@ -77,6 +77,10 @@ class Adapter:
         """Si el fichero ``name``, de todos los de la versión, hace falta para ``part``."""
         return name.startswith(part)
 
+    def can_use(self, gpu, options):
+        """Si el modelo funciona en esa GPU (``mps`` o ``cuda``)."""
+        return True
+
     def wants_gpu(self, gpu, options, params, arrays):
         """Si con estos datos compensa la GPU (``mps`` o ``cuda``)."""
         return True

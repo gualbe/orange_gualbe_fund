@@ -249,8 +249,12 @@ class Server:
         part, gpu = adapter.part(params), self.gpu
         if wanted == "gpu" and gpu is None:
             raise adapters.ModelError("This computer has no GPU that the engine can use.")
+        able = gpu is not None and adapter.can_use(gpu, spec["options"])
+        if wanted == "gpu" and not able:
+            raise adapters.ModelError("This model does not work on the graphics card of this "
+                                      "computer: choose where to run it again.")
         device = "cpu"
-        if gpu and (wanted == "gpu" or (
+        if able and (wanted == "gpu" or (
                 wanted == "auto" and adapter.wants_gpu(gpu, spec["options"], params, arrays))):
             device = gpu
 

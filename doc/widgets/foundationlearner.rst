@@ -22,9 +22,11 @@ Foundation Learner
    them, you are told before computing.
 
    **Images.** The model turns each image into numbers, and a linear classifier or regression
-   learns from them. Get the images with :ref:`foundation embeddings` or with Import Images. When learning, an
-   image that cannot be opened is an error that says which one it is; when predicting, it is left
-   without a prediction.
+   learns from them. Get the images with :ref:`foundation embeddings` or with Import Images. When
+   learning, an image that cannot be opened is an error that says which one it is; when
+   predicting, it is left without a prediction. Test & Score does not accept a table that only has
+   images: give it the output of :ref:`foundation embeddings`, which has the images and their
+   numbers.
 
    **Try it with these data.** Predicts each row with a model that has not seen it (5 parts), next
    to simple references: a linear model, and the most frequent class or the mean. The rows with
@@ -36,7 +38,7 @@ Foundation Learner
    another computer, get it first in Model Explorer. **Careful**: a model for tables keeps the
    data it learned from inside the file. Do not share it if you cannot share the data.
 
-   **Speed.** *The fastest* uses the graphics card if the model works on it. The model is loaded
+   **Speed.** *The fastest* uses the graphics card if the model works on it and it is worth it. The model is loaded
    once, and kept for the next partitions.
 
 .. container:: lang-es
@@ -58,9 +60,10 @@ Foundation Learner
    datos los pasan, se avisa antes de calcular.
 
    **Imágenes.** El modelo convierte cada imagen en números, y de ellos aprende un clasificador o
-   una regresión lineal. Consigue las imágenes con :ref:`foundation embeddings` o con Import Images. Al
-   aprender, una imagen que no se abre es un error que dice cuál es; al predecir, se queda sin
-   predicción.
+   una regresión lineal. Consigue las imágenes con :ref:`foundation embeddings` o con Import
+   Images. Al aprender, una imagen que no se abre es un error que dice cuál es; al predecir, se
+   queda sin predicción. Test & Score no admite una tabla que solo lleve imágenes: dale la salida de
+   :ref:`foundation embeddings`, que lleva las imágenes y sus números.
 
    **Probarlo con estos datos.** Predice cada fila con un modelo que no la ha visto (5 partes),
    junto a referencias sencillas: un modelo lineal, y la clase más frecuente o la media. Las filas

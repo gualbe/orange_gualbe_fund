@@ -280,6 +280,9 @@ ES = {
         "Cargando el modelo…",
     "Computing…":
         "Calculando…",
+    "This model does not work on the graphics card of this computer: choose where to run it again.":
+        "Este modelo no funciona en la tarjeta gráfica de este ordenador: vuelve a elegir dónde "
+        "calcular.",
     "This computer has no GPU that the engine can use.":
         "Este ordenador no tiene una GPU que el motor pueda usar.",
     "The GPU could not do it, so the processor was used.":
