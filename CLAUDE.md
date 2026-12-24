@@ -74,8 +74,8 @@ Cosas que no se ven en el código a la primera:
 - La GPU de Apple no tiene `float64`: Chronos-3 va al procesador, y TabFM de regresión recibe el objetivo en 32 bits.
 - Chronos-3 pronostica aquí cada serie por separado. Su biblioteca mezcla por defecto las de una misma tanda
   (`cross_learning`), y el pronóstico de una cambia entonces según las demás: queda como opción, desactivada.
-- La biblioteca publicada de TabFM es la de la versión 1.0; no se ha comprobado con los pesos de la 1.1, que
-  son de uso restringido.
+- La ficha de TabFM 1.1 pide un módulo (`tabfm_v1_1_0`) que Google no ha publicado: se usa el de la 1.0.
+  Comprobado con sus pesos: encajan de forma estricta y acierta.
 - TabPFN: `sources.download` se niega (`LoginRequired`) y el adaptador da error hasta que haya interfaz para
   el inicio de sesión oficial. Su biblioteca exige un terminal (`sys.stdin.isatty()`).
 - TimesFM y TabFM prohíben distribuir el modelo o lo ajustado con él: `forbids` lleva `distribution`, y
@@ -141,4 +141,4 @@ repo no necesitan versión nueva.
 
 - Fase 2: sustituir el widget de ejemplo por los reales, con la interfaz de inicio de sesión de TabPFN.
 - Fase 4: `Adapter.fit` y la carga de ajustes (`delta`) están previstos y sin construir.
-- Sin probar: Windows, Linux y CUDA; y los pesos de verdad de TabFM, TimesFM 3, DINOv3 y ConvNeXt V2.
+- Sin probar: Windows, Linux y CUDA; y TabPFN con sus pesos.
