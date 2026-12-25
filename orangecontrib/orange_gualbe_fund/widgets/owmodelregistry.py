@@ -471,10 +471,9 @@ class OWModelRegistry(FundWidget):
             return {}
         out = {"export": None}
         if m["kind"] == api.OWN and m["state"] != api.ACTIVE:
-            out["activate"] = None if evaluations.measured(m) else api.LocalizedMessage(
-                "Its evaluations come from the imported file: evaluate it on this computer first."
-                if m["metrics"] else
-                "To activate it, evaluate it first with Foundation Evaluation.")
+            out["activate"] = None if evaluations.measured(m) else evaluations.why_not(m) \
+                if m["metrics"] else api.LocalizedMessage(
+                    "To activate it, evaluate it first with Foundation Evaluation.")
         if m["kind"] == api.OWN and m["state"] == api.ACTIVE and store.before(m["id"]) is not None:
             out["back"] = None
         out["restore" if m["state"] == api.ARCHIVED else "archive"] = None

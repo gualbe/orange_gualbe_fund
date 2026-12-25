@@ -3,11 +3,11 @@
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """El proceso motor: el único que carga PyTorch y los modelos.
 
-Lo lanza ``client`` con ``python -I -S worker.py <ajustes en JSON>``. Con esas opciones Python no
-mira ``site-packages`` ni ``PYTHONPATH``, así que solo ve la biblioteca estándar y la carpeta del
-motor. Recibe peticiones por la entrada y responde por la salida (``protocol``); lo que las
-bibliotecas escriban va al registro. Cuando se cierra la entrada, porque Orange se ha cerrado o ha
-muerto, termina en el acto aunque esté calculando.
+Lo lanza ``client`` con ``python -P -s -S worker.py <ajustes en JSON>`` y sin ninguna variable de
+Python en el entorno, salvo ``PYTHONHASHSEED``. Así no mira ``site-packages`` ni ``PYTHONPATH``, y
+solo ve la biblioteca estándar y la carpeta del motor. Recibe peticiones por la entrada y responde
+por la salida (``protocol``); lo que las bibliotecas escriban va al registro. Cuando se cierra la
+entrada, porque Orange se ha cerrado o ha muerto, termina en el acto aunque esté calculando.
 """
 import hashlib
 import json
@@ -80,6 +80,29 @@ class Context:
         return _Hooks(hooks)
 
 
+class FitContext(Context):
+    """El de un entrenamiento. Mientras prepara los datos se puede cortar en cualquier momento; ya
+    entrenando, parar es acabar el paso y guardar un punto."""
+    training = False
+
+    def __init__(self, server, message):
+        super().__init__(server, message)
+        self.gpu = 0
+
+    @property
+    def stopping(self):
+        return self.id in self._server.cancelled
+
+    def check(self):
+        if not self.training:
+            super().check()
+
+    def event(self, what):
+        self.gpu = max(self.gpu, self._server.gpu_bytes())
+        self._server.send({"type": "event", "id": self.id, "event": dict(
+            what, gpu_bytes=self.gpu, ram_bytes=_ram(), warnings=self.warnings)})
+
+
 class _Hooks:
     def __init__(self, hooks):
         self.hooks = hooks
@@ -135,7 +158,8 @@ class Server:
     def answer(self, message, arrays):
         from orangecontrib.orange_gualbe_fund.core.cancel import Cancelled
         from orangecontrib.orange_gualbe_fund.i18n import LocalizedError
-        ctx, start = Context(self, message), time.perf_counter()
+        ctx = (FitContext if message["op"] == "fit" else Context)(self, message)
+        start = time.perf_counter()
         self.loading = 0.
         try:
             ctx.check()
@@ -312,12 +336,112 @@ class Server:
 
     def do_status(self, params, arrays, ctx):
         """Memoria en uso y modelos cargados. No carga PyTorch si no hacía falta."""
-        gpu = 0
-        if self._torch is not None and self.gpu:
-            m = self._torch.mps if self.gpu == "mps" else self._torch.cuda
-            gpu = m.driver_allocated_memory() if self.gpu == "mps" else m.memory_reserved()
-        return {"models": [list(k) for k in self.models], "gpu_bytes": gpu,
+        return {"models": [list(k) for k in self.models], "gpu_bytes": self.gpu_bytes(),
                 "ram_bytes": _ram()}, {}, None
+
+    def gpu_bytes(self):
+        if self._torch is None or not self.gpu:
+            return 0
+        m = self._torch.mps if self.gpu == "mps" else self._torch.cuda
+        return m.driver_allocated_memory() if self.gpu == "mps" else m.memory_reserved()
+
+    # -- entrenar ------------------------------------------------------------------------
+
+    def do_fit(self, params, arrays, ctx):
+        """Entrena, o sigue un entrenamiento. Los ficheros de la versión quedan en ``out``."""
+        from orangecontrib.orange_gualbe_fund.core import adapters, training
+        from orangecontrib.orange_gualbe_fund.core.files import BusyError, FileLock
+        folder = params["folder"]
+        lock, note = FileLock(os.path.join(folder, "lock")), os.path.join(folder, "job.json")
+        try:
+            with lock.held(timeout=3):
+                if not os.path.isfile(note):          # otra ventana lo ha acabado mientras tanto
+                    raise adapters.ModelError("This training has just finished in another window: "
+                                              "start it again to see its result.")
+                with open(os.path.join(folder, "who"), "w", encoding="utf-8") as f:
+                    f.write(params.get("who") or "")
+                return self._fit(params, arrays, ctx, adapters, training)
+        except BusyError as e:
+            raise adapters.ModelError("This training is already running in another window.") from e
+
+    def _fit(self, params, arrays, ctx, adapters, training):
+        folder, wanted = params["folder"], params.get("device", "auto")
+        adapter, gpu = adapters.get(params["adapter"]), self.gpu
+        points, note = training.Points(folder), os.path.join(folder, "device")
+        able = gpu is not None and adapter.can_use(gpu, params["options"])
+        if wanted == "gpu" and not able:
+            raise adapters.ModelError("This computer has no GPU that the engine can use."
+                                      if gpu is None else
+                                      "This model does not work on the graphics card of this "
+                                      "computer: choose where to run it again.")
+        device = gpu if able and wanted != "cpu" else "cpu"
+        if points.names():                 # se sigue donde se empezó: en otro sitio no sale igual
+            with open(note, encoding="utf-8") as f:
+                device = f.read().strip()
+            if device not in ("cpu", gpu):
+                raise adapters.ModelError("This training was started on a graphics card that is "
+                                          "not available now.")
+        while True:
+            with open(note, "w", encoding="utf-8") as f:
+                f.write(device)
+            try:
+                return self._train(params, arrays, ctx, adapter, training, points, device)
+            except Exception as e:  # pylint: disable=broad-except
+                if device == "cpu" or not _gpu_failure(e):
+                    raise
+                if "out of memory" in str(e).lower():
+                    raise adapters.ModelError(
+                        "The training does not fit in the memory of the graphics card set aside for "
+                        "it. Use less data at each step, or a smaller model.") from e
+                if wanted == "gpu" or points.names():
+                    raise
+                traceback.print_exc()
+            self.tidy()
+            ctx.training = False
+            ctx.warn("The GPU could not do it, so the processor was used.")
+            device = "cpu"
+
+    def _train(self, params, arrays, ctx, adapter, training, points, device):
+        import importlib.metadata
+        from orangecontrib.orange_gualbe_fund.core.adapters import PACKAGES
+        torch, recipe, problem = self.torch, params["recipe"], None
+        part, folder = adapter.part(params), tempfile.mkdtemp(dir=self.config["tmp"])
+        if device == "cpu":                       # que quede sitio para lo demás
+            torch.set_num_threads(max(1, (os.cpu_count() or 2) * 2 // 3))
+        try:
+            ctx.progress("Loading the model…", 0, 1)
+            delta, spec = None, params["model"]
+            if spec is None:
+                torch.manual_seed(recipe["seed"])
+                net = adapter.create(params["config"], part, device)
+            else:
+                self._gather({n: f for n, f in spec["files"].items()
+                              if adapter.needs(part, n, spec["files"])},
+                             os.path.join(folder, "model"), ctx)
+                if spec["delta"]:
+                    delta = os.path.join(folder, "delta")
+                    self._gather(spec["delta"], delta, ctx)
+                net = adapter.load(os.path.join(folder, "model"), None, spec["options"], part,
+                                   device, ctx)
+            torch.manual_seed(recipe["seed"])     # LoRA empieza con números al azar
+            problem, save = adapter.fit(net, delta, recipe, params, arrays, ctx)
+            ctx.training = True
+            found = training.run(problem, recipe, points, ctx, params.get("finish", False))
+            out = os.path.join(params["folder"], "out")
+            shutil.rmtree(out, ignore_errors=True)
+            os.makedirs(out)
+            problem.training(False)
+            save(out)
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+            makers = getattr(problem, "makers", None)
+            if makers is not None:
+                makers.close()
+        return {"history": found.history, "best": found.best, "step": found.step,
+                "why": found.why, "seconds": found.seconds, "gpu_bytes": ctx.gpu,
+                "learning": sum(p.numel() for p in problem.params.values()),
+                "libraries": {n: importlib.metadata.version(n) for n in PACKAGES},
+                "files": sorted(os.listdir(out))}, {}, device
 
     def do_convert(self, params, arrays, ctx):
         from orangecontrib.orange_gualbe_fund.core import adapters
@@ -395,6 +519,8 @@ def main():
     os.dup2(null, 0)
     os.dup2(2, 1)                 # un print de una biblioteca no puede romper los mensajes
     _bootstrap(config)
+    if config.get("gentle") and hasattr(os, "nice"):
+        os.nice(10)
     if not config.get("network"):
         sys.addaudithook(_no_network)
     Server(config, inp, out).run()
@@ -402,3 +528,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+elif __name__ == "__mp_main__":          # un ayudante de los que preparan tablas sintéticas
+    _bootstrap({"paths": []})
+    sys.addaudithook(_no_network)

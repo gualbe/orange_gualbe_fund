@@ -10,6 +10,8 @@
     downloads/                  descargas a medias, que se pueden seguir
     leases/                     versiones cargadas ahora mismo por algún proceso
     engine/                     paquetes del motor (``engine``)
+    trainings/                  entrenamientos sin acabar (``training``)
+    seen/                       con qué filas aprendió cada versión propia, en huellas (``seen``)
 
 Los ficheros grandes se preparan sin cerrojo. Bajo el cerrojo solo se ponen en su sitio y se
 escribe el manifiesto, que es lo que hace que existan: por eso la limpieza, que también lo
@@ -28,8 +30,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from ..i18n import LocalizedError
-from . import evaluations
+from . import evaluations, seen
 from . import files as fs
+from .training import Trainings
 
 SCHEMA = 1
 DRAFT, VALIDATED, ACTIVE, ARCHIVED = STATES = ("draft", "validated", "active", "archived")
@@ -77,7 +80,7 @@ def new_manifest(name, adapter, tasks, licence, **more):
     out = {"name": name, "kind": OWN, "state": DRAFT, "parent": None, "base": None,
            "origin": None, "licence": licence, "forbids": [], "adapter": adapter,
            "options": {}, "tasks": list(tasks), "recipe": {}, "seed": None, "data": None,
-           "libraries": {}, "metrics": [], "notes": "", "imported": None}
+           "libraries": {}, "metrics": [], "notes": "", "imported": None, "training": None}
     unknown = set(more) - set(out)
     if unknown:
         raise TypeError(sorted(unknown))
@@ -282,9 +285,7 @@ class Store:
                 raise StoreError("A downloaded model can only be active or archived.")
             if m["kind"] == OWN and state in (VALIDATED, ACTIVE) \
                     and not evaluations.measured(m):
-                raise StoreError("Its evaluations come from the imported file: evaluate it on this "
-                                 "computer first." if m["metrics"] else
-                                 "Validate this version before activating it.")
+                raise StoreError(evaluations.why_not(m).key)
             m["state"] = state
 
         with self._lock.held():
@@ -331,6 +332,10 @@ class Store:
         if needed:
             return StoreError("{} needs this model: delete it first.",
                               "%s v%d" % (needed[0]["name"], needed[0]["number"]))
+        waiting = Trainings(self.root).needs(version)
+        if waiting:
+            return StoreError("The training {} starts from this model and has not finished: finish it "
+                              "or remove it first.", str(waiting[0].info.get("name"))[:200])
         if m["kind"] == OWN and m["state"] == ACTIVE:
             return StoreError("This version is active: before deleting it, activate another "
                               "one or archive it.")
@@ -351,6 +356,7 @@ class Store:
             if why is not None:
                 raise why
             os.remove(self._manifest_path(version))
+            seen.forget(self.root, version)
             good, bad = self.scan()
             if not weights or bad:            # sin entender todas, no se sabe qué pesos sobran
                 return 0

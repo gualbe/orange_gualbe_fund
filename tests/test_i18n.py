@@ -19,7 +19,7 @@ for k, f in usadas.items():
         check(False, "%s: %r" % (f, k))
 # con un solo elemento
 VARIOS = re.compile(r"\{\} (?:of the |more |smaller )?(?:rows|series|images|versions|evaluations|cuts|calculations|"
-                    r"packages|models|parts|groups|steps|columns|classes|details|origins|comparisons)\\b")
+                    r"packages|models|parts|groups|steps|columns|classes|details|origins|comparisons)\b")
 # el número es un límite fijo, o nunca puede ser 1
 NUNCA_UNO = {k for k in usadas if re.search("up to {}|Up to {}|more than {}", k)} | {
     "This model only looks at the last {} steps, and there are {}.",

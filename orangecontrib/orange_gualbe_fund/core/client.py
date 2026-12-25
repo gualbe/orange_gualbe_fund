@@ -63,9 +63,11 @@ class Answer:
 class Client:
     """Un proceso motor, que se lanza con la primera petición. Vale desde varios hilos."""
 
-    def __init__(self, engine, paths=None, gpu_memory_gb=None, idle=IDLE, network=False):
+    def __init__(self, engine, paths=None, gpu_memory_gb=None, idle=IDLE, network=False,
+                 gentle=False):
         self.engine, self._paths = engine, paths
         self.gpu_memory_gb, self.idle, self.network = gpu_memory_gb, idle, network
+        self.gentle = gentle                        # con menos prioridad que los demás programas
         self._lock = threading.Lock()               # una petición cada vez
         self._process = self._answers = self._timer = self._lease = self._tmp = None
         self._ids = itertools.count(1)
@@ -86,8 +88,14 @@ class Client:
 
     # -- peticiones ----------------------------------------------------------------------
 
-    def request(self, op, params=None, arrays=None, progress=None, should_stop=None):
-        """Pide algo y espera la respuesta. ``progress(etapa, hecho, total)``."""
+    def another(self, gpu_memory_gb):
+        """Otro proceso motor, aparte y con menos prioridad: para entrenar sin estorbar."""
+        return Client(self.engine, self._paths, gpu_memory_gb, self.idle, gentle=True)
+
+    def request(self, op, params=None, arrays=None, progress=None, should_stop=None,
+                on_event=None, grace=None):
+        """Pide algo y espera la respuesta. ``progress(etapa, hecho, total)``. ``on_event(datos)``:
+        lo que cuenta un entrenamiento. ``grace``: segundos para que pare por las buenas."""
         while not self._lock.acquire(timeout=.1):
             check(should_stop)
         try:
@@ -98,7 +106,7 @@ class Client:
             number = next(self._ids)
             self._send({"type": "request", "id": number, "op": op, "params": params or {}},
                        arrays, should_stop)
-            return self._wait(number, progress, should_stop)
+            return self._wait(number, progress, should_stop, on_event, grace)
         except BaseException as e:
             if self.pid is None:
                 self._reap()
@@ -138,7 +146,7 @@ class Client:
         if failure:
             raise failure[0]
 
-    def _wait(self, number, progress, should_stop):
+    def _wait(self, number, progress, should_stop, on_event=None, grace=None):
         asked = None
         while True:
             if asked is None and should_stop is not None and should_stop():
@@ -147,7 +155,7 @@ class Client:
                     protocol.write(self._process.stdin, {"type": "cancel", "id": number})
                 except OSError:
                     pass
-            if asked is not None and time.monotonic() - asked > GRACE:
+            if asked is not None and time.monotonic() - asked > (grace or GRACE):
                 self._kill()
                 raise Cancelled()
             try:
@@ -164,6 +172,9 @@ class Client:
             if kind == "progress":
                 if progress is not None and asked is None:
                     progress(message["stage"], message["done"], message["total"])
+            elif kind == "event":
+                if on_event is not None:
+                    on_event(message["event"])
             elif kind == "cancelled":
                 raise Cancelled()
             elif kind == "error":
@@ -192,12 +203,15 @@ class Client:
         self._tmp = os.path.join(root, "tmp", name)
         os.makedirs(self._tmp)
         config = {"paths": paths, "tmp": self._tmp, "gpu_memory_gb": self.gpu_memory_gb,
-                  "network": self.network}
+                  "network": self.network, "gentle": self.gentle}
         worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), "worker.py")
         env = {k: os.environ[k] for k in _ENVIRONMENT if k in os.environ}
         env.update(HF_HUB_OFFLINE="0" if self.network else "1", TRANSFORMERS_OFFLINE="1",
                    HF_HOME=os.path.join(self._tmp, "hf"), HF_HUB_DISABLE_TELEMETRY="1",
                    DO_NOT_TRACK="1", TOKENIZERS_PARALLELISM="false",
+                   # las bibliotecas recorren conjuntos de textos, y Python cambia su orden en cada
+                   # proceso: sin esto, repetir o reanudar un entrenamiento no da lo mismo
+                   PYTHONHASHSEED="0",
                    MPLCONFIGDIR=os.path.join(self._tmp, "mpl"))
         if self.network:                # el Python de las apps no sabe dónde están las autoridades
             env.update({"SSL_CERT_FILE": c for c in (
@@ -208,7 +222,7 @@ class Client:
                 [os.path.join(p, "torch", "lib") for p in paths] + ["/usr/lib"])
         with open(self.log, "wb") as log:
             self._process = spawn(
-                [python_executable(), "-I", "-S", "-X", "utf8", worker, json.dumps(config)],
+                [python_executable(), "-P", "-s", "-S", "-X", "utf8", worker, json.dumps(config)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env=env)
         self._answers = queue.SimpleQueue()
         threading.Thread(target=_listen, args=(self._process.stdout, self._answers),

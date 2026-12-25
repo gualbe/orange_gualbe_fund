@@ -123,3 +123,47 @@ def read(path):
         size = header_size(f.read(8))
         header = f.read(size)
         return parse(header, f.seek(0, 2) - 8 - size)
+
+
+# -- matrices de numpy ---------------------------------------------------------------------------
+
+_NUMPY = {"F64": "<f8", "F32": "<f4", "F16": "<f2", "I64": "<i8", "I32": "<i4", "I16": "<i2",
+          "I8": "|i1", "U8": "|u1", "BOOL": "|b1"}
+
+
+def write(file, arrays, metadata=None):
+    """Escribe ``{nombre: matriz}`` en un fichero abierto. Devuelve los bytes escritos."""
+    import numpy as np
+    names = {v: k for k, v in _NUMPY.items()}
+    spec, blocks, place = {"__metadata__": metadata or {}}, [], 0
+    for name, a in arrays.items():
+        a = np.asarray(a)
+        flat = np.ascontiguousarray(a, dtype=a.dtype.newbyteorder("<"))
+        spec[name] = {"dtype": names[flat.dtype.str], "shape": list(a.shape),
+                      "data_offsets": [place, place + flat.nbytes]}
+        place += flat.nbytes
+        blocks.append(flat)
+    header = json.dumps(spec, ensure_ascii=False).encode("utf-8")
+    header += b" " * (-len(header) % 8)
+    file.write(struct.pack("<Q", len(header)) + header)
+    for b in blocks:
+        if b.size:
+            file.write(memoryview(b.reshape(-1)).cast("B"))
+    return 8 + len(header) + place
+
+
+def load(path):
+    """``({nombre: matriz}, metadatos)`` de un fichero, comprobado antes de leer los datos."""
+    import numpy as np
+    found = read(path)
+    if any(t.dtype not in _NUMPY for t in found.tensors):
+        raise WeightsError("The weights file is damaged.")
+    out = {}
+    with open(path, "rb") as f:
+        f.seek(8 + header_size(f.read(8)))
+        for t in found.tensors:                      # van en el orden en que están los datos
+            a = np.empty(t.shape, dtype=_NUMPY[t.dtype])
+            if a.size and f.readinto(memoryview(a.reshape(-1)).cast("B")) != t.bytes:
+                raise WeightsError("The weights file is damaged.")
+            out[t.name] = a
+    return out, found.metadata

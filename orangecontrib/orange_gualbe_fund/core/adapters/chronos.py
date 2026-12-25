@@ -2,9 +2,12 @@
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """Chronos-2 y Chronos-3, de Amazon (biblioteca ``chronos-forecasting``)."""
+import json
+import os
+
 import numpy as np
 
-from .base import Loaded, finite
+from .base import Loaded, ModelError, finite
 from .series import SeriesAdapter
 
 SMALL = 20000                 # valores: por debajo no compensa la GPU
@@ -23,10 +26,57 @@ class Chronos(SeriesAdapter):
 
     def load(self, folder, delta, options, part, device, ctx):
         from chronos import BaseChronosPipeline
-        self._no_delta(delta)
+        self._sound(folder, options)
         pipeline = BaseChronosPipeline.from_pretrained(folder, device_map=device,
                                                        local_files_only=True)
+        if delta is not None:
+            from . import tuning
+            tuning.apply(pipeline.model, delta)
         return Loaded(pipeline.model, device, pipeline)
+
+    @staticmethod
+    def _sound(folder, options):
+        """Que la descripción no pida más memoria de la que toca, antes de construir la red."""
+        from . import tuning
+        with open(os.path.join(folder, "config.json"), encoding="utf-8") as f:
+            config = tuning.bounded(json.load(f))
+        if options.get("generation") == 2 and "d_model" in config:
+            tuning.fitting(lambda: Chronos._net(config), os.path.join(folder, "model.safetensors"))
+
+    @staticmethod
+    def _net(config):
+        from chronos.chronos2.config import Chronos2CoreConfig
+        from chronos.chronos2.model import Chronos2Model
+        return Chronos2Model(Chronos2CoreConfig(**config))
+
+    def create(self, config, part, device):
+        from chronos.chronos2.pipeline import Chronos2Pipeline
+        net = self._net(config).to(device)
+        return Loaded(net, device, Chronos2Pipeline(net))
+
+    def fit(self, model, delta, recipe, params, arrays, ctx):
+        from . import fit_series, tuning
+        net, scratch = model.module, recipe["mode"] == "scratch"
+        series = [np.asarray(arrays["target/%d" % i], dtype="f4").ravel()
+                  for i in range(params["series"])]
+        trained = [y[:cut] for y, cut in zip(series, params["cuts"])]
+        checked = list(zip(series, params["cuts"]))
+        if scratch:
+            names = [n for n, _ in net.named_parameters()]
+            save = lambda folder: tuning.save_whole(net, folder, "model.safetensors",
+                                                    params["config"], "config.json")
+        else:
+            if type(net).__name__ != "Chronos2Model":
+                raise ModelError("This model cannot be adjusted.")
+            change, names = tuning.attach(
+                net, recipe, [n for n, _ in net.named_modules() if n.endswith((
+                    "self_attention.q", "self_attention.k", "self_attention.v", "self_attention.o",
+                    "output_patch_embedding.output_layer"))],
+                [n for n, _ in net.named_parameters() if n.startswith("output_patch_embedding.")],
+                delta)
+            save = change.save
+        return fit_series.SeriesProblem(
+            model, names, recipe, trained, checked, (.5 if trained else 1.) if scratch else 0.), save
 
     def _inputs(self, params, arrays):
         past_names, future_names = params.get("past") or [], params.get("future") or []

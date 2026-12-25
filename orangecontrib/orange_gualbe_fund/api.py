@@ -11,6 +11,7 @@ from .core.catalog import (CLASSIFICATION, DIRECT, EMBEDDING, FORECAST, GATED,  
                            IMAGE, LOGIN, REGRESSION, SERIES, TABLE, ZERO_SHOT, Catalog, Entry, Licence)
 from .core.client import Answer, Client, WorkerDied, WorkerError  # noqa: F401
 from .core.adapters.base import ModelError  # noqa: F401
+from .core.design import KINDS, LAST, LORA, MODES, SCRATCH, SIZES, Design  # noqa: F401
 from .core.engine import (DAMAGED, MISSING, OUTDATED, READY, UNSUPPORTED,  # noqa: F401
                           Engine, EngineError, Plan)
 from .core.evaluations import Report  # noqa: F401
@@ -22,6 +23,8 @@ from .core.setup import Pending, fits_here, pending, prepare  # noqa: F401
 from .core.sources import PIPELINES, LoginRequired, anatomy, missing, search  # noqa: F401
 from .core.store import (ACTIVE, ARCHIVED, BASE, DRAFT, OWN, STATES, VALIDATED,  # noqa: F401
                          LicenceError, Store, StoreError, new_manifest)
+from .core.trainer import Order, Trained, cannot_tune, train  # noqa: F401
+from .core.training import Trainings  # noqa: F401
 from .core.transfer import EXTENSION  # noqa: F401
 from .i18n import LocalizedError, LocalizedMessage, msg_text  # noqa: F401
 

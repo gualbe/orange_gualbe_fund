@@ -54,6 +54,41 @@ class ImageAdapter(Adapter):
     def wants_gpu(self, gpu, options, params, arrays):
         return len(params.get("paths") or arrays) >= FEW
 
+    # -- cómo entran y salen las imágenes de cada familia --------------------------------
+
+    def pixels(self, model, images):
+        """Las imágenes, preparadas como las quiere el modelo."""
+        raise NotImplementedError
+
+    def features(self, model, pixels):
+        """La representación de unas imágenes ya preparadas."""
+        raise NotImplementedError
+
+    def colours(self, model):
+        """``(media, desviación)`` de cada color con las que se preparan."""
+        raise NotImplementedError
+
+    def embed(self, model, params, arrays, ctx):
+        return self.run(model, params, arrays, ctx, lambda images: {
+            "embedding": self.features(model, self.pixels(model, images))})
+
+    def parts(self, net):
+        """``(capas que pueden llevar LoRA, pesos de las últimas capas)``."""
+        raise self._cannot()
+
+    def fit(self, model, delta, recipe, params, arrays, ctx):
+        from . import fit_image, tuning
+        net, scratch = model.module, recipe["mode"] == "scratch"
+        if scratch:
+            names = [n for n, _ in net.named_parameters()]
+            save = lambda folder: tuning.save_whole(net, folder, "model.safetensors",
+                                                    params["config"], "config.json")
+        else:
+            change, names = tuning.attach(net, recipe, *self.parts(net), delta)
+            save = change.save
+        return fit_image.ImageProblem(self, model, names, recipe, params, arrays, ctx,
+                                      scratch), save
+
     @staticmethod
     def _open(source):
         from PIL import Image, ImageOps

@@ -16,7 +16,7 @@ from _falso import safetensors
 from _util import carpeta
 
 from orangecontrib.orange_gualbe_fund import api, runtime
-from orangecontrib.orange_gualbe_fund.core import setup, sources
+from orangecontrib.orange_gualbe_fund.core import setup, sources, training
 from orangecontrib.orange_gualbe_fund.core.cancel import check
 from orangecontrib.orange_gualbe_fund.core.client import Answer
 
@@ -66,11 +66,24 @@ class Cliente:
     def __init__(self):
         self.pedidos, self.falla, self.tarda, self.cerrado = [], None, 0, 0
         self.avisos, self.lock = (), threading.Lock()
+        self.paso = 0                 # segundos por paso al entrenar
+        self.falla_al = None          # al llegar a este paso, el proceso se muere
+        self.otro = None
 
     def close(self, wait=True):
         self.cerrado += 1
 
-    def request(self, op, params=None, arrays=None, progress=None, should_stop=None):
+    def another(self, gpu_memory_gb):
+        """El proceso aparte en que se entrena. Se guarda en ``otro``."""
+        self.otro = Cliente()
+        self.otro.paso, self.otro.falla_al = self.paso, self.falla_al
+        return self.otro
+
+    def request(self, op, params=None, arrays=None, progress=None, should_stop=None,
+                on_event=None, grace=None):
+        if op == "fit":
+            self.pedidos.append((op, params, arrays))
+            return self._entrena(params, arrays or {}, progress, on_event, should_stop)
         with self.lock:
             self.pedidos.append((op, params, arrays))
             fin = time.monotonic() + self.tarda
@@ -84,6 +97,49 @@ class Cliente:
             data, out = self._contesta(op, params, arrays)
         return Answer(data, out, "cpu", .01, tuple(self.avisos))
 
+    def _entrena(self, params, a, progress, on_event, should_stop):
+        """El entrenamiento de juguete, con el bucle y los puntos de verdad."""
+        from _juguete import Juguete, datos
+        cliente = self
+
+        class Ctx:
+            avisos = []
+
+            @property
+            def stopping(self):
+                return bool(should_stop and should_stop())
+
+            def progress(self, etapa, hecho, total):
+                if cliente.falla_al is not None and hecho >= cliente.falla_al:
+                    raise api.WorkerDied("The engine closed unexpectedly ({}). Try again: it starts "
+                                         "by itself.", "SIGKILL")
+                progress and progress(etapa, hecho, total)
+
+            def event(self, d):
+                on_event and on_event(d)
+
+            def warn(self, clave, *fmt):
+                self.avisos = self.avisos + [api.LocalizedMessage(clave, *fmt)]
+        ctx, nuevo, r = Ctx(), params["model"] is None, params["recipe"]
+        x, y = datos()
+        if "X" in a and a["X"].shape[1]:
+            x, y = np.nan_to_num(a["X"][:, :3]), np.asarray(a["y"], dtype=float)
+            x, y = (x - x.mean(0)) / (x.std(0) + 1e-9), (y - y.mean()) / (y.std() + 1e-9)
+        p = Juguete(x, y, x, y, dict(r, rate=min(r["rate"] * 10, .02)),
+                    None if nuevo else np.zeros(x.shape[1]), self.paso)
+        got = training.run(p, r, training.Points(params["folder"]), ctx,
+                           params.get("finish", False))
+        out = os.path.join(params["folder"], "out")
+        os.makedirs(out, exist_ok=True)
+        for n in ("model.safetensors", "config.json") if nuevo else (
+                "delta.safetensors", "delta.json"):
+            with open(os.path.join(out, n), "wb") as f:
+                f.write(safetensors(w=p.w) if n.endswith("s") else b"{}")
+        return Answer({"history": got.history, "best": got.best, "step": got.step, "why": got.why,
+                       "seconds": got.seconds, "gpu_bytes": 0, "learning": len(p.w),
+                       "libraries": {"torch": "2.9.1"}, "files": sorted(os.listdir(out))}, {},
+                      "cpu", .01, tuple(ctx.avisos))
+
     def _contesta(self, op, params, a):
         if op == "status":
             return {"models": [], "ram_bytes": 10 ** 9, "gpu_bytes": 0}, {}
@@ -96,7 +152,9 @@ class Cliente:
         x, y, new = np.nan_to_num(a["X_train"]), a["y_train"], np.nan_to_num(a["X_test"])
         s = x.std(axis=0) + 1e-9
         d = np.stack([(((x - r) / s) ** 2).sum(axis=1) for r in new])
-        cerca = np.argsort(d, axis=1, kind="stable")[:, :5]
+        delta = (params.get("model") or {}).get("delta") or ()
+        vecinos = 15 if "delta.json" in delta else 5          # el que se ha ajustado cambia
+        cerca = np.argsort(d, axis=1, kind="stable")[:, :vecinos]
         if params["task"] == api.REGRESSION:
             return {}, {"prediction": y[cerca].mean(axis=1)}
         p = np.stack([(y[cerca] == k).mean(axis=1) for k in range(params["classes"])], axis=1)

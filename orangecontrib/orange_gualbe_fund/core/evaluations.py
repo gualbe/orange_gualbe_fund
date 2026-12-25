@@ -14,6 +14,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from ..i18n import LocalizedMessage
+
 FORMAT = 1
 _HEX = re.compile(r"[0-9a-f]{16,64}\Z")
 
@@ -37,6 +39,12 @@ class Report:
     libraries: dict = field(default_factory=dict)
     device: str = ""
     cost: dict = field(default_factory=dict)
+    seen: str = "no"                      # "yes" o "unknown": el modelo pudo aprender de estas filas
+
+    @property
+    def fair(self):
+        """Si se ha medido con filas que el modelo no vio al entrenarlo."""
+        return self.seen == "no"
 
     @property
     def fingerprint(self):
@@ -53,7 +61,7 @@ class Report:
         """Si la mejora no se explica bien por azar. Con pocos cortes no se sabe: tampoco."""
         p, low = self.difference.get("p"), self.difference.get("low")
         known = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
-        return self.beats and (p < .05 if known(p) else known(low) and low > 0)
+        return self.beats and self.fair and (p < .05 if known(p) else known(low) and low > 0)
 
     @property
     def repeatable(self):
@@ -78,6 +86,13 @@ def _dict(v):
     return v if isinstance(v, dict) else {}
 
 
+def _verdict(v):
+    if v is None:
+        return "no"
+    v = _dict(v).get("verdict")
+    return v if v in ("no", "yes") else "unknown"
+
+
 def read_one(raw):
     """``Report``, o ``None`` si no se entiende."""
     if not isinstance(raw, dict):
@@ -94,7 +109,7 @@ def read_one(raw):
         _text(raw.get("date"), 40), _text(raw.get("id"), 64), _text(raw.get("main"), 40),
         _dict(raw.get("difference")), _dict(raw.get("partitions")), raw.get("seed"),
         _dict(raw.get("data")), _dict(raw.get("libraries")), _text(raw.get("device"), 40),
-        _dict(raw.get("cost")))
+        _dict(raw.get("cost")), _verdict(raw.get("seen")))
 
 
 def read(manifest):
@@ -103,8 +118,21 @@ def read(manifest):
 
 
 def measured(manifest):
-    """Si alguna se ha medido en este equipo: las que llegan en un zip no lo demuestran."""
-    return any(not r.imported for r in read(manifest))
+    """Si alguna se ha medido en este equipo con filas que el modelo no conocía: las que llegan en
+    un zip no lo demuestran, y las hechas con lo que aprendió, tampoco."""
+    return any(not r.imported and r.fair for r in read(manifest))
+
+
+def why_not(manifest):
+    """Por qué no se puede dar por buena una versión sin ninguna medida que valga."""
+    found = read(manifest)
+    if any(not r.imported for r in found):
+        return LocalizedMessage(
+            "It has only been evaluated with rows it learnt from: evaluate it with others, such as "
+            "the Held-out Data of Model Trainer.")
+    return LocalizedMessage("Its evaluations come from the imported file: evaluate it on this "
+                            "computer first." if found else
+                            "Validate this version before activating it.")
 
 
 def latest(manifest):

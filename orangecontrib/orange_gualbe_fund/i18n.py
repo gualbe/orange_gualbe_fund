@@ -433,6 +433,180 @@ ES = {
         "aprende: ahí nadie puede acertarlas.",
     "The calculation failed: {}": "El cálculo ha fallado: {}",
     "Reading the images…": "Leyendo las imágenes…",
+    "The target looks like the predictions of {}: its licence does not let you train other "
+    "models with them.":
+        "El objetivo parece ser lo que predice {}: su licencia no permite entrenar otros modelos "
+        "con ello.",
+    "The design is for another task: choose the one of the target in Model Designer.":
+        "El diseño es para otra tarea: elige en Model Designer la del objetivo.",
+    "There are too few rows to train: {} to learn from and {} to decide when to stop. At least "
+    "{} and {} are needed.":
+        "Hay muy pocas filas para entrenar: {} para aprender y {} para decidir cuándo parar. "
+        "Hacen falta al menos {} y {}.",
+    "The rows to learn from have only one class.":
+        "Las filas de las que se aprende son todas de la misma clase.",
+    "The validation data has no known values of the target.":
+        "Los datos de validación no tienen valores conocidos del objetivo.",
+    "Connect the data to train the model with.":
+        "Conecta los datos con los que entrenar el modelo.",
+    "The series are too short, or do not change enough, to train with a horizon of {} steps: use "
+    "a shorter one.":
+        "Las series son demasiado cortas, o cambian muy poco, para entrenar con un horizonte de "
+        "{} pasos: usa uno más corto.",
+    "The rows cannot be set aside without breaking a group.":
+        "No se pueden apartar filas sin partir un grupo.",
+    "The model learns to learn from invented tables: your data is not used to train it, only to "
+    "compare it at the end.":
+        "El modelo aprende a aprender con tablas inventadas: tus datos no se usan para "
+        "entrenarlo, solo para compararlo al final.",
+    "{} series are too short or do not change, and are not used to train: {}.":
+        "{} series son demasiado cortas o no cambian, y no se usan para entrenar: {}.",
+    "There are fewer than three rows to learn from in: {}. The model will hardly learn them.":
+        "Hay menos de tres filas de las que aprender en: {}. El modelo apenas las aprenderá.",
+    "Without data, the model learns only from invented examples and is not compared with any "
+    "other.":
+        "Sin datos, el modelo aprende solo de ejemplos inventados y no se compara con ningún otro.",
+    "{} learnt from {} of the {} steps to forecast here: any measure with them looks better than "
+    "it is. Use the Held-out Data of Model Trainer.":
+        "{} aprendió de {} de los {} pasos que aquí se pronostican: cualquier medida con ellos "
+        "sale mejor de lo que es. Usa los datos apartados (Held-out Data) de Model Trainer.",
+    "{} learnt from {} of these {} rows: any measure with them looks better than it is. Use the "
+    "Held-out Data of Model Trainer.":
+        "{} aprendió de {} de estas {} filas: cualquier medida con ellas sale mejor de lo que "
+        "es. Usa los datos apartados (Held-out Data) de Model Trainer.",
+    "It is not possible to know whether {} learnt from these rows: many are repeated, or columns "
+    "are missing. To measure it, use the Held-out Data of Model Trainer.":
+        "No se puede saber si {} aprendió de estas filas: hay muchas repetidas, o faltan "
+        "columnas. Para medirlo, usa los datos apartados (Held-out Data) de Model Trainer.",
+    "It has only been evaluated with rows it learnt from: evaluate it with others, such as the "
+    "Held-out Data of Model Trainer.":
+        "Solo se ha evaluado con filas de las que aprendió: evalúala con otras, como los datos "
+        "apartados (Held-out Data) de Model Trainer.",
+    "The design is damaged.": "El diseño está dañado.",
+    "The width ({}) has to be a multiple of the attention heads ({}).":
+        "La anchura ({}) tiene que ser múltiplo de las cabezas de atención ({}).",
+    "The side of the image ({}) has to be a multiple of the side of a piece ({}).":
+        "El lado de la imagen ({}) tiene que ser múltiplo del lado de un trozo ({}).",
+    "It has {} million parameters, too many to train it from scratch on a personal computer: up "
+    "to {}.":
+        "Tiene {} millones de parámetros, demasiados para entrenarlo desde cero en un ordenador "
+        "personal: hasta {}.",
+    "This design needs a newer version of the add-on.":
+        "Este diseño necesita una versión más nueva del add-on.",
+    "This training needs about {} GB of memory, and on this computer it can use {}. Use less "
+    "data at each step, or a smaller model.":
+        "Este entrenamiento necesita unos {} GB de memoria, y en este ordenador puede usar {}. "
+        "Usa menos datos en cada paso, o un modelo más pequeño.",
+    "The value of {} is not valid: it has to be between {} and {}.":
+        "El valor de {} no vale: tiene que estar entre {} y {}.",
+    "The training {} starts from this model and has not finished: finish it or remove it first.":
+        "El entrenamiento {} parte de este modelo y no ha terminado: acábalo o bórralo antes.",
+    "{} cannot be adjusted yet: its authors have not published how to do it. Chronos-2 can be "
+    "adjusted.":
+        "{} todavía no se puede ajustar: sus autores no han publicado cómo hacerlo. Chronos-2 sí "
+        "se puede.",
+    "{} cannot be adjusted here: its licence limits what can be made with it, and this add-on "
+    "only adjusts models that allow it plainly. TabICL can be adjusted.":
+        "{} no se puede ajustar aquí: su licencia limita lo que se puede hacer con él, y este "
+        "add-on solo ajusta modelos que lo permiten con claridad. TabICL sí se puede.",
+    "This add-on cannot adjust {} yet.": "Este add-on todavía no sabe ajustar {}.",
+    "{} is not on this computer: get it in Model Explorer.":
+        "{} no está en este ordenador: consíguelo en Model Explorer.",
+    "Training…": "Entrenando…",
+    "The training became unstable at step {}: it keeps the best model from before.":
+        "El entrenamiento se ha descontrolado en el paso {}: se queda con el mejor modelo de "
+        "antes.",
+    "The model cannot be measured with the validation data before training it.":
+        "El modelo no se puede medir con los datos de validación antes de entrenarlo.",
+    "The training became unstable at step {}: try a lower learning rate.":
+        "El entrenamiento se ha descontrolado en el paso {}: prueba con un ritmo de aprendizaje "
+        "más bajo.",
+    "This training is running now{}: pause it first.":
+        "Este entrenamiento está en marcha{}: páusalo antes.",
+    "The progress could not be saved ({}). The training goes on and will try again.":
+        "No se ha podido guardar lo que lleva ({}). El entrenamiento sigue y volverá a intentarlo.",
+    "The training has stopped, but its progress could not be saved ({}). It will go on from step "
+    "{}.":
+        "El entrenamiento se ha parado, pero no se ha podido guardar lo que llevaba ({}). "
+        "Seguirá desde el paso {}.",
+    "This training is already running in another window.":
+        "Este entrenamiento ya está en marcha en otra ventana.",
+    "This training was started on a graphics card that is not available now.":
+        "Este entrenamiento se empezó en una tarjeta gráfica que ahora no está disponible.",
+    "The training does not fit in the memory of the graphics card set aside for it. Use less "
+    "data at each step, or a smaller model.":
+        "El entrenamiento no cabe en la memoria de la tarjeta gráfica reservada para él. Usa "
+        "menos datos en cada paso, o un modelo más pequeño.",
+    "This model cannot be adjusted.": "Este modelo no se puede ajustar.",
+    "The series are too short to train with a horizon of {} steps: use a shorter one.":
+        "Las series son demasiado cortas para entrenar con un horizonte de {} pasos: usa uno más "
+        "corto.",
+    "The validation series are too short to measure a horizon of {} steps.":
+        "Las series de validación son demasiado cortas para medir un horizonte de {} pasos.",
+    "The validation series do not change: there is nothing to forecast.":
+        "Las series de validación no cambian: no hay nada que pronosticar.",
+    "The synthetic tables are not ready: there may be too much work on this computer.":
+        "Las tablas inventadas no están listas: puede que este ordenador tenga demasiado trabajo.",
+    "The description of the model asks for sizes that make no sense.":
+        "La descripción del modelo pide tamaños sin sentido.",
+    "The adjustment does not match its base model.": "El ajuste no corresponde a su modelo base.",
+    "To go on training a version, use the same way of adjusting it: the same layers and the same "
+    "size.":
+        "Para seguir entrenando una versión, usa la misma forma de ajustarla: las mismas capas y "
+        "el mismo tamaño.",
+    "Input": "Entrada",
+    "Output": "Salida",
+    "Representation": "Representación",
+    "Width": "Anchura",
+    "Attention heads": "Cabezas de atención",
+    "Layers": "Capas",
+    "Image side (pixels)": "Lado de la imagen (píxeles)",
+    "Steps per piece": "Pasos por trozo",
+    "Blocks per stage": "Bloques por etapa",
+    "Piece side (pixels)": "Lado del trozo (píxeles)",
+    "Table transformer": "Transformer de tablas",
+    "Series transformer": "Transformer de series",
+    "Convolutional network": "Red convolucional",
+    "Image transformer": "Transformer de imágenes",
+    "Turns every cell and the known target into numbers":
+        "Convierte cada celda y el objetivo conocido en números",
+    "Within each column": "Dentro de cada columna",
+    "Compares each value with the others of its column":
+        "Compara cada valor con los demás de su columna",
+    "Within each row": "Dentro de cada fila",
+    "Combines the columns of each row": "Combina las columnas de cada fila",
+    "Between rows": "Entre filas",
+    "Compares each new row with the rows it learns from":
+        "Compara cada fila nueva con las filas de las que aprende",
+    "Gives the probability of each class": "Da la probabilidad de cada clase",
+    "Gives the likely values": "Da los valores probables",
+    "Cuts the series into pieces and turns them into numbers":
+        "Corta la serie en trozos y los convierte en números",
+    "Attention over time": "Atención en el tiempo",
+    "Compares each piece with those before and after it":
+        "Compara cada trozo con los de antes y los de después",
+    "Gives the likely values of each step to come":
+        "Da los valores probables de cada paso que viene",
+    "Cuts the image into square pieces and turns them into numbers":
+        "Corta la imagen en trozos cuadrados y los convierte en números",
+    "Attention between pieces": "Atención entre trozos",
+    "Compares each piece with all the others": "Compara cada trozo con todos los demás",
+    "Sums up the image in {} numbers": "Resume la imagen en {} números",
+    "Looks for edges and colours": "Busca bordes y colores",
+    "Stage {}": "Etapa {}",
+    "Looks for small shapes": "Busca formas pequeñas",
+    "Looks for larger shapes, in an image half the size":
+        "Busca formas mayores, en una imagen de la mitad de tamaño",
+    "Steps": "Pasos",
+    "Learning rate": "Ritmo de aprendizaje",
+    "Batch size": "Tamaño del lote",
+    "Rows per step": "Filas por paso",
+    "Steps it looks back at": "Pasos de atrás que mira",
+    "Measure every": "Medir cada",
+    "Patience": "Paciencia",
+    "This training has just finished in another window: start it again to see its result.":
+        "Este entrenamiento acaba de terminar en otra ventana: vuelve a lanzarlo para ver su "
+        "resultado.",
 }
 
 from .i18n_es import ES as _ES_UI  # noqa: E402
@@ -521,4 +695,30 @@ ONE = {
         0, "Its evaluation and its notes are lost.", "Se pierden su evaluación y sus notas."),
     "{} more details are the same.": (
         0, "{} more detail is the same.", "Hay {} dato más que es igual."),
+    "The series are too short, or do not change enough, to train with a horizon of {} steps: use "
+    "a shorter one.": (
+        0, "The series are too short, or do not change enough, to train with a horizon of {} step.",
+        "Las series son demasiado cortas, o cambian muy poco, para entrenar con un horizonte de "
+        "{} paso."),
+    "{} series are too short or do not change, and are not used to train: {}.": (
+        0, "{} series is too short or does not change, and is not used to train: {}.",
+        "{} serie es demasiado corta o no cambia, y no se usa para entrenar: {}."),
+    "{} learnt from {} of the {} steps to forecast here: any measure with them looks better than "
+    "it is. Use the Held-out Data of Model Trainer.": (
+        2, "{} learnt from {} of {} step to forecast here: any measure with it looks better than it "
+        "is. Use the Held-out Data of Model Trainer.",
+        "{} aprendió de {} de {} paso que aquí se pronostica: cualquier medida con él sale mejor "
+        "de lo que es. Usa los datos apartados (Held-out Data) de Model Trainer."),
+    "{} learnt from {} of these {} rows: any measure with them looks better than it is. Use the "
+    "Held-out Data of Model Trainer.": (
+        2, "{} learnt from {} of {} row: any measure with it looks better than it is. Use the "
+        "Held-out Data of Model Trainer.",
+        "{} aprendió de {} de {} fila: cualquier medida con ella sale mejor de lo que es. Usa "
+        "los datos apartados (Held-out Data) de Model Trainer."),
+    "The series are too short to train with a horizon of {} steps: use a shorter one.": (
+        0, "The series are too short to train with a horizon of {} step.",
+        "Las series son demasiado cortas para entrenar con un horizonte de {} paso."),
+    "The validation series are too short to measure a horizon of {} steps.": (
+        0, "The validation series are too short to measure a horizon of {} step.",
+        "Las series de validación son demasiado cortas para medir un horizonte de {} paso."),
 }

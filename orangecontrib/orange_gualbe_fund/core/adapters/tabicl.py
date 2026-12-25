@@ -17,12 +17,36 @@ class TabICL(TableAdapter):
     def load(self, folder, delta, options, part, device, ctx):
         from safetensors.torch import load_file
         from tabicl._model.tabicl import TabICL as Net
-        self._no_delta(delta)
+        from . import tuning
         with open(os.path.join(folder, part + ".json"), encoding="utf-8") as f:
-            config = json.load(f)
+            config = tuning.bounded(json.load(f))
+        weights = os.path.join(folder, part + ".safetensors")
+        tuning.fitting(lambda: Net(**config), weights)
         net = Net(**config)
-        net.load_state_dict(load_file(os.path.join(folder, part + ".safetensors")))
+        net.load_state_dict(load_file(weights))
+        if delta is not None:
+            net = tuning.apply(net, delta)
         return Loaded(net.eval().to(device), device, config)
+
+    def create(self, config, part, device):
+        from tabicl._model.tabicl import TabICL as Net
+        return Loaded(Net(**config).to(device), device, config)
+
+    def fit(self, model, delta, recipe, params, arrays, ctx):
+        from . import fit_table, tuning
+        net, part = model.module, self.part(params)
+        if recipe["mode"] == "scratch":
+            problem = fit_table.TableScratch(model, recipe, fit_table.Makers(
+                fit_table.helpers(recipe)))
+            return problem, lambda folder: tuning.save_whole(
+                net, folder, part + ".safetensors", model.extra, part + ".json")
+        # la atención de TabICL no son capas sueltas: LoRA va en las que hay entre atención y
+        # atención, que llevan la mayor parte de los pesos
+        change, names = tuning.attach(
+            net, recipe, [n for n, _ in net.named_modules() if n.endswith((".linear1", ".linear2"))],
+            [n for n, _ in net.named_parameters()
+             if n.startswith(("icl_predictor.decoder.", "icl_predictor.ln."))], delta)
+        return fit_table.TableTuning(self, model, names, recipe, params, arrays), change.save
 
     @staticmethod
     def _estimator(kind, model, options):

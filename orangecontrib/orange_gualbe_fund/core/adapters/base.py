@@ -103,8 +103,16 @@ class Adapter:
         """``(datos, {"embedding": filas × dimensiones})``."""
         raise self._cannot()
 
-    def fit(self, model, params, arrays, recipe, folder, ctx):
-        """Ajusta el modelo y deja sus ficheros en ``folder``. Llega en la fase 4."""
+    def create(self, config, part, device):
+        """``Loaded`` de un modelo nuevo, sin entrenar, con la configuración de un diseño."""
+        raise self._cannot()
+
+    def fit(self, model, delta, recipe, params, arrays, ctx):
+        """Prepara un entrenamiento (``training.run``): ``(problema, guardar)``.
+
+        ``delta``: carpeta con el ajuste del que se sigue. ``guardar(carpeta)`` deja los ficheros
+        de la versión: solo el ajuste o, si es un modelo propio, el modelo entero.
+        """
         raise self._cannot()
 
     @staticmethod
@@ -114,7 +122,7 @@ class Adapter:
     @staticmethod
     def _no_delta(delta):
         if delta is not None:
-            raise ModelError("This model needs a newer version of the add-on.")
+            raise ModelError("This model cannot be adjusted.")
 
     def options(self, params):
         """Las opciones pedidas, comprobadas: una que no existe es un error, no se ignora."""
