@@ -313,7 +313,7 @@ def escribe(m):
     m.figura("ej9_vuelta", "El árbol de versiones. Cada una cuelga del modelo del que sale.", 14.5,
              marcas=("caja:Esta versión", "tree", "tabs"))
     m.figura("ej9_comparar", "Solo lo que cambia entre las dos.", 12.5,
-             recorte=("other", "different_check", "compared"), margen=6)
+             recorte=("other", "different_check", "compared"), margen=6, partida=True)
     m.recuadro("observa", [
         "Ajuste, tamaño (1,4 y 6,2 MB) y ritmo de aprendizaje son lo único distinto; el widget oculta "
         "los 30 datos iguales.",
@@ -337,7 +337,7 @@ def escribe(m):
             "En el otro ordenador, instala el add-on y el motor, y pulsa «Importar un modelo…».",
             "Lee la ficha de la versión importada.")
     m.figura("ej10_importado", "La versión, importada en un almacén distinto: vuelve a ser un borrador.",
-             recorte=("caja:Esta versión", "caja:Desde un fichero", "tree"),
+             recorte=("caja:Esta versión", "caja:Desde un fichero", "tree", (12, 466, 568, 224)),
              marcas=("caja:Esta versión", "caja:Desde un fichero", "tree"), margen=10)
     m.recuadro("observa", [
         "Llegan los pesos, cómo se hizo y sus evaluaciones. **No llegan tus datos.**",

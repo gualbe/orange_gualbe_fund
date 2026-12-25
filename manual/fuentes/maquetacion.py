@@ -29,19 +29,20 @@ RECUADROS = {
 TOKEN = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|«(?:[^«»]|«[^»]*»)+»)")
 
 
-def _ultima(im):
-    """La última fila en la que hay algo dibujado."""
+def _ultima(im, blanco=False):
+    """La última fila en la que hay algo dibujado; con ``blanco``, la última en la que no hay nada."""
     borde = im.width // 50                      # sin los marcos ni la barra de los lados
     gris = im.convert("L").crop((borde, 0, im.width - borde, im.height))
     for y in range(im.height - 1, 0, -1):
         a, b = gris.crop((0, y, gris.width, y + 1)).getextrema()
-        if b - a > 25:
+        if (b - a > 25) != blanco:
             return y
     return im.height
 
 
-def compone(capturas, name, ancho, recorte=None, marcas=(), margen=16):
-    """La captura ``name``, recortada y con sus marcas. ``ancho``, en cm, fija el cuerpo de los números."""
+def compone(capturas, name, ancho, recorte=None, marcas=(), margen=16, partida=False):
+    """La captura ``name``, recortada y con sus marcas. ``ancho``, en cm, fija el cuerpo de los números.
+    ``partida``: el widget enseña su última línea a medias, y se quita."""
     im = Image.open(os.path.join(capturas, name + ".png")).convert("RGB")
     sitio = os.path.join(capturas, name + ".json")
     sitio = json.load(open(sitio, encoding="utf-8")) if os.path.exists(sitio) else {}
@@ -60,7 +61,11 @@ def compone(capturas, name, ancho, recorte=None, marcas=(), margen=16):
         x0, y0 = max(min(q[0] for q in r) - margen, 0), max(min(q[1] for q in r) - margen, 0)
         im = im.crop((x0, y0, min(max(q[0] + q[2] for q in r) + margen, im.width),
                       min(max(q[1] + q[3] for q in r) + margen, im.height)))
-        im = im.crop((0, 0, im.width, min(_ultima(im) + max(margen, 8), im.height)))
+        tope, fin = im.height, _ultima(im)
+        if partida:
+            tope = _ultima(im.crop((0, 0, im.width, fin)), blanco=True)
+            fin = _ultima(im.crop((0, 0, im.width, tope)))
+        im = im.crop((0, 0, im.width, min(fin + max(margen, 8), tope)))
     draw, k = ImageDraw.Draw(im), im.width / ancho       # píxeles por centímetro
     radio, letra = .27 * k, ImageFont.truetype("Arial Bold.ttf", int(.36 * k))
     for n, m in enumerate(marcas, 1):
@@ -340,10 +345,11 @@ class Manual:
     def _png(self, name):
         return os.path.join(self.capturas, name + ".png")
 
-    def figura(self, name, pie, ancho=ANCHO - .6, recorte=None, marcas=(), margen=16, borde=True):
+    def figura(self, name, pie, ancho=ANCHO - .6, recorte=None, marcas=(), margen=16, borde=True,
+               partida=False):
         """Captura ``name``. ``recorte`` y ``marcas`` nombran controles de su JSON (o llevan un
         rectángulo): ``recorte`` se queda con lo que los abarca y ``marcas`` les pone número."""
-        im = compone(self.capturas, name, ancho, recorte, marcas, margen)
+        im = compone(self.capturas, name, ancho, recorte, marcas, margen, partida)
         if borde:
             ImageDraw.Draw(im).rectangle((0, 0, im.width - 1, im.height - 1), outline="#BDBDBD", width=2)
         self.figuras += 1
@@ -351,7 +357,10 @@ class Manual:
         tope = int(ancho / 2.54 * 260)          # 260 ppp bastan para imprimir
         if im.width > tope:
             im = im.resize((tope, round(im.height * tope / im.width)), Image.LANCZOS)
-        im.quantize(256, dither=Image.Dither.NONE).save(path, optimize=True)
+        # MAXCOVERAGE conserva los colores de pocos píxeles: con el método habitual, las líneas finas y
+        # las leyendas salen grises. Y kmeans, los de muchos: sin él, los fondos grises salen teñidos
+        im.quantize(256, method=Image.Quantize.MAXCOVERAGE, kmeans=1,
+                    dither=Image.Dither.NONE).save(path, optimize=True)
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.keep_with_next, p.paragraph_format.space_after = True, Pt(2)

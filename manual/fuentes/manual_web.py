@@ -205,8 +205,9 @@ class ManualWeb:
             compone(self.capturas, name, ancho, **como).save(self.usadas[clave])
         return self.usadas[clave]
 
-    def figura(self, name, pie, ancho=ANCHO - .6, recorte=None, marcas=(), margen=16, borde=True):
-        como = dict(recorte=recorte, marcas=marcas, margen=margen) if recorte or marcas else {}
+    def figura(self, name, pie, ancho=ANCHO - .6, recorte=None, marcas=(), margen=16, borde=True,
+               partida=False):
+        como = dict(recorte=recorte, marcas=marcas, margen=margen, partida=partida) if recorte or marcas else {}
         self.s.figura(self._imagen(name, ancho, **como), etiquetas(pie), ancho=ancho * CM, borde=borde)
 
 

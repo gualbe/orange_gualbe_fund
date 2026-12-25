@@ -272,8 +272,8 @@ def widgets(m):
          "descargado aparece «Probar con mis datos»."),
         ("Pestañas", "«Modelos revisados» son los 20 comprobados con este add-on. «Más en Hugging "
          "Face» busca entre miles de otros autores."))
-    m.figura("ej1_dentro", "«Mirar por dentro» dibuja las capas de un modelo y cuánto ocupa cada una.", 7,
-             recorte=("anatomy",), margen=8)
+    m.figura("ej1_dentro", "«Mirar por dentro» dibuja las capas de un modelo y cuánto ocupa cada una.", 7.6,
+             recorte=("anatomy",), margen=8, partida=True)
     m.recuadro("consejo", "El mapa no ordena los modelos de mejor a peor, porque eso depende de los "
                "datos. Elige uno pequeño que los admita y pulsa «Probar con mis datos».")
     m.recuadro("atencion", "Los modelos de «Más en Hugging Face» no están revisados. *Usable* dice si el "
