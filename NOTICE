@@ -76,7 +76,9 @@ them: PyTorch and torchvision (BSD-3-Clause and others), Transformers,
 safetensors, chronos-forecasting, timm, PEFT, TimesFM, TabFM and XGBoost
 (Apache-2.0), TabICL (BSD-3-Clause), pi-heif (BSD-3-Clause; it contains the
 libraries libheif and libde265, under the LGPL, version 3) and, as an optional
-part, tabpfn. In macOS, XGBoost uses the OpenMP library distributed with PyTorch.
+part, tabpfn. Training relies on functions of those libraries: the LoRA layers
+of PEFT, and the data preparation and the generator of synthetic tables of
+TabICL, Copyright (c) 2025, Soda team @ Inria (BSD-3-Clause). In macOS, XGBoost uses the OpenMP library distributed with PyTorch.
 
 Pretrained models are never included either. They are downloaded from Hugging
 Face, when the user asks for it, each under the license recorded in

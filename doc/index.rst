@@ -13,6 +13,9 @@ orange_gualbe_fund
      Test & Score and Predictions.
    - **Foundation Forecaster** forecasts time series and draws their uncertainty.
    - **Foundation Embeddings** turns images into numbers and places them on a map.
+   - **Model Designer** draws a model of your own, or decides how to adjust a downloaded one.
+   - **Model Trainer** trains it with your data, can be paused and resumed, and says whether it was
+     worth it.
    - **Model Registry** keeps the models you have and their versions: compare them, go back,
      export them and free space.
    - **Foundation Evaluation** measures them with your data, next to simple references.
@@ -41,6 +44,9 @@ orange_gualbe_fund
      Test & Score y Predictions.
    - **Foundation Forecaster** pronostica series temporales y dibuja su incertidumbre.
    - **Foundation Embeddings** convierte imágenes en números y las coloca en un mapa.
+   - **Model Designer** dibuja un modelo propio, o decide cómo se ajusta uno descargado.
+   - **Model Trainer** lo entrena con tus datos, se puede pausar y seguir, y dice si ha merecido la
+     pena.
    - **Model Registry** guarda los modelos que tienes y sus versiones: se comparan, se vuelve atrás,
      se exportan y se libera espacio.
    - **Foundation Evaluation** los mide con tus datos, junto a referencias sencillas.
@@ -64,6 +70,8 @@ orange_gualbe_fund
    widgets/foundationlearner
    widgets/foundationforecaster
    widgets/foundationembeddings
+   widgets/modeldesigner
+   widgets/modeltrainer
    widgets/modelregistry
    widgets/foundationevaluation
 

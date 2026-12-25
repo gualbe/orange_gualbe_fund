@@ -38,6 +38,10 @@ Foundation Learner
    another computer, get it first in Model Explorer. **Careful**: a model for tables keeps the
    data it learned from inside the file. Do not share it if you cannot share the data.
 
+   **Versions of your own.** A version adjusted in :ref:`model trainer` does not predict rows it has
+   already learnt from if their target is known: it would seem better than it is. Give it the rows
+   that were set aside (*Held-out Data*), or new ones.
+
    **Speed.** *The fastest* uses the graphics card if the model works on it and it is worth it. The model is loaded
    once, and kept for the next partitions.
 
@@ -75,6 +79,10 @@ Foundation Learner
    en otro ordenador, consíguelo antes en Model Explorer. **Cuidado**: un modelo de tablas lleva
    dentro del fichero los datos de los que aprendió. No lo compartas si no puedes compartir los
    datos.
+
+   **Versiones propias.** Una versión ajustada en :ref:`model trainer` no predice filas de las que ya
+   ha aprendido si se conoce su objetivo: parecería mejor de lo que es. Dale las filas que se
+   apartaron (*Held-out Data*), u otras nuevas.
 
    **Velocidad.** *Lo más rápido* usa la tarjeta gráfica si el modelo funciona en ella. El modelo
    se carga una vez y se conserva para las siguientes particiones.

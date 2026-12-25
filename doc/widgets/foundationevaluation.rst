@@ -55,6 +55,10 @@ Foundation Evaluation
    **Beware of public data.** The widget says what each model was trained on. If your data was
    already there, the model does better here than it would with new data.
 
+   **Versions that have already seen the rows.** If a version was adjusted with some of these rows,
+   series or images, it is said next to its figures, it does not count as an improvement and the
+   evaluation cannot be saved in it. Use the *Held-out Data* of :ref:`model trainer`.
+
    **Saving and repeating.** *Save this evaluation in the model* notes the figures, the reference, how
    the data was divided and the libraries; never your data, its column names or its path. In a version
    of your own, it can then be marked as validated. With the same data connected, *Repeat the last one
@@ -113,6 +117,10 @@ Foundation Evaluation
 
    **Cuidado con los datos públicos.** El widget dice con qué se entrenó cada modelo. Si tus datos ya
    estaban ahí, el modelo queda aquí mejor de lo que quedaría con datos nuevos.
+
+   **Versiones que ya han visto las filas.** Si una versión se ajustó con algunas de estas filas,
+   series o imágenes, se dice junto a sus cifras, no cuenta como mejora y no se puede guardar en ella
+   la evaluación. Usa los *Held-out Data* de :ref:`model trainer`.
 
    **Guardar y repetir.** *Guardar esta evaluación en el modelo* apunta las cifras, la referencia, cómo
    se dividieron los datos y las bibliotecas; nunca tus datos, los nombres de sus columnas ni su ruta.

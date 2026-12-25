@@ -39,7 +39,11 @@ Model Registry
 
    **Space on disk.** What each model takes, that is, what you would get back by deleting it. Files
    shared by several versions are saved only once. **Clean up** removes only what you tick:
-   weights that no version uses and interrupted downloads. It never touches your models.
+   weights that no version uses, interrupted downloads and, if you ask for it, paused trainings,
+   which could then not be resumed. It never touches your models nor a training that is running.
+
+   **Trainings.** The ones that are running or paused appear in the list with the space they take, and
+   each version made here keeps its curve, its recipe and the data it learnt from.
 
 .. container:: lang-es
 
@@ -77,4 +81,8 @@ Model Registry
 
    **Espacio en el disco.** Lo que ocupa cada modelo, es decir, lo que recuperarías al borrarlo. Los
    ficheros que comparten varias versiones se guardan una sola vez. **Limpiar** quita solo lo que
-   marques: pesos que no usa ninguna versión y descargas a medias. Nunca toca tus modelos.
+   marques: pesos que no usa ninguna versión, descargas a medias y, si lo pides, entrenamientos en
+   pausa, que ya no se podrían seguir. Nunca toca tus modelos ni un entrenamiento en marcha.
+
+   **Entrenamientos.** Los que están en marcha o en pausa salen en la lista con lo que ocupan, y cada
+   versión hecha aquí conserva su curva, su receta y los datos de los que aprendió.

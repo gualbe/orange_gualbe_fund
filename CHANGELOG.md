@@ -31,3 +31,11 @@ Primera versión (en construcción, sin publicar).
 - **Foundation Evaluation**: medir uno o varios modelos con los mismos cortes que sus referencias, sin fugas, con
   calibración, coste y una prueba de si la diferencia puede ser azar. Se para y se sigue, la evaluación se guarda en
   el modelo y se puede repetir para ver si sale lo mismo. Compatible con los widgets Evaluate de Orange.
+- **Model Designer**: un modelo propio de tablas, series o imágenes, dibujado por bloques que se cambian ahí mismo,
+  en tres tamaños; o cómo se ajusta uno descargado. Dice los parámetros, la memoria y el tiempo, y avisa de lo que no
+  cuadra. No necesita el motor.
+- **Model Trainer**: entrenar con pequeños ajustes (LoRA), solo la salida o desde cero, con curvas en vivo, parada
+  temprana y tiempo restante medido. Se pausa y se sigue, también después de un apagón, y sale lo mismo. Aparta filas
+  para medir al final junto al modelo sin ajustar y a una referencia, y dice si no ha mejorado.
+- Las versiones propias recuerdan, sin guardar los datos, qué filas, series o imágenes han visto: Foundation Learner,
+  Forecaster y Evaluation avisan o se niegan a medirlas con ellas.

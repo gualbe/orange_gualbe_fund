@@ -38,6 +38,10 @@ Foundation Forecaster
    or the last cycle. The *relative error (MASE)* is measured against the usual change from one
    step to the next: below 1, it errs less than that change. It is a single test, with one cut.
 
+   **Versions of your own.** If a version adjusted in :ref:`model trainer` has already seen the end of
+   these series, it is said: how well it does there proves nothing. The steps that come after are
+   a fair test.
+
 .. container:: lang-es
 
    **¿Qué viene después?** Pronostica una o muchas series temporales con un modelo ya entrenado, y
@@ -72,3 +76,6 @@ Foundation Forecaster
    en naranja sobre lo que pasó. La tabla compara el error con el de repetir el último valor, o el
    último ciclo. El *error relativo (MASE)* se mide frente al cambio habitual de un paso al
    siguiente: por debajo de 1, se equivoca menos que ese cambio. Es una sola prueba, con un corte.
+
+   **Versiones propias.** Si una versión ajustada en :ref:`model trainer` ya ha visto el final de estas
+   series, se dice: lo que acierte ahí no demuestra nada. Los pasos que vengan después sí valen.

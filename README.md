@@ -24,6 +24,8 @@ pip install orange_gualbe_fund
 | **Foundation Learner** | Clasifica o predice valores, con tablas o imágenes. |
 | **Foundation Forecaster** | Pronostica series temporales y dibuja su incertidumbre. |
 | **Foundation Embeddings** | Convierte imágenes en números y las coloca en un mapa. |
+| **Model Designer** | Dibuja un modelo propio por bloques, o decide cómo se ajusta uno descargado, con su memoria y su tiempo. |
+| **Model Trainer** | Lo entrena con tus datos, con curvas en vivo, pausa y reanudación, y dice si ha merecido la pena. |
 | **Model Registry** | Los modelos descargados y sus versiones: comparar, volver atrás, exportar, importar y liberar espacio. |
 | **Foundation Evaluation** | Mide uno o varios modelos con tus datos, junto a referencias sencillas, y dice con qué seguridad. |
 
