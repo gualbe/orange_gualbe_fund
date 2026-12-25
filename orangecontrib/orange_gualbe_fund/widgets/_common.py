@@ -43,6 +43,13 @@ def short(value, digits=3):
     return num(value, max(digits - 1 - int(math.floor(math.log10(abs(value)))), 0))
 
 
+def plain(value, digits=6):
+    """Como ``short``, sin los ceros que sobran: 0,0003."""
+    out = short(value, digits)
+    point = "," if get_language() == "es" else "."
+    return out.rstrip("0").rstrip(point) if point in out and value % 1 else num(value, 0)
+
+
 def parameters(value):
     """Número de parámetros de un modelo: 56 M, 1,2 mil M."""
     if not value:

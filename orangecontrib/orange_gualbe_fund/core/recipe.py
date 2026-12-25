@@ -115,10 +115,11 @@ def memory(design, recipe, parameters):
 def seconds(design, recipe, parameters, steps):
     """Lo que tardan ``steps`` pasos con la GPU de un Apple M4 Max. En otro equipo hay que
     corregirlo: ``trainer.pace``."""
-    scratch = design.mode == SCRATCH
+    scratch, start = design.mode == SCRATCH, 2
     if design.data == TABLE:
         if scratch:                                  # inventar las tablas es casi todo
-            step = 4.5e-6 * _cells(design, recipe) * (1 + 9e-8 * parameters)
+            start = 8
+            step = 1.3e-6 * _cells(design, recipe) * (1 + 2.35e-7 * parameters)
         else:
             step = .005 + recipe["rows"] * (1.35e-4 + 1e-5 * recipe.get("columns", COLUMNS))
     elif design.data == SERIES:
@@ -132,7 +133,7 @@ def seconds(design, recipe, parameters, steps):
             step = .006 + 1.4e-14 * parameters * work if scratch else 6.1e-15 * parameters * work
     if design.mode == LAST:
         step /= 2
-    return 2 + step * (steps + 3 * steps / recipe["every"])
+    return start + step * (steps + 3 * steps / recipe["every"])
 
 
 def with_columns(design, recipe, columns):

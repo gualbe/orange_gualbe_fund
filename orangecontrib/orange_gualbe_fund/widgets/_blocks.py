@@ -3,7 +3,7 @@
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
 """El diagrama de un diseño: un recuadro por bloque, de la entrada a la salida, que se cambia ahí
 mismo."""
-from AnyQt.QtCore import QPointF, QRectF, QSignalBlocker, Qt, Signal
+from AnyQt.QtCore import QPoint, QPointF, QRect, QRectF, QSignalBlocker, QSize, Qt, Signal
 from AnyQt.QtGui import QColor, QPainter, QPalette, QPen, QPolygonF
 from AnyQt.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
@@ -23,6 +23,65 @@ def _filled(block, design):
         width = design.values["width"] * (8 if design.kind == "convolution" else 1)
         does = does.format(num(width, 0))
     return name, does
+
+
+class Fields(QWidget):
+    """Los números de un bloque, uno al lado de otro; el que no cabe pasa a la línea siguiente."""
+    GAP = 14, 4
+
+    def __init__(self):
+        super().__init__()
+        self.pairs = []
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def add(self, label, combo):
+        pair = QWidget(self)
+        lay = QHBoxLayout(pair)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        lay.addWidget(label)
+        lay.addWidget(combo)
+        self.pairs.append(pair)
+
+    def _places(self, width):
+        """``(sitio de cada uno, alto)``."""
+        x = y = tall = 0
+        out = []
+        for pair in self.pairs:
+            size = pair.sizeHint()
+            if x and x + size.width() > width:
+                x, y = 0, y + tall + self.GAP[1]
+                tall = 0
+            out.append(QRect(QPoint(x, y), size))
+            x, tall = x + size.width() + self.GAP[0], max(tall, size.height())
+        return out, y + tall
+
+    def heightForWidth(self, width):
+        return self._places(width)[1]
+
+    def sizeHint(self):
+        wide = sum(p.sizeHint().width() + self.GAP[0] for p in self.pairs) - self.GAP[0]
+        return QSize(wide, self.heightForWidth(wide))
+
+    def minimumSizeHint(self):
+        return QSize(max(p.sizeHint().width() for p in self.pairs),
+                     max(p.sizeHint().height() for p in self.pairs))
+
+    def _place(self):
+        for pair, place in zip(self.pairs, self._places(self.width())[0]):
+            pair.setGeometry(place)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place()
+
+    def event(self, event):
+        if event.type() == event.Type.LayoutRequest:     # otro idioma, otra letra
+            self.updateGeometry()
+            self._place()
+        return super().event(event)
 
 
 class Card(QWidget):
@@ -46,9 +105,8 @@ class Card(QWidget):
         lay.addLayout(head)
         lay.addWidget(self.does)
         if block.fields:
-            row = QHBoxLayout()
-            row.setSpacing(6)
-            for n, f in enumerate(block.fields):
+            row = Fields()
+            for f in block.fields:
                 label, combo = QLabel(), QComboBox()
                 for v in f.choices:
                     combo.addItem(("%d %s" % (v, f.unit)).strip(), v)
@@ -56,16 +114,8 @@ class Card(QWidget):
                     key, combo.itemData(i)))
                 label.setBuddy(combo)
                 self.fields[f.key] = label, combo, f
-                if n and n % 2 == 0:                # dos por línea, para que quepan
-                    row.addStretch(1)
-                    lay.addLayout(row)
-                    row = QHBoxLayout()
-                    row.setSpacing(6)
-                row.addWidget(label)
-                row.addWidget(combo)
-                row.addSpacing(10)
-            row.addStretch(1)
-            lay.addLayout(row)
+                row.add(label, combo)
+            lay.addWidget(row)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
 
     def fill(self, block, design, total, values):
@@ -139,7 +189,7 @@ class Diagram(QWidget):
         super().__init__()
         self.shape, self.cards = None, []
         self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(4, 4, 12, 4)
+        self.column.setContentsMargins(4, 4, 4, 4)
         self.column.setSpacing(0)
 
     def show_design(self, design):

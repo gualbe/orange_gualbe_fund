@@ -27,7 +27,7 @@ from ..i18n import LocalizedError, localized, msg_text, say, tr
 from ..runtime import models
 from ._base import FundWidget
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Bar, Column, Note, RowsTable, boolean, esc,
-                      num, plot, sanitize_settings, short, size)
+                      num, plot, sanitize_settings, plain, size)
 from ._evaluationview import (STATE_LABELS, day, headline, metric_text, metric_title, report_html,
                               standing, show, table)
 from ._ready import Job
@@ -826,7 +826,7 @@ class OWModelRegistry(FundWidget):
         if isinstance(v, bool):
             return tr("Yes") if v else tr("No")
         if isinstance(v, float):
-            return short(v)
+            return plain(v)
         text = str(v)
         return text[:12] + "…" if len(text) == 64 and " " not in text else text[:80]
 

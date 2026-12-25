@@ -207,12 +207,23 @@ def idiomas():
     w.resize(700, 480)
     w.show()
     _qt.eventos(20)
-    w._pick("transformer")
-    _qt.eventos(20)
-    ancho = w.diagram.parentWidget().width()
-    check(all(c.x() + c.width() <= ancho for c in w.diagram.cards)
-          and w.diagram.minimumSizeHint().width() <= ancho, "en pequeño no se corta a lo ancho: %d de %d"
-          % (w.diagram.minimumSizeHint().width(), ancho))
+    try:
+        for idioma, kind in (("en", "transformer"), ("es", "transformer"), ("es", "table"),
+                             ("es", "convolution"), ("es", "series")):
+            switch_language(idioma)
+            w._pick(kind)
+            _qt.eventos(20)
+            ancho = w.diagram.parentWidget().width()
+            check(all(c.x() + c.width() <= ancho for c in w.diagram.cards)
+                  and w.diagram.minimumSizeHint().width() <= ancho
+                  and all(q.geometry().right() < q.parentWidget().width()
+                          and q.geometry().bottom() < q.parentWidget().height()
+                          for c in w.diagram.cards for _, k, _ in c.fields.values()
+                          for q in (k.parentWidget(),)),
+                  "en pequeño no se corta a lo ancho: %s, %s, %d de %d" % (
+                      idioma, kind, w.diagram.minimumSizeHint().width(), ancho))
+    finally:
+        switch_language("en")
     _qt.cierra(w)
     m.close()
 
