@@ -35,6 +35,7 @@ class Field:
     key: str
     name: str                      # en inglés: lo traduce la interfaz
     choices: tuple
+    unit: str = ""
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,6 @@ class Block:
     parameters: int = 0
     repeats: int = 1
     fields: tuple = ()
-    learns: int = -1               # parámetros que cambian al entrenar; -1: todos
 
 
 @dataclass(frozen=True)
@@ -64,13 +64,13 @@ class Kind:
         return next(f for f in self.fields if f.key == key)
 
 
-def _f(key, name, *choices):
-    return Field(key, name, choices)
+def _f(key, name, *choices, unit=""):
+    return Field(key, name, choices, unit)
 
 
 _WIDTH = _f("width", "Width", 32, 48, 64, 96, 128, 192, 256)
 _HEADS = _f("heads", "Attention heads", 2, 3, 4, 6, 8)
-_IMAGE = _f("size", "Image side (pixels)", 32, 48, 64, 96, 128, 160)
+_IMAGE = _f("size", "Image side", 32, 48, 64, 96, 128, 160, unit="px")
 KINDS = {k.key: k for k in (
     Kind("table", TABLE, "Table transformer", "tabicl", (CLASSIFICATION, REGRESSION), {
         "mini": dict(width=64, heads=4, columns=2, rows=2, context=4),
@@ -93,7 +93,7 @@ KINDS = {k.key: k for k in (
         "mini": dict(size=64, patch=8, width=96, heads=4, layers=4),
         "small": dict(size=64, patch=8, width=192, heads=4, layers=6),
         "medium": dict(size=96, patch=8, width=256, heads=8, layers=8)}, (
-        _IMAGE, _f("patch", "Piece side (pixels)", 4, 8, 12, 16), _f(
+        _IMAGE, _f("patch", "Piece side", 4, 8, 12, 16, unit="px"), _f(
             "width", "Width", 48, 64, 96, 128, 192, 256, 384), _HEADS,
         _f("layers", "Layers", 1, 2, 3, 4, 6, 8, 10, 12))))}
 
@@ -111,8 +111,8 @@ class Design:
     @classmethod
     def new(cls, kind, size="mini", task="", name=""):
         k = KINDS[kind]
-        return cls(name or "My model", SCRATCH, kind, task or (
-            k.tasks[0] if k.data == TABLE else ""), dict(k.sizes[size]))
+        return cls(name or "My model", SCRATCH, kind, task or k.tasks[0] if k.data == TABLE else "",
+                   dict(k.sizes[size]))
 
     @classmethod
     def tune(cls, ref, mode=LORA, rank=8, name=""):
@@ -137,12 +137,17 @@ class Design:
         return (self.task,) if self.data == TABLE else KINDS[self.kind].tasks
 
     def change(self, **values):
+        if self.base is not None:
+            return replace(self, **values)          # solo tiene ``rank``
         return replace(self, values={**self.values, **values})
 
     # -- la red --------------------------------------------------------------------------
 
     def blocks(self):
-        """Los de una arquitectura propia, de la entrada a la salida."""
+        """De la entrada a la salida. En un ajuste, qué se queda como estaba y qué aprende."""
+        if self.base is not None:
+            return [Block("base", "The downloaded model", "Keeps what it learnt: its numbers do not "
+                          "change"), _LORA if self.mode == LORA else _LAST]
         return _BLOCKS[self.kind](self.values, self.task)
 
     @property
@@ -213,6 +218,11 @@ class Design:
             return cls(name, mode, kind, d["task"] if k.data == TABLE else "", values)
         except (KeyError, TypeError, AttributeError) as e:
             raise wrong from e
+
+
+_LORA = Block("lora", "Small adjustments", "A few numbers next to its attention layers: the only "
+              "ones that learn", fields=(Field("rank", "Size of the adjustments", RANKS),))
+_LAST = Block("last", "Last layers", "The only ones that learn")
 
 
 # -- parámetros por bloque -----------------------------------------------------------------------

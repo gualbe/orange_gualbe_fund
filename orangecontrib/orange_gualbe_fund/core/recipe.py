@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from ..i18n import LocalizedMessage
 from .adapters.base import ModelError
 from .catalog import IMAGE, SERIES, TABLE
-from .design import COLUMNS, LORA, SCRATCH
+from .design import COLUMNS, LAST, LORA, SCRATCH
 
 # clave -> (mínimo, máximo, entero)
 LIMITS = {"steps": (10, 200_000, True), "every": (1, 10_000, True), "patience": (0, 1000, True),
@@ -18,7 +18,6 @@ LIMITS = {"steps": (10, 200_000, True), "every": (1, 10_000, True), "patience": 
           "batch": (2, 512, True), "rows": (16, 8192, True), "columns": (2, 100, True),
           "horizon": (1, 512, True), "context": (16, 8192, True), "decay": (0., 1., False)}
 GPU_SHARE = .4                # parte de la memoria del equipo que puede usar un entrenamiento
-GB = 1 << 30
 
 
 @dataclass(frozen=True)
@@ -80,22 +79,77 @@ def check(recipe):
     return recipe
 
 
+def _cells(design, recipe):
+    """Celdas de las tablas de cada paso."""
+    if design.mode == SCRATCH:
+        return 320 * recipe["batch"] * recipe.get("columns", COLUMNS)
+    return recipe["rows"] * recipe.get("columns", COLUMNS)
+
+
+def _pixels(design, recipe):
+    side = design.values["size"] if design.mode == SCRATCH else 224
+    return recipe["batch"] * side * side
+
+
 def memory(design, recipe, parameters):
     """Bytes de la GPU que hacen falta, por lo alto.
 
-    ``parameters``: los del modelo entero. Los números salen de medir entrenamientos reales; crecen
-    con los pesos y con lo que se calcula en cada paso.
+    ``parameters``: los del modelo entero. Al ajustar tablas, ``recipe["columns"]`` son las de los
+    datos. Los números salen de medir entrenamientos de todos los tipos y tamaños en un Apple M4
+    Max: crecen con los pesos y con lo que se calcula en cada paso.
     """
-    weights = 4 * parameters
     if design.data == TABLE:
-        cells = recipe.get("rows", 320 * recipe.get("batch", 1)) * recipe.get("columns", COLUMNS)
-        work = cells * (4e4 if design.mode == SCRATCH else 1.6e5)
+        work = _cells(design, recipe)
+        if design.mode == SCRATCH:
+            v = design.values
+            work *= 50 * v["width"] * (v["columns"] + v["rows"] + v["context"])
+        else:
+            work *= 1.7e5
     elif design.data == SERIES:
-        work = recipe["batch"] * recipe["context"] * 3e4
+        work = recipe["batch"] * recipe["context"] * 1.5e4
     else:
-        side = design.values.get("size", 224) if design.mode == SCRATCH else 224
-        work = recipe["batch"] * side * side * (900 if design.mode == SCRATCH else 1500)
-    return int(.4 * GB + 4 * weights + work)
+        work = _pixels(design, recipe) * (900 if design.mode == SCRATCH else 1500)
+    return int(1.2e9 + 16 * parameters + work)
+
+
+def seconds(design, recipe, parameters, steps):
+    """Lo que tardan ``steps`` pasos con la GPU de un Apple M4 Max. En otro equipo hay que
+    corregirlo: ``trainer.pace``."""
+    scratch = design.mode == SCRATCH
+    if design.data == TABLE:
+        if scratch:                                  # inventar las tablas es casi todo
+            step = 4.5e-6 * _cells(design, recipe) * (1 + 9e-8 * parameters)
+        else:
+            step = .005 + recipe["rows"] * (1.35e-4 + 1e-5 * recipe.get("columns", COLUMNS))
+    elif design.data == SERIES:
+        work = parameters * recipe["batch"] * recipe["context"]
+        step = .007 + 7.4e-14 * work if scratch else .018 + 1.7e-14 * work
+    else:
+        work = _pixels(design, recipe)
+        if design.kind == "convolution":
+            step = .001 + 4e-8 * work
+        else:
+            step = .006 + 1.4e-14 * parameters * work if scratch else 6.1e-15 * parameters * work
+    if design.mode == LAST:
+        step /= 2
+    return 2 + step * (steps + 3 * steps / recipe["every"])
+
+
+def with_columns(design, recipe, columns):
+    """La receta para calcular lo que ocupa y lo que tarda: al ajustar tablas dependen de cuántas
+    columnas tienen los datos, que no forman parte de ella."""
+    return {**recipe, "columns": columns} if columns and design.data == TABLE \
+        and design.mode != SCRATCH else recipe
+
+
+def shrink(design, recipe, parameters, total, columns=0):
+    """La receta con menos datos en cada paso, si con los de siempre no cabe en este equipo."""
+    key = "rows" if design.data == TABLE and design.mode != SCRATCH else "batch"
+    out, low = dict(recipe), max(LIMITS[key][0], 64 if key == "rows" else 2)
+    while out[key] // 2 >= low and fits(design, with_columns(design, out, columns), parameters,
+                                        total) is not None:
+        out[key] //= 2
+    return out
 
 
 def fits(design, recipe, parameters, total):
@@ -104,8 +158,8 @@ def fits(design, recipe, parameters, total):
     if total is not None and need > GPU_SHARE * total:
         return LocalizedMessage(
             "This training needs about {} GB of memory, and on this computer it can use {}. Use less "
-            "data at each step, or a smaller model.", round(need / GB, 1),
-            round(GPU_SHARE * total / GB, 1))
+            "data at each step, or a smaller model.", round(need / 1e9, 1),
+            round(GPU_SHARE * total / 1e9, 1))
     return None
 
 

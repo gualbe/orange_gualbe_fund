@@ -560,10 +560,10 @@ ES = {
     "Width": "Anchura",
     "Attention heads": "Cabezas de atención",
     "Layers": "Capas",
-    "Image side (pixels)": "Lado de la imagen (píxeles)",
+    "Image side": "Lado de la imagen",
     "Steps per piece": "Pasos por trozo",
     "Blocks per stage": "Bloques por etapa",
-    "Piece side (pixels)": "Lado del trozo (píxeles)",
+    "Piece side": "Lado del trozo",
     "Table transformer": "Transformer de tablas",
     "Series transformer": "Transformer de series",
     "Convolutional network": "Red convolucional",
@@ -610,6 +610,23 @@ ES = {
     "{} trainings are already running on this computer: wait for one to finish, or pause it.":
         "Ya hay {} entrenamientos en marcha en este equipo: espera a que acabe uno, o ponlo en "
         "pausa.",
+    "All the rows of the validation data are also in the data: use different ones, or disconnect "
+    "it.":
+        "Todas las filas de los datos de validación están también en los datos: usa otras, o "
+        "desconéctalos.",
+    "The data has no columns to learn from.": "Los datos no tienen columnas de las que aprender.",
+    "{} rows of the validation data are also in the data, and are not used to decide when to stop.":
+        "{} filas de los datos de validación están también en los datos, y no se usan para "
+        "decidir cuándo parar.",
+    "The downloaded model": "El modelo descargado",
+    "Keeps what it learnt: its numbers do not change":
+        "Conserva lo que aprendió: sus números no cambian",
+    "Small adjustments": "Pequeños ajustes",
+    "A few numbers next to its attention layers: the only ones that learn":
+        "Unos pocos números junto a sus capas de atención: los únicos que aprenden",
+    "Size of the adjustments": "Tamaño de los ajustes",
+    "Last layers": "Últimas capas",
+    "The only ones that learn": "Las únicas que aprenden",
 }
 
 from .i18n_es import ES as _ES_UI  # noqa: E402
@@ -727,4 +744,10 @@ ONE = {
     "{} steps per second": (
         0, "{} step per second",
         "{} paso por segundo"),
+    "{} rows of the validation data are also in the data, and are not used to decide when to "
+    "stop.": (
+        0, "One row of the validation data is also in the data, and is not used to decide when to "
+        "stop.",
+        "Una fila de los datos de validación está también en los datos, y no se usa para decidir "
+        "cuándo parar."),
 }

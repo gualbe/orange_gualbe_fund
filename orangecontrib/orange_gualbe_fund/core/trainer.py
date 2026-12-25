@@ -8,6 +8,7 @@ proceso motor suyo, con menos prioridad, y así los demás widgets siguen funcio
 pausar: lanza ``Cancelled`` y lo hecho se queda guardado.
 """
 import os
+import statistics
 import time
 from dataclasses import dataclass, field
 
@@ -15,7 +16,8 @@ from . import adapters, design as designs, files as fs, recipe as recipes, seen,
 from ..i18n import LocalizedMessage
 from .adapters.base import ModelError
 from .catalog import EMBEDDING, IMAGE, TABLE
-from .store import new_manifest
+from .reference import ModelRef
+from .store import StoreError, new_manifest
 from .training import Trainings, key_of
 
 TOGETHER = 2                  # entrenamientos a la vez: cada uno puede usar GPU_SHARE de la memoria
@@ -99,23 +101,58 @@ def problem(models, order):
         found = cannot_tune(models, d.base)
         if found is not None:
             return found
-        size = sum(f["size"] for f in models.store.get(d.base.version)["files"].values())
-        base = models.store.get(d.base.version)["base"]
-        if base:
-            size += sum(f["size"] for f in models.store.get(base)["files"].values())
-        parameters = size // 4
-        if d.data == TABLE:                      # clasificar y predecir valores van en dos partes
-            parameters //= 2
+        m = models.store.get(d.base.version)
+        base, before = m["base"], m["recipe"]
+        if base and before.get("mode") in (designs.LORA, designs.LAST) and (
+                before["mode"] != d.mode or d.mode == designs.LORA
+                and before.get("rank") != d.rank):
+            return LocalizedMessage("To go on training a version, use the same way of adjusting it: "
+                                    "the same layers and the same size.")
     else:
         found = next(iter(d.problems()), None)
         if found is not None:
             return found
-        parameters = d.parameters
     busy = [j for j in Trainings(models.store.root).all() if j.running and j.key != order.key]
     if len(busy) >= TOGETHER:
         return LocalizedMessage("{} trainings are already running on this computer: wait for one to "
                                 "finish, or pause it.", len(busy))
-    return recipes.fits(d, order.recipe, parameters, setup.total_memory())
+    return recipes.fits(d, recipes.with_columns(d, order.recipe, order.data.get("columns")),
+                        parameters(models, d), setup.total_memory())
+
+
+def parameters(models, d):
+    """Los de todo el modelo que se entrena, aprendan o no. Vale también sin descargar su base."""
+    if d.base is None:
+        return d.parameters
+    size, up = 0, d.base.version
+    while up:
+        try:
+            m = models.store.get(up)
+        except StoreError:
+            size += next((e.size or 0 for e in models.catalog if e.version_id == up), 0)
+            break
+        size, up = size + sum(f["size"] for f in m["files"].values()), m["base"]
+    # en los de tablas, clasificar y predecir valores van en dos partes
+    return size // (8 if d.data == TABLE else 4)
+
+
+def pace(models, data):
+    """Cuántas veces tarda este equipo lo que ``recipes.seconds`` calcula, según lo que ya ha
+    entrenado con ese tipo de datos. ``None``: aún nada."""
+    out = []
+    for m in models.store.versions(kind="own"):
+        t, recipe = m["training"], m["recipe"]
+        ref = ModelRef.of_manifest(m, models.catalog)
+        if not t or m["imported"] or ref is None or ref.data != data or not t["step"]:
+            continue
+        try:
+            d = designs.Design.from_dict(dict(recipe["design"], name="x", base=ref.to_dict()))
+            out.append(t["seconds"] / recipes.seconds(
+                d, recipes.with_columns(d, recipe, (m["data"] or {}).get("columns")),
+                parameters(models, d), t["step"]))
+        except (ModelError, KeyError, TypeError, ZeroDivisionError):
+            continue
+    return statistics.median(out[-5:]) if out else None
 
 
 def existing(models, key):

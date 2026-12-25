@@ -22,6 +22,7 @@ VARIOS = re.compile(r"\{\} (?:of the |more |smaller )?(?:rows|series|images|vers
                     r"packages|models|parts|groups|steps|columns|classes|details|origins|comparisons)\b")
 # el número es un límite fijo, o nunca puede ser 1
 NUNCA_UNO = {k for k in usadas if re.search("up to {}|Up to {}|more than {}", k)} | {
+    "about {}, with {} steps",
     "This model only looks at the last {} steps, and there are {}.",
     "Series {} is too short: it needs at least {} steps.",
     "To try a model, at least {} rows with a known target are needed.",

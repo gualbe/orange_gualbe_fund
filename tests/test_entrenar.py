@@ -283,7 +283,7 @@ def encargo(ref=None, tarda=0., diseno=None, **receta):
     x, y = datos()
     a = {"X": x[:40], "y": y[:40], "X_val": x[40:], "y_val": y[40:], "tarda": np.array(tarda)}
     d = diseno or (D.Design.tune(ref) if ref is not None else D.Design.new("table", task="regression"))
-    r = dict(RECETA, mode=d.mode, **receta)
+    r = dict(RECETA, mode=d.mode, rows=40, batch=2, **receta)
     return trainer.Order(d, "regression", r, {"classes": None}, a, ["a" * 64],
                          {"fingerprint": "a" * 64, "rows": 40})
 

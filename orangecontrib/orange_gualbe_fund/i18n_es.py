@@ -941,4 +941,43 @@ ES = {
         "Entrenamientos en pausa: {}. Se pierde lo que han aprendido",
     "The training of {}, at step {} of {}": "El entrenamiento de {}, en el paso {} de {}",
     "While learning": "Al aprender",
+    # - Model Designer -
+    "nothing to learn": "no aprende nada",
+    "It learns to read whole tables, like TabICL: at the end it predicts yours without training "
+    "again.":
+        "Aprende a leer tablas enteras, como TabICL: al acabar predice las tuyas sin volver a "
+        "entrenar.",
+    "It learns to go on with a series from its past, like Chronos.":
+        "Aprende a continuar una serie a partir de su pasado, como Chronos.",
+    "It looks for shapes in the images, from small to large. The one that needs the fewest images.":
+        "Busca formas en las imágenes, de pequeñas a grandes. Es el que menos imágenes necesita.",
+    "It cuts the images into pieces and compares them. It needs more images than the "
+    "convolutional one.":
+        "Corta las imágenes en trozos y los compara. Necesita más imágenes que el convolucional.",
+    "It starts from what a downloaded model already knows. With few data, this is what works best.":
+        "Parte de lo que ya sabe un modelo descargado. Con pocos datos, es lo que mejor funciona.",
+    "Template": "Plantilla",
+    "Model to adjust": "Modelo que se ajusta",
+    "Blocks": "Bloques",
+    "Adjust a downloaded model": "Ajustar un modelo descargado",
+    "Parameters": "Parámetros",
+    "Size on disk": "Tamaño en el disco",
+    "Memory to train it": "Memoria para entrenarlo",
+    "Time to train it": "Tiempo para entrenarlo",
+    "The time is estimated from what this computer took before.":
+        "El tiempo se calcula con lo que este equipo ha tardado otras veces.",
+    "The time was measured on an Apple M4 Max with its graphics card: other computers may take "
+    "several times longer. Model Trainer gives the real one after a few steps.":
+        "El tiempo se midió en un Apple M4 Max con su tarjeta gráfica: otros equipos pueden "
+        "tardar varias veces más. Model Trainer da el real a los pocos pasos.",
+    "Without data, it is estimated with an example: 1,000 rows or images, or a series of 1,000 "
+    "steps.":
+        "Sin datos, se calcula con un ejemplo: 1.000 filas o imágenes, o una serie de 1.000 pasos.",
+    "It will not match the downloaded models, which learnt from millions of examples.":
+        "No igualará a los modelos descargados, que han aprendido de millones de ejemplos.",
+    "With numbers of your own": "Con números tuyos",
+    "only the changes are saved": "solo se guardan los cambios",
+    "up to {}": "hasta {}",
+    "about {}, with {} steps": "unos {}, con {} pasos",
+    "{}, of which only a few learn": "{}, y solo aprenden unos pocos",
 }

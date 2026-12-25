@@ -441,7 +441,8 @@ class OWModelTrainer(FundWidget):
             d = api.Design.new(kind, self.size_name, task, tr("My model"))
         elif d is None:
             ref = self.model_box.ref
-            d = api.Design.tune(ref, self.mode, name="%s %s" % (ref.name[:180], tr("(adjusted)")))
+            d = api.Design.tune(ref, self.mode, _rank(ref),
+                                "%s %s" % (ref.name[:180], tr("(adjusted)")))
         return designs.replace(d, name=self.model_name) if self.model_name else d
 
     @property
@@ -1084,6 +1085,15 @@ def _design(value):
         return api.Design.from_dict(value) if value is not None else None
     except api.ModelError:
         return None
+
+
+def _rank(ref):
+    """El tamaño del ajuste: si se sigue con uno propio, el que ya tiene."""
+    try:
+        rank = models().store.get(ref.version)["recipe"].get("rank")
+    except api.StoreError:
+        rank = None
+    return rank if rank in designs.RANKS else 8
 
 
 def _live(job):

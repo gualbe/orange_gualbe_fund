@@ -81,6 +81,11 @@ def reparto():
     d = tabla()
     mitad = ajuste(m, d[:150], validacion=d[150:])
     check(mitad.counts()[1] == 50 and len(mitad.order.arrays["X_val"]) == 50, "validación aparte")
+    otra = ajuste(m, d[:150], validacion=d[120:])
+    check(otra.counts()[1] == 50 == len(otra.order.arrays["y_val"])
+          and any(str(n).startswith("30 rows of the validation") for n in otra.notes),
+          "las de validación que ya están en los datos no sirven para parar, y se dice")
+    lanza(api.ModelError, lambda: ajuste(m, d, validacion=d[:50]), "si están todas, se niega")
     nada = ajuste(m, d, fitting.Setup(apart=0, recipe=POCO))
     check(nada.held_out() is None and nada.counts()[2] == 0, "sin apartar nada")
 

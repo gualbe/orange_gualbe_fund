@@ -191,6 +191,7 @@ class Problem:
     """Un entrenamiento con PyTorch, para ``training.run``. Quien hereda pone ``loss`` y
     ``measure``."""
     starts_trained = True         # parte de un modelo que ya sabe
+    peak = 0                      # bytes de la GPU en el paso que más ha usado
 
     def __init__(self, net, names, recipe, device, buffers=False):
         import torch
@@ -243,6 +244,7 @@ class Problem:
         import torch
         if self.device == "mps":
             held, used = torch.mps.driver_allocated_memory(), torch.mps.current_allocated_memory()
+            self.peak = max(self.peak, held)
             if held > 2 ** 31 and held > 3 * used:
                 torch.mps.empty_cache()
 

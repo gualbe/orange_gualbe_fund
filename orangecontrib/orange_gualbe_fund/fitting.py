@@ -17,7 +17,7 @@ import numpy as np
 
 from . import evaluate, images, known, runtime, scores, series
 from .core import recipe as recipes
-from .core import seen, trainer
+from .core import seen, setup as machine, trainer
 from .core.adapters.base import ModelError
 from .core.catalog import FORECAST, IMAGE, SERIES, TABLE
 from .core.design import CLASSES, SCRATCH
@@ -99,6 +99,7 @@ class Fitting:
     many: object = None
     notes: list = field(default_factory=list)
     validation: object = None     # tabla de validación, si la da el usuario
+    checked: int = 0              # cuántas filas de ella sirven
 
     @property
     def recipe(self):
@@ -118,7 +119,7 @@ class Fitting:
                     total(lambda i: size(i) - self.ends[i][1]))
         n = [int((self.parts == k).sum()) for k in (LEARN, CHECK, APART)]
         if self.validation is not None:
-            n[1] = len(self.validation)
+            n[1] = self.checked
         return tuple(n)
 
     # -- preparar ------------------------------------------------------------------------
@@ -204,7 +205,23 @@ class Fitting:
         other = evaluate.Plan.make(plan.kind, same, evaluate.Setup(
             folds=2, repeats=1, group=self.setup.group, image=self.setup.image,
             device=self.setup.device), progress, should_stop)
-        return other.x, other.y, other.files
+        # con filas de «Data» la parada no diría nada, y con las apartadas se colarían en la medida
+        if plan.files is None:
+            same = _same_rows(np.vstack([plan.x, other.x]))
+            new = ~np.isin(same[len(plan.x):], same[:len(plan.x)])
+        else:
+            have = set(images.digests(plan.files))
+            new = np.array([d not in have for d in images.digests(other.files)], dtype=bool)
+        if not new.any():
+            raise ModelError("All the rows of the validation data are also in the data: use "
+                             "different ones, or disconnect it.")
+        if not new.all():
+            self.notes.append(LocalizedMessage(
+                "{} rows of the validation data are also in the data, and are not used to decide "
+                "when to stop.", int((~new).sum())))
+        self.checked = int(new.sum())
+        return other.x[new], other.y[new], None if other.files is None else [
+            f for f, ok in zip(other.files, new) if ok]
 
     def _build(self, plan, learn, check, vx, vy, files, apart):
         design, setup, n = self.design, self.setup, plan.classes
@@ -224,9 +241,10 @@ class Fitting:
             arrays.update(X=plan.x[learn], X_val=vx)
             prints = [fingerprint(*(evaluate._plain(a)          # pylint: disable=protected-access
                                     for a in (plan.x[learn], y, vx, vy)))]
-            used = learn | check
+            used = np.vstack([plan.x[learn], vx])
             record = seen.Record.of_table(
-                runtime.models().store.root, columns(used), columns(apart) if apart.any() else None)
+                runtime.models().store.root, known.columns(attributes, used),
+                columns(apart) if apart.any() else None)
         else:
             mine = [plan.files[i] for i in np.flatnonzero(learn)]
             params.update(paths=mine, paths_val=files)
@@ -389,6 +407,43 @@ class Fitting:
         return Result(found, trained and trained["id"], before, group)
 
 
+def mismatch(design, data):
+    """Por qué un diseño no vale para unos datos (``LocalizedMessage``), o ``None``. Al momento: no
+    reparte las filas ni abre las imágenes."""
+    domain, cv = data.domain, data.domain.class_var
+    if design.data == SERIES:
+        return None if series.numeric(domain) else LocalizedMessage(
+            "Choose at least one column to forecast.")
+    if design.data == IMAGE and not images.columns(data):
+        return LocalizedMessage("The data has no column with images.")
+    if cv is None:
+        return LocalizedMessage("The data has several targets: choose one with Select Columns."
+                                if domain.class_vars else
+                                "The data has no target: choose one with Select Columns.")
+    if design.data == TABLE:
+        if not domain.attributes:
+            return LocalizedMessage("The data has no columns to learn from.")
+        task = task_of(domain)
+        if design.base is None and design.task != task:
+            return LocalizedMessage("The design is for another task: choose the one of the target in "
+                                    "Model Designer.")
+        if design.base is not None and task not in design.base.tasks:
+            return LocalizedMessage("{} cannot do this task.", design.base.name)
+        if design.base is None and cv.is_discrete and len(cv.values) > CLASSES:
+            return LocalizedMessage("This model works with up to {} classes, and there are {}.",
+                                    CLASSES, len(cv.values))
+    return None
+
+
+def shape(design, data, horizon=12):
+    """``Shape`` de lo que habrá para aprender, con las proporciones de siempre."""
+    learn = (1 - Setup.apart) * (1 - Setup.check)
+    if design.data == SERIES:
+        return recipes.Shape(1, 1, int(learn * len(data)), horizon)
+    known_ = int(np.isfinite(data.Y.astype(float)).sum()) if data.domain.class_var else len(data)
+    return recipes.Shape(int(learn * known_), len(data.domain.attributes))
+
+
 _OF_CUTS = ("In {} of the {} cuts there are classes to predict that are not among the rows to learn "
             "from: nobody can get them right there.",
             "{} cuts are left out for everyone: all their rows to learn from have the same target.",
@@ -404,8 +459,14 @@ def _no_copying(target):
                          "train other models with them.", target.name)
 
 
+def usual(design, shape, seed=0):
+    """La receta con la que empezar: la de siempre, o con menos datos por paso si no cabe."""
+    return recipes.shrink(design, recipes.default(design, shape, seed), trainer.parameters(
+        runtime.models(), design), machine.total_memory(), shape.columns)
+
+
 def _recipe(design, shape, setup):
-    out = recipes.default(design, shape, setup.seed)
+    out = usual(design, shape, setup.seed)
     out.update((k, v) for k, v in setup.recipe if k in out)
     return recipes.check(out)
 

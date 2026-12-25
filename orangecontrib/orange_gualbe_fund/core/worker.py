@@ -87,7 +87,7 @@ class FitContext(Context):
 
     def __init__(self, server, message):
         super().__init__(server, message)
-        self.gpu = 0
+        self.gpu, self.problem = 0, None
 
     @property
     def stopping(self):
@@ -98,7 +98,7 @@ class FitContext(Context):
             super().check()
 
     def event(self, what):
-        self.gpu = max(self.gpu, self._server.gpu_bytes())
+        self.gpu = max(self.gpu, self._server.gpu_bytes(), getattr(self.problem, "peak", 0))
         self._server.send({"type": "event", "id": self.id, "event": dict(
             what, gpu_bytes=self.gpu, ram_bytes=_ram(), warnings=self.warnings)})
 
@@ -425,7 +425,7 @@ class Server:
                                    device, ctx)
             torch.manual_seed(recipe["seed"])     # LoRA empieza con números al azar
             problem, save = adapter.fit(net, delta, recipe, params, arrays, ctx)
-            ctx.training = True
+            ctx.training, ctx.problem = True, problem
             found = training.run(problem, recipe, points, ctx, params.get("finish", False))
             out = os.path.join(params["folder"], "out")
             shutil.rmtree(out, ignore_errors=True)

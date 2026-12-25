@@ -85,6 +85,10 @@ def claves():
         otras = [design.Design.new(tipo.key, task=t) for t in tipo.tasks] if d.task else []
         out.update((t, "design.py") for t in [tipo.name] + [f.name for f in tipo.fields] + [
             t for x in [d] + otras for b in x.blocks() for t in (b.name, b.does)])
+    out.update((t, "design.py") for b in (design._LORA, design._LAST) for t in (b.name, b.does)
+               + tuple(f.name for f in b.fields))
+    base = design.Design("x", design.LORA, base=object()).blocks()[0]
+    out.update((t, "design.py") for t in (base.name, base.does))
     out.update((t, "recipe.py") for t in recipe.NAMES.values())
     out["Saved options not recognised, set to their default value: {}"] = "_i18n_qt.py"
     for base, _, files in os.walk(RAIZ):
