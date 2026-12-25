@@ -95,14 +95,15 @@ def _pieces(design, recipe):
     """Transformer de imágenes: ``(comparar los trozos, guardar cada capa, reserva)``, en bytes.
 
     Cada trozo se compara con todos: con la imagen el doble de grande, o trozos la mitad de
-    pequeños, eso ocupa 16 veces más. Y si algo pasa de 10 MB, PyTorch reserva en la GPU de Apple
-    la memoria de giga en giga.
+    pequeños, eso ocupa 16 veces más. En la GPU de Apple, PyTorch reserva la memoria de 32 en
+    32 MB para lo que pasa de 1 MB, y de giga en giga para lo que pasa de 10.
     """
     v, batch = design.values, recipe["batch"]
     many = (v["size"] // v["patch"]) ** 2 + 1
     compare, layer = 4 * batch * v["heads"] * many ** 2, 4 * batch * many * v["width"]
-    biggest = max(compare, 4 * layer, 12 * batch * v["size"] ** 2)
-    return compare, layer * v["layers"], 2 ** 30 if biggest > 9e6 else 0
+    biggest = max(compare, 4 * layer, 12 * batch * v["size"] ** 2, 16 * v["width"] ** 2)
+    return compare, layer * v["layers"], (2 ** 25 if biggest > 9e5 else 0) + (
+        2 ** 30 if biggest > 9e6 else 0)
 
 
 def memory(design, recipe, parameters):
@@ -123,7 +124,7 @@ def memory(design, recipe, parameters):
         work = recipe["batch"] * recipe["context"] * 1.5e4
     elif design.kind == "transformer":
         compare, layers, heap = _pieces(design, recipe)
-        return int(3.6e7 + 16 * parameters + 3 * compare + 28 * layers + heap)
+        return int(2e7 + 16 * parameters + 3 * compare + 28 * layers + heap)
     else:
         work = _pixels(design, recipe) * (900 if design.mode == SCRATCH else 1500)
     return int(1.2e9 + 16 * parameters + work)
