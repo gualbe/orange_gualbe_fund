@@ -9,11 +9,13 @@ usar en Test & Score desde varios hilos.
 * Tablas: el modelo aprende de los datos al predecir, así que «entrenar» es quedarse con ellos.
 * Imágenes: el modelo las convierte en números y encima se ajusta un modelo lineal.
 """
+import os
+
 import numpy as np
 
 from Orange.base import Learner, Model
 
-from . import images, runtime
+from . import images, known, runtime
 from .core.adapters.base import ModelError
 from .core.catalog import CLASSIFICATION, IMAGE, REGRESSION, TABLE
 from .core.reference import ModelRef
@@ -126,6 +128,13 @@ class _FoundationModel(_Reference, Model):
     def __init__(self, ref, device, domain):
         super().__init__(domain, domain)
         self.ref, self.device = ref, device
+        # Test & Score y los demás crean sus modelos para medirlos, y no enseñan avisos: con filas
+        # de las que ya aprendió, fallan. Foundation Learner avisa él y lo pone a ``True``
+        self.warned = False
+
+    def _look(self, found):
+        if not getattr(self, "warned", False):
+            known.refuse(self.ref, found())
 
     def backmap_value(self, value, mapped_probs, n_values, backmappers):
         """Orange cambia lo que no se sabe por una clase cualquiera: aquí se queda sin saber."""
@@ -154,6 +163,7 @@ class TableModel(_FoundationModel):
         if not len(new):
             return (np.zeros(0), np.zeros((0, n))) if n else np.zeros(0)
         runtime.require(self.ref)
+        self._look(lambda: known.of_table(self.ref, domain.attributes, new))
         answer = runtime.models().predict_table(
             self.ref.version, self.x, self.y, new, task_of(domain), classes=n,
             categorical=[i for i, a in enumerate(domain.attributes) if a.is_discrete],
@@ -180,7 +190,9 @@ class ImageModel(_FoundationModel):
         var = images.find_variable(data, self.column) or images.find_variable(data)
         if var is None:
             raise ModelError("The data has no column with images.")
-        x, _ = images.embed(self.ref, images.paths(data, var), self.device)
+        files = images.paths(data, var)
+        self._look(lambda: known.of_images(self.ref, [f for f in files if f and os.path.isfile(f)]))
+        x, _ = images.embed(self.ref, files, self.device)
         if not x.shape[1]:                        # ninguna se puede abrir
             x = np.full((len(x), len(self.head.mean)), np.nan)
         return self.head.predict(x)

@@ -240,6 +240,12 @@ def _stamp(path):
         return None
 
 
+def digests(files):
+    """La huella del contenido de cada imagen."""
+    from .core.files import sha256_file
+    return [sha256_file(f) for f in files]
+
+
 def embed(ref, files, device="auto"):
     """``(matriz, fallos)``: una fila por imagen, con NaN en las que fallan.
 

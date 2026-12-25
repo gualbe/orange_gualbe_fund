@@ -12,7 +12,7 @@ import numpy as np
 
 from Orange.data import ContinuousVariable, DiscreteVariable, Domain, StringVariable, Table
 
-from . import images, runtime, series
+from . import images, known, runtime, series
 from .core.adapters.base import ModelError
 from .core.catalog import SERIES
 from .core.reference import ModelRef
@@ -57,9 +57,14 @@ def forecast(ref, many, horizon, confidence=80, future=None, device="auto", prog
         ref.version, series.request(many.series, future), int(horizon), quantiles=asked,
         device=device, progress=progress, should_stop=should_stop)
     q = np.sort(np.asarray(answer.arrays["quantiles"], dtype=float), axis=2)
+    notes = list(answer.warnings)
+    said = known.message(ref, known.of_series(ref, known.after([s.values for s in many.series])),
+                         True)
+    if said is not None:
+        notes.append(said)
     return Forecast(many, [s.step.after(s.times[-1], horizon) for s in many.series],
                     np.asarray(answer.arrays["prediction"], dtype=float), q[:, :, 0], q[:, :, -1],
-                    (q[:, :, 1], q[:, :, 3]), confidence, list(answer.warnings), answer.device,
+                    (q[:, :, 1], q[:, :, 3]), confidence, notes, answer.device,
                     answer.seconds)
 
 
@@ -212,6 +217,7 @@ class SeriesModel(_Base):
         n = len(self._endog)
         one = series.One("", "", "", np.arange(1., n + 1), self._endog, series.Step("rows", 1.), past)
         runtime.require(self.ref)
+        known.refuse(self.ref, known.of_series(self.ref, known.after([self._endog])), True)
         answer = runtime.models().predict_series(
             self.ref.version, series.request([one], [future]), int(steps),
             quantiles=[alpha / 2, .5, 1 - alpha / 2], device=self.device, **runtime.hooks())

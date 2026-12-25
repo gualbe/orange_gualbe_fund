@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import images, runtime, series
+from . import images, known, runtime, series
 from .core.adapters.base import _LIMITS, _ROWS, ModelError
 from .core.cancel import check
 from .core.catalog import CLASSIFICATION, FORECAST, IMAGE, REGRESSION, SERIES, TABLE
@@ -51,6 +51,7 @@ class Trial:
     proba: np.ndarray = None
     detail: dict = field(default_factory=dict)
     coverage: tuple = None        # (intervalo en %, parte de lo escondido que cae dentro)
+    seen: object = None           # aviso si el modelo ya había aprendido de estas filas
 
     @property
     def main(self):
@@ -58,6 +59,8 @@ class Trial:
 
     def beats_references(self):
         """Si mejora a todas las referencias en la medida principal; ``None`` si no se sabe."""
+        if self.seen is not None:
+            return None
         up = METRICS[self.main][1]
         mine = self.scores[0].values.get(self.main)
         rest = [s.values[self.main] for s in self.scores[1:] if self.main in s.values]
@@ -299,6 +302,9 @@ def supervised(ref, data, device="auto", limit=SAMPLE, image_column="", progress
     # al probarlo aprende con menos filas de las que hay: que falten esas no es un aviso
     notes += [w for w in heard.warnings if w.key not in {x.key for x in notes}
               and not (w.key == _ROWS and len(data) >= w.fmt[0])]
+    said = known.message(ref, known.of_images(ref, [f for i, f in enumerate(files) if i not in {
+        j for j, _ in bad}]) if ref.data == IMAGE else known.of_table(
+            ref, data.domain.attributes, x))
     out = np.full(len(data), np.nan)
     out[chosen] = value
     full = np.full((len(data), n), np.nan) if n else None
@@ -306,7 +312,7 @@ def supervised(ref, data, device="auto", limit=SAMPLE, image_column="", progress
         full[chosen] = proba
     return Trial(ref, task, scores, len(y), len(data), LocalizedMessage(
         "Each row is predicted by a model that has not seen it ({} parts).", len(parts)),
-        notes, device_used, out, full)
+        notes + ([said] if said is not None else []), device_used, out, full, seen=said)
 
 
 def models_limits(ref):
@@ -369,11 +375,14 @@ def forecast(ref, many, horizon=None, device="auto", limit=20, progress=None, sh
               for (s, _), one, a in zip(pairs, answer.arrays["prediction"], q)}
     inside = np.concatenate([(s.values[-h:] >= a[:, 0]) & (s.values[-h:] <= a[:, -1])
                              for (s, _), a in zip(pairs, q)])
-    known = np.concatenate([np.isfinite(s.values[-h:]) for s, _ in pairs])
-    coverage = confidence, float(inside[known].mean())
+    there = np.concatenate([np.isfinite(s.values[-h:]) for s, _ in pairs])
+    coverage = confidence, float(inside[there].mean())
+    said = known.message(ref, known.of_series(ref, [
+        (s.values, range(len(s.values) - h, len(s.values))) for s, _ in pairs]), True)
     return Trial(ref, FORECAST, scores, len(pairs), total, LocalizedMessage(
         "The last {} steps of each series are hidden and then forecast.", h),
-        list(many.notes) + list(answer.warnings), answer.device, detail=detail, coverage=coverage)
+        list(many.notes) + list(answer.warnings) + ([said] if said is not None else []),
+        answer.device, detail=detail, coverage=coverage, seen=said)
 
 
 def run(ref, data, device="auto", progress=None, should_stop=None):

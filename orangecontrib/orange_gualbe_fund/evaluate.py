@@ -23,12 +23,13 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from . import images, references, runtime, scores, series, trial
+from . import images, known, references, runtime, scores, series, trial
 from .core import evaluations
 from .core.adapters.base import ModelError
 from .core.cancel import Cancelled, check
 from .core.catalog import CLASSIFICATION, FORECAST, IMAGE, REGRESSION, SERIES, TABLE
 from .core.files import fingerprint
+from .core.seen import NO, Seen
 from .i18n import LocalizedError, LocalizedMessage
 from .learner import FoundationLearner, Head, dense, task_of
 from .references import Guess
@@ -122,6 +123,7 @@ class Plan:
     x: np.ndarray = None          # columnas; en imágenes, píxeles reducidos para las referencias
     y: np.ndarray = None
     categorical: list = field(default_factory=list)
+    attributes: list = field(default_factory=list)   # de qué variable sale cada columna de ``x``
     files: list = None
     cuts: list = field(default_factory=list)     # (aprender, predecir), o [(serie, hasta dónde)]
     series: list = None
@@ -183,6 +185,7 @@ class Plan:
             if not used:
                 raise ModelError("The data has no features.")
             plan.x = dense(data.X[rows])[:, used]
+            plan.attributes = [domain.attributes[i] for i in used]
             plan.categorical = [j for j, i in enumerate(used) if domain.attributes[i].is_discrete]
             prints += [_plain(plan.x), np.array(plan.categorical, dtype=np.int64)]
         y = target[rows]
@@ -358,6 +361,11 @@ class Row:
     size: int = None              # bytes de sus pesos
     device: str = ""
     intervals: bool = False
+    seen: Seen = Seen()           # filas de las que ya había aprendido
+
+    @property
+    def fair(self):
+        return self.seen.verdict == NO
 
 
 @dataclass
@@ -390,8 +398,9 @@ class Outcome:
 
     @property
     def leader(self):
-        """El mejor de los modelos, o ``None``."""
-        found = [r for r in self.rows if r.who.ref is not None and self.main in r.metrics]
+        """El mejor de los modelos, sin contar los que ya habían visto estas filas. O ``None``."""
+        found = [r for r in self.rows if r.who.ref is not None and self.main in r.metrics
+                 and r.fair]
         up = scores.METRICS[self.main][1]
         return max(found, key=lambda r: r.metrics[self.main] * (1 if up else -1), default=None)
 
@@ -403,6 +412,7 @@ class Evaluation:
         self.plan = plan
         self.cells, self.measures, self.failures = {}, {}, {}
         self.warnings, self.memory = [], (0, 0)
+        self._seen = {}
         self._shown, self._spent = {}, {}         # representación de las imágenes, y su coste
         self._walls = {}                          # lo que ha tardado cada celda, de reloj
         if plan.kind == SERIES:
@@ -429,7 +439,7 @@ class Evaluation:
         tardar en enterarse y sigue apuntando en la vieja: con la nueva se puede seguir ya."""
         out = Evaluation.__new__(Evaluation)
         out.plan, out.references = self.plan, self.references
-        for name in ("cells", "measures", "failures", "_shown", "_spent"):
+        for name in ("cells", "measures", "failures", "_seen", "_shown", "_spent"):
             setattr(out, name, dict(getattr(self, name)))
         out._walls = {k: list(v) for k, v in list(self._walls.items())}
         out.warnings, out.memory = list(self.warnings), self.memory
@@ -490,6 +500,21 @@ class Evaluation:
                     self._weigh()
                 if on_cut is not None and (done + 1 == total or left[done + 1][1] != cut):
                     on_cut()
+
+    def seen(self, ref):
+        """``Seen``: cuántas de las filas que se predicen vio un modelo al entrenarlo."""
+        if ref.version not in self._seen:
+            plan = self.plan
+            if plan.kind == SERIES:
+                h = plan.setup.horizon
+                found = known.of_series(ref, [(plan.series[i].values, range(end, min(
+                    end + h, len(plan.series[i].values)))) for c in plan.cuts for i, end in c])
+            else:
+                rows = np.unique(np.concatenate([b for _, b in plan.cuts]))
+                found = known.of_images(ref, [plan.files[i] for i in rows]) if plan.kind == IMAGE \
+                    else known.of_table(ref, plan.attributes, plan.x[rows])
+            self._seen[ref.version] = found
+        return self._seen[ref.version]
 
     def _weigh(self):
         try:
@@ -610,7 +635,7 @@ class Evaluation:
         usable = [r for r in rows if main in r.metrics]
         best = max((r for r in usable if r.who.ref is None),
                    key=lambda r: r.metrics[main] * (1 if up else -1), default=None)
-        mine = [r for r in usable if r.who.ref is not None]
+        mine = [r for r in usable if r.who.ref is not None and r.fair]
         pairs = [(r, best) for r in mine if best is not None] + [
             (a, b) for i, a in enumerate(mine) for b in mine[i + 1:]]
         found = [self._compare(main, a.each[main], b.each[main], cuts) for a, b in pairs]
@@ -631,6 +656,7 @@ class Evaluation:
         out = Row(who, failure=self.failures.get(who.key))
         if who.ref is not None:
             out.size = _weight(who.ref)
+            out.seen = self.seen(who.ref)
         if out.failure is not None or not cuts:
             return out
         cells = [self.cells[who.key, k] for k in cuts]
@@ -723,6 +749,9 @@ class Evaluation:
         """Lo que se anota en el manifiesto: ni datos, ni nombres de columnas, ni rutas."""
         found = self.outcome(main)
         mine, against = found.row(key), found.against(key)
+        if mine is not None and not mine.fair:
+            said = known.message(mine.who.ref, mine.seen, self.plan.kind == SERIES)
+            raise ModelError(said.key, *said.fmt)
         if not self.complete or against is None:
             raise ModelError("Only a finished evaluation, with its reference, can be saved.")
         best, d, s = found.row(found.best), against.difference, self.plan.setup
