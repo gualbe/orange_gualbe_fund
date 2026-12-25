@@ -16,6 +16,7 @@ from test_ajustar import tabla
 from AnyQt.QtWidgets import QDialog
 
 from orangecontrib.orange_gualbe_fund import api, fitting, i18n, runtime
+from orangecontrib.orange_gualbe_fund.core.cancel import Cancelled
 from orangecontrib.orange_gualbe_fund.core.design import Design
 from orangecontrib.orange_gualbe_fund.core.files import FileLock
 from orangecontrib.orange_gualbe_fund.core.process import python_executable
@@ -371,8 +372,9 @@ def entrenamientos():
     hecha = f.run().manifest
     lento = fitting.Fitting.make(Design.tune(ref(m, "tabiclv2"), name="A medias"), tabla(semilla=1),
                                  fitting.Setup(recipe=(("every", 5), ("steps", 20))))
-    m.client.falla_al = 12
-    lanza(api.WorkerDied, lento.run, "se corta")
+    visto = [0]
+    lanza(Cancelled, lambda: lento.run(on_event=lambda e: visto.__setitem__(0, e["step"]),
+                                       should_stop=lambda: visto[0] >= 10), "se para a medias")
     w, _ = _qt.abre(OWModelRegistry)
     elige(w, hecha["id"])
     check(not w.curve_frame.isHidden() and len(w.curve.getPlotItem().listDataItems()) >= 2

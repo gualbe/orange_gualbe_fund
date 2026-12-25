@@ -69,6 +69,7 @@ class Cliente:
         self.avisos, self.lock = (), threading.Lock()
         self.paso = 0                 # segundos por paso al entrenar
         self.falla_al = None          # al llegar a este paso, el proceso se muere
+        self.ocupa = 0                # bytes de la GPU que dice usar al entrenar
         self.otro = None
 
     def close(self, wait=True):
@@ -78,6 +79,7 @@ class Cliente:
         """El proceso aparte en que se entrena. Se guarda en ``otro``."""
         self.otro = Cliente()
         self.otro.paso, self.otro.falla_al = self.paso, self.falla_al
+        self.otro.ocupa = self.ocupa
         return self.otro
 
     def request(self, op, params=None, arrays=None, progress=None, should_stop=None,
@@ -107,7 +109,11 @@ class Cliente:
         cliente = self
 
         class Ctx:
-            avisos = []
+            avisos, gpu = [], 0
+
+            def memory(self, before=0):
+                self.gpu = max(self.gpu, before, cliente.ocupa)
+                return self.gpu
 
             @property
             def stopping(self):
@@ -140,7 +146,7 @@ class Cliente:
             with open(os.path.join(out, n), "wb") as f:
                 f.write(safetensors(w=p.w) if n.endswith("s") else b"{}")
         return Answer({"history": got.history, "best": got.best, "step": got.step, "why": got.why,
-                       "seconds": got.seconds, "gpu_bytes": 0, "learning": len(p.w),
+                       "seconds": got.seconds, "gpu_bytes": ctx.memory(), "learning": len(p.w),
                        "libraries": {"torch": "2.9.1"}, "files": sorted(os.listdir(out))}, {},
                       "cpu", .01, tuple(ctx.avisos))
 

@@ -170,13 +170,15 @@ def run(problem, recipe, points, ctx, finish=False):
     found = points.load()
     if found is None:
         state = {"step": 0, "best": 0, "history": [], "sum": 0., "count": 0, "bad": 0,
-                 "seconds": 0., "why": ""}
+                 "seconds": 0., "why": "", "gpu_bytes": 0}
         best = problem.weights()
     else:
         arrays, best, state = found
         problem.restore(arrays)
+    gpu = ctx.memory(state.get("gpu_bytes", 0))      # el máximo cuenta también lo de antes
     state = {k: state[k] for k in ("step", "best", "history", "sum", "count", "bad", "seconds",
                                    "why")}
+    state["gpu_bytes"] = gpu
     start, before = time.monotonic(), state["seconds"]
     times, weighing = [], [0.]
     written = {state["best"]} if found is not None else set()
@@ -184,6 +186,7 @@ def run(problem, recipe, points, ctx, finish=False):
 
     def save():
         state["seconds"] = before + time.monotonic() - start
+        state["gpu_bytes"] = ctx.memory()
         saved[0] = time.monotonic()
         try:
             if state["best"] not in written:

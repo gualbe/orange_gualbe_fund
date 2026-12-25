@@ -91,6 +91,20 @@ def _pixels(design, recipe):
     return recipe["batch"] * side * side
 
 
+def _pieces(design, recipe):
+    """Transformer de imágenes: ``(comparar los trozos, guardar cada capa, reserva)``, en bytes.
+
+    Cada trozo se compara con todos: con la imagen el doble de grande, o trozos la mitad de
+    pequeños, eso ocupa 16 veces más. Y si algo pasa de 10 MB, PyTorch reserva en la GPU de Apple
+    la memoria de giga en giga.
+    """
+    v, batch = design.values, recipe["batch"]
+    many = (v["size"] // v["patch"]) ** 2 + 1
+    compare, layer = 4 * batch * v["heads"] * many ** 2, 4 * batch * many * v["width"]
+    biggest = max(compare, 4 * layer, 12 * batch * v["size"] ** 2)
+    return compare, layer * v["layers"], 2 ** 30 if biggest > 9e6 else 0
+
+
 def memory(design, recipe, parameters):
     """Bytes de la GPU que hacen falta, por lo alto.
 
@@ -107,6 +121,9 @@ def memory(design, recipe, parameters):
             work *= 1.7e5
     elif design.data == SERIES:
         work = recipe["batch"] * recipe["context"] * 1.5e4
+    elif design.kind == "transformer":
+        compare, layers, heap = _pieces(design, recipe)
+        return int(3.6e7 + 16 * parameters + 3 * compare + 28 * layers + heap)
     else:
         work = _pixels(design, recipe) * (900 if design.mode == SCRATCH else 1500)
     return int(1.2e9 + 16 * parameters + work)
@@ -129,8 +146,14 @@ def seconds(design, recipe, parameters, steps):
         work = _pixels(design, recipe)
         if design.kind == "convolution":
             step = .001 + 4e-8 * work
+        elif scratch:
+            start, (compare, layers, heap) = .5, _pieces(design, recipe)
+            used = 2 * compare + 25 * layers + heap
+            step = .003 + (5.5e-14 * design.values["width"] + 7.7e-10) * layers
+            if used > 2 ** 31:                       # reservar y soltar tanta memoria también cuesta
+                step += 3.1e-11 * used
         else:
-            step = .006 + 1.4e-14 * parameters * work if scratch else 6.1e-15 * parameters * work
+            step = 6.1e-15 * parameters * work
     if design.mode == LAST:
         step /= 2
     return start + step * (steps + 3 * steps / recipe["every"])

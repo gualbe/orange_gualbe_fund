@@ -36,8 +36,13 @@ LIBRE = {"id": "mit", "name": "MIT", "url": "", "restricted": False, "text_id": 
 class Ctx:
     """Lo que el proceso da al bucle. ``para``: en qué paso piden parar."""
 
-    def __init__(self, para=None):
+    def __init__(self, para=None, ocupa=0):
         self.para, self.vistos, self.avisos, self.paso = para, [], [], 0
+        self.gpu = ocupa
+
+    def memory(self, before=0):
+        self.gpu = max(self.gpu, before)
+        return self.gpu
 
     @property
     def stopping(self):
@@ -96,6 +101,20 @@ def bucle():
     p, _, r = entrena(d, finish=True)
     check(r.why == training.ASKED and r.step == 20 and not p.pasos and p.measure() == min(
         h["value"] for h in r.history), "y se queda con lo mejor, sin dar más pasos")
+
+    d = carpeta()
+    lanza(Cancelled, lambda: training.run(juguete(), RECETA, training.Points(d), Ctx(20, 900)), "pausa")
+    c = Ctx(40, 100)
+    lanza(Cancelled, lambda: training.run(juguete(), RECETA, training.Points(d), c), "otra")
+    check(c.gpu == 900 and training.Points(d).peek()["gpu_bytes"] == 900,
+          "la memoria que se guarda es la del momento en que más usó, también antes de una pausa")
+    ficha = os.path.join(d, "point-40.json")
+    vieja = fs.read_json(ficha)
+    del vieja["gpu_bytes"]
+    fs.write_json(ficha, vieja)
+    c = Ctx(ocupa=5)
+    check(training.run(juguete(), RECETA, training.Points(d), c).step == 60 and c.gpu == 5,
+          "y un punto de antes, sin ese dato, vale igual")
 
     p, c, r = entrena(carpeta(), rompe=33)
     check(r.why == training.UNSTABLE and r.step == 34 and np.isfinite(p.w).all() and any(
@@ -249,6 +268,30 @@ def recetario():
     for k, v in (("steps", 0), ("steps", 10 ** 12), ("rate", 5), ("rate", float("nan")),
                  ("rows", 1.5), ("every", True), ("rate", "1")):
         lanza(api.ModelError, lambda k=k, v=v: recetas.check(dict(x, **{k: v})), "%s=%r" % (k, v))
+    # lo que ocuparon y tardaron de verdad unos transformer de imágenes (M4 Max, 40 pasos o menos):
+    # (lado, trozo, anchura, cabezas, capas, lote), GB, pasos, segundos
+    for v, real, pasos, tardo in (
+            ((64, 8, 96, 4, 4, 8), .036, 100, .8), ((64, 8, 96, 4, 4, 20), .062, 100, .8),
+            ((64, 8, 96, 4, 4, 32), .104, 100, .9), ((64, 8, 192, 4, 6, 8), .104, 100, .9),
+            ((64, 8, 192, 4, 6, 20), .204, 100, 1.), ((64, 8, 192, 4, 6, 32), .263, 100, 1.2),
+            ((96, 8, 256, 8, 8, 8), .322, 60, 1.), ((96, 8, 256, 8, 8, 20), 1.228, 60, 1.6),
+            ((96, 8, 256, 8, 8, 32), 1.261, 60, 2.3), ((96, 4, 192, 6, 4, 8), 1.152, 40, 1.),
+            ((96, 4, 192, 6, 4, 20), 2.259, 40, 5.5), ((96, 4, 192, 6, 4, 32), 2.230, 40, 6.5),
+            ((160, 8, 256, 8, 8, 8), 1.228, 40, 1.6), ((160, 8, 256, 8, 8, 20), 2.369, 40, 6.4),
+            ((160, 8, 256, 8, 8, 32), 3.375, 40, 9.2), ((160, 4, 192, 6, 4, 8), 3.383, 20, 4.4),
+            ((160, 4, 192, 6, 4, 20), 6.001, 20, 8.4), ((160, 4, 192, 6, 4, 32), 10.363, 20, 13.7),
+            ((160, 16, 384, 8, 12, 32), 2.360, 40, 4.2), ((128, 4, 48, 8, 1, 20), 2.535, 40, 5.),
+            ((160, 4, 384, 2, 4, 20), 6.661, 20, 9.6), ((128, 4, 256, 8, 6, 20), 5.871, 20, 7.3),
+            ((160, 4, 384, 8, 12, 8), 6.991, 10, 8.2), ((160, 4, 384, 8, 12, 20), 17.026, 10, 19.1),
+            ((160, 4, 384, 8, 12, 32), 26.586, 10, 29.8)):
+        foto = D.Design.new("transformer").change(
+            **dict(zip(("size", "patch", "width", "heads", "layers"), v)))
+        x = dict(recetas.default(foto, recetas.Shape(200)), batch=v[-1], steps=pasos, every=pasos // 2)
+        dice = recetas.memory(foto, x, foto.parameters) / 1e9
+        check(real < dice < (2 if foto.size else 3) * real,
+              "%s: ocupa %.2f GB y se calculan %.2f" % (v, real, dice))
+        dice = recetas.seconds(foto, x, foto.parameters, pasos)
+        check(tardo / 1.6 < dice < 1.6 * tardo, "%s: tarda %.1f s y se calculan %.1f" % (v, tardo, dice))
     d = D.Design.new("transformer", "medium")
     x = dict(recetas.default(d, recetas.Shape(5000)), batch=512)
     check("GB" in str(recetas.fits(d, x, d.parameters, 8 * 10 ** 9)) and recetas.fits(

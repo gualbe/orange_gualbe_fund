@@ -153,10 +153,11 @@ class ImageProblem(Problem):
         """Lo mismo que se mide después: el logaritmo de la pérdida, o el RMSE."""
         import torch
         self.training(False)
-        total = 0.
+        # desde cero, nunca más de golpe que al aprender: la memoria es la que se ha calculado
+        total, most = 0., min(64, self.recipe["batch"]) if self.scratch else 64
         with torch.no_grad():
-            for a in range(0, len(self.vy), 64):
-                b = min(a + 64, len(self.vy))
+            for a in range(0, len(self.vy), most):
+                b = min(a + most, len(self.vy))
                 out = self._out(self._features(np.arange(self.n + a, self.n + b)))
                 total += self._wrong(out, self.vy[a:b]).item() * (b - a)
         value = total / len(self.vy)

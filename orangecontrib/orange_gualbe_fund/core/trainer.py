@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from . import adapters, design as designs, files as fs, recipe as recipes, seen, setup
 from ..i18n import LocalizedMessage
 from .adapters.base import ModelError
+from .cancel import Cancelled
 from .catalog import EMBEDDING, IMAGE, TABLE
 from .reference import ModelRef
 from .store import StoreError, new_manifest
@@ -218,6 +219,11 @@ def train(models, order, progress=None, on_event=None, should_stop=None, finish=
         try:
             answer = client.request("fit", params, order.arrays, progress, should_stop, on_event,
                                     GRACE)
+        except Cancelled:
+            raise
+        except Exception:
+            _forget(jobs, key)
+            raise
         finally:
             client.close(wait=False)
         got = answer.data
@@ -231,6 +237,13 @@ def train(models, order, progress=None, on_event=None, should_stop=None, finish=
     jobs.remove(key)
     return Trained(manifest, got["history"], got["best"], got["step"], got["why"], got["seconds"],
                    answer.device or "", got["gpu_bytes"], tuple(answer.warnings))
+
+
+def _forget(jobs, key):
+    """Quita un entrenamiento que ha fallado sin nada guardado: seguirlo sería empezar."""
+    job = jobs.get(key)
+    if job is not None and not job.step and not job.running:
+        jobs.remove(key)
 
 
 def _save(models, order, key, folder, got, answer, base, parent, adapter):

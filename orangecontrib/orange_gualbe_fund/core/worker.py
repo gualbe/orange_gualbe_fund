@@ -97,10 +97,14 @@ class FitContext(Context):
         if not self.training:
             super().check()
 
+    def memory(self, before=0):
+        """Los bytes de la GPU en el momento en que más ha usado. ``before``: antes de una pausa."""
+        self.gpu = max(self.gpu, before, self._server.gpu_bytes(), getattr(self.problem, "peak", 0))
+        return self.gpu
+
     def event(self, what):
-        self.gpu = max(self.gpu, self._server.gpu_bytes(), getattr(self.problem, "peak", 0))
         self._server.send({"type": "event", "id": self.id, "event": dict(
-            what, gpu_bytes=self.gpu, ram_bytes=_ram(), warnings=self.warnings)})
+            what, gpu_bytes=self.memory(), ram_bytes=_ram(), warnings=self.warnings)})
 
 
 class _Hooks:
