@@ -23,7 +23,8 @@ orange_gualbe_fund
    **The engine.** These models need libraries that Orange does not include. The add-on installs
    them apart, in its own folder, when you press **Install**: about 230 MB to download and 0.9 GB
    on disk. Your Orange is not changed, and you can repair or delete the engine from Model
-   Explorer.
+   Explorer. It needs Python 3.11 or 3.12 and, on a Mac, Apple Silicon and macOS 14 or later. There
+   is also an engine for 64-bit (x86) Windows and Linux, but it has not been tested there yet.
 
    **When it uses the network.** Only when you press a button that says so: to install the
    engine, download a model, look inside one that is not downloaded, or search. Opening a saved
@@ -57,6 +58,8 @@ orange_gualbe_fund
    **El motor.** Estos modelos necesitan bibliotecas que Orange no trae. El add-on las instala
    aparte, en su propia carpeta, cuando pulsas **Instalar**: unos 230 MB de descarga y 0,9 GB en
    el disco. Tu Orange no cambia, y el motor se puede reparar o borrar desde Model Explorer.
+   Necesita Python 3.11 o 3.12 y, en Mac, Apple Silicon y macOS 14 o posterior. También hay motor
+   para Windows y Linux de 64 bits (x86), pero allí todavía no se ha probado.
 
    **Cuándo usa la red.** Solo al pulsar un botón que lo dice: para instalar el motor, descargar
    un modelo, mirar por dentro uno sin descargar o buscar. Abrir un flujo guardado no descarga

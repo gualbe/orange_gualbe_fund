@@ -13,11 +13,15 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [
     {name = "Gualberto Asencio Cortés", email = "gualbe@gmail.com"},
 ]
-keywords = ["orange3 add-on"]
+keywords = ["orange3 add-on", "foundation models", "modelos fundacionales", "pretrained models", "tabular data", "time series forecasting", "image classification", "image embeddings", "fine-tuning", "LoRA", "TabICL", "Chronos", "DINOv2"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Natural Language :: Spanish",
     "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Recognition",
     "Topic :: Scientific/Engineering :: Visualization",
 ]
 dependencies = [

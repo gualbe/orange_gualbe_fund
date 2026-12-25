@@ -17,7 +17,9 @@ The models need libraries that Orange does not include (**the engine**: 230 MB t
 disk). A button in the widgets installs them in their own folder: your Orange does not change. Models are
 downloaded one by one, when you ask for them, each under its own licence.
 
-It has been tested on Macs with Apple Silicon. Windows, Linux and NVIDIA cards have not been tested yet.
+**Requirements.** Orange 3.32 or later. The engine needs Python 3.11 or 3.12 and, on a Mac, Apple Silicon and
+macOS 14 or later; there is no engine for Intel Macs. It has been tested on Macs with Apple Silicon. There is
+also an engine for 64-bit (x86) Windows and Linux, but it has not been tested there yet, nor with NVIDIA cards.
 
 ### Example workflows
 
@@ -46,8 +48,14 @@ the help of each widget (F1) is in English too:
 | **Model Registry** | Your models and their versions: compare, go back, export, import and free space. |
 | **Foundation Evaluation** | Measures one or several models with your data, next to simple references, and says how sure it is. |
 
-Licence: GPL-3.0-or-later, with the additional terms in
+### Licence
+
+GPL-3.0-or-later, with the additional terms in
 [`NOTICE`](https://github.com/gualbe/orange_gualbe_fund/blob/main/NOTICE). Author: Gualberto Asencio Cortés.
+
+The engine and the models are not part of this package: they are downloaded when you ask for them, each under its
+own licence. Some models do not allow commercial use or redistribution; the widgets show their terms before the
+download. The data of the examples are in the public domain (CO₂ at Mauna Loa) or were made for this add-on.
 
 ## Español
 
@@ -71,7 +79,9 @@ Los modelos necesitan bibliotecas que Orange no trae (**el motor**: 230 MB de de
 disco). Un botón de los widgets las instala en su propia carpeta: tu Orange no cambia. Los modelos se
 descargan de uno en uno, cuando los pides, cada uno con su licencia.
 
-Se ha probado en Mac con Apple Silicon. En Windows, en Linux y con tarjetas NVIDIA, todavía no.
+**Requisitos.** Orange 3.32 o posterior. El motor necesita Python 3.11 o 3.12 y, en Mac, Apple Silicon y macOS 14
+o posterior; no hay motor para los Mac con procesador Intel. Se ha probado en Mac con Apple Silicon. También hay
+motor para Windows y Linux de 64 bits (x86), pero allí todavía no se ha probado, y tampoco con tarjetas NVIDIA.
 
 ### Workflows de ejemplo
 
@@ -162,3 +172,9 @@ metadatos de [`CITATION.cff`](https://github.com/gualbe/orange_gualbe_fund/blob/
 **Componentes de terceros.** El add-on depende de Orange Data Mining (GPL-3.0 o
 posterior, Bioinformatics Laboratory, Universidad de Liubliana), que se instala
 aparte. No se ha copiado código de Orange ni de otros proyectos.
+
+El motor (PyTorch y otras bibliotecas) y los modelos tampoco van en el paquete: se descargan cuando los pides, cada
+uno con su licencia. Algunos modelos no permiten el uso comercial o su redistribución; el add-on enseña sus
+condiciones y pide aceptarlas antes de descargarlos, y las versiones que salgan de ellos las heredan. De los datos
+de ejemplo, el CO₂ de Mauna Loa (Keeling y Whorf, Scripps Institution of Oceanography) es de dominio público, y las
+ventas y los dibujos se han inventado para este add-on. El detalle está en `NOTICE`.

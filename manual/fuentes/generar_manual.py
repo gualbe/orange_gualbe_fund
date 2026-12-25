@@ -184,8 +184,10 @@ def primeros_pasos(m):
             "descarga solo lo que esté mal; «Borrar…» quita el motor y deja los modelos.",
             "Un modelo se borra en Model Explorer («Borrar de este ordenador…») o en Model Registry.",
             "Si desinstalas el add-on, esa carpeta se queda. Bórrala a mano si no vas a volver.")
-    m.recuadro("atencion", "Se ha probado en Mac con Apple Silicon. En Windows, en Linux y con tarjetas "
-               "NVIDIA debería funcionar, pero todavía no se ha comprobado.")
+    m.recuadro("atencion", "El motor necesita **Python 3.11 o 3.12** y, en Mac, Apple Silicon y macOS 14 o "
+               "posterior: no lo hay para los Mac con procesador Intel. Se ha probado en Mac con Apple "
+               "Silicon. En Windows y Linux de 64 bits (x86) y con tarjetas NVIDIA debería funcionar, pero "
+               "todavía no se ha comprobado.")
     m.h2("2.3. Los ocho widgets")
     m.con_icono([(m._png("icono_" + i), n, d) for i, n, d in WIDGETS])
     m.p("Los cuatro primeros usan modelos tal como se descargan. Los otros cuatro son para crear los "
@@ -591,6 +593,8 @@ def problemas(m):
     m.h2("7.1. Instalar y descargar")
     m.tabla(["Mensaje o problema", "Qué hacer"], [
         ["«Falta el motor…»", "Pulsa el botón del recuadro. Solo hace falta una vez."],
+        ["«Todavía no hay motor para este sistema y esta versión de Python…»", "Hace falta un Orange con "
+         "Python 3.11 o 3.12, y no vale un Mac con procesador Intel: véase el apartado 2.2."],
         ["«El motor está dañado…»", "Pulsa «Reparar el motor»: descarga solo lo que está mal."],
         ["«No hay conexión con…» o «Se ha perdido la conexión…»", "Revisa la red y vuelve a "
          "intentarlo: lo descargado se conserva. En una red de empresa, pregunta si está bloqueado el "
