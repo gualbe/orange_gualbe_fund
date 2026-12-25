@@ -41,3 +41,5 @@ Primera versión (en construcción, sin publicar).
   Forecaster y Evaluation avisan o se niegan a medirlas con ellas.
 - Cinco workflows de ejemplo con sus datos: qué modelos hay, una tabla frente a CatBoost, pronósticos con su intervalo,
   imágenes con doce etiquetas, y ajustar un modelo y comprobar si ha mejorado. Se abren sin descargar nada.
+- Manual de usuario en español (Word, PDF y web), con los ocho widgets control a control y diez ejercicios con sus
+  capturas y sus cifras medidas.

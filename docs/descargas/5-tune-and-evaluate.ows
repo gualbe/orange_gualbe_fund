@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<scheme version="2.0" title="Foundation Models 5: tune a model, keep its versions and check it" description="Model Designer and Model Trainer make a version tuned with your data; Model Registry keeps it, and Foundation Evaluation says whether it is better. / Model Designer y Model Trainer hacen una versión ajustada con tus datos; Model Registry la guarda, y Foundation Evaluation dice si es mejor.">
+	<nodes>
+		<node id="0" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="Orange3" version="" title="File" position="(110, 330)" />
+		<node id="1" name="Model Explorer" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owmodelexplorer.OWModelExplorer" project_name="orange_gualbe_fund" version="" title="TabICLv2 (Model Explorer)" position="(110, 210)" />
+		<node id="2" name="Model Designer" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owmodeldesigner.OWModelDesigner" project_name="orange_gualbe_fund" version="" title="Model Designer" position="(330, 210)" />
+		<node id="3" name="Model Trainer" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owmodeltrainer.OWModelTrainer" project_name="orange_gualbe_fund" version="" title="Model Trainer" position="(540, 330)" />
+		<node id="4" name="Model Registry" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owmodelregistry.OWModelRegistry" project_name="orange_gualbe_fund" version="" title="Model Registry" position="(750, 210)" />
+		<node id="5" name="Foundation Evaluation" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owfoundationevaluation.OWFoundationEvaluation" project_name="orange_gualbe_fund" version="" title="Foundation Evaluation" position="(960, 330)" />
+	</nodes>
+	<links>
+		<link id="0" source_node_id="1" sink_node_id="2" source_channel="Foundation Model" sink_channel="Foundation Model" enabled="true" source_channel_id="model" sink_channel_id="model" />
+		<link id="1" source_node_id="0" sink_node_id="2" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="2" source_node_id="0" sink_node_id="3" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="3" source_node_id="2" sink_node_id="3" source_channel="Model Design" sink_channel="Model Design" enabled="true" source_channel_id="design" sink_channel_id="design" />
+		<link id="4" source_node_id="3" sink_node_id="4" source_channel="Foundation Model" sink_channel="Foundation Model" enabled="true" source_channel_id="model" sink_channel_id="model" />
+		<link id="5" source_node_id="3" sink_node_id="5" source_channel="Held-out Data" sink_channel="Data" enabled="true" source_channel_id="held_out" sink_channel_id="data" />
+		<link id="6" source_node_id="1" sink_node_id="5" source_channel="Foundation Model" sink_channel="Foundation Model" enabled="true" source_channel_id="model" sink_channel_id="models" />
+		<link id="7" source_node_id="4" sink_node_id="5" source_channel="Foundation Model" sink_channel="Foundation Model" enabled="true" source_channel_id="model" sink_channel_id="models" />
+	</links>
+	<annotations>
+		<text id="0" type="text/plain" rect="(40, 20, 480, 130)" font-family="Helvetica" font-size="14">1. Open Model Trainer and press “Train”. One in five houses is set apart: the new version never sees them.
+2. Open Foundation Evaluation and press “Evaluate”.
+
+1. Abre Model Trainer y pulsa «Entrenar». Una de cada cinco casas se aparta: la versión nueva nunca las ve.
+2. Abre Foundation Evaluation y pulsa «Evaluar».</text>
+		<text id="1" type="text/plain" rect="(560, 20, 480, 130)" font-family="Helvetica" font-size="14">Is it worth it? When we tried it, the error went from 2.46 to 2.29, but the difference may be chance: do not count on tuning always improving things.
+
+¿Merece la pena? Cuando lo probamos, el error pasó de 2,46 a 2,29, pero la diferencia puede ser azar: no des por hecho que ajustar siempre mejora.</text>
+		<text id="2" type="text/plain" rect="(40, 430, 480, 130)" font-family="Helvetica" font-size="14">Model Registry keeps every version, with its data, its recipe and its scores. If one turns out worse, go back to the previous one.
+
+Model Registry guarda cada versión, con sus datos, su receta y sus cifras. Si una sale peor, vuelve a la anterior.</text>
+		<text id="3" type="text/plain" rect="(560, 430, 480, 180)" font-family="Helvetica" font-size="14">Needed, only once: the engine (230 MB to download, 0.9 GB on disk) and TabICLv2 (225 MB), free to use. Each widget says what is missing and gets it with one button. Opening this workflow downloads nothing.
+
+Hace falta, solo una vez: el motor (230 MB de descarga, 0,9 GB en el disco) y TabICLv2 (225 MB), de uso libre. Cada widget dice qué falta y lo consigue con un botón. Abrir este flujo no descarga nada.</text>
+	</annotations>
+	<thumbnail />
+	<node_properties>
+		<properties node_id="0" format="pickle">gASVSQEAAAAAAAB9lCiMEmNvbnRyb2xBcmVhVmlzaWJsZZSIjAxyZWNlbnRfcGF0aHOUXZSMHm9y
+YW5nZXdpZGdldC51dGlscy5maWxlZGlhbG9nc5SMClJlY2VudFBhdGiUk5QpgZR9lCiMB2Fic3Bh
+dGiUjACUjAZwcmVmaXiUjA9zYW1wbGUtZGF0YXNldHOUjAdyZWxwYXRolIwLaG91c2luZy50YWKU
+jAV0aXRsZZRoCowFc2hlZXSUaAqMC2ZpbGVfZm9ybWF0lE51YmGMC3JlY2VudF91cmxzlF2UjBNz
+YXZlZFdpZGdldEdlb21ldHJ5lE6MC3NoZWV0X25hbWVzlH2UjAZzb3VyY2WUSwCMA3VybJRoCowN
+ZG9tYWluX2VkaXRvcpR9lIwLX192ZXJzaW9uX1+USwGMEGNvbnRleHRfc2V0dGluZ3OUXZR1Lg==
+</properties>
+		<properties node_id="1" format="literal">{'chosen_model': {'format': 1, 'version': 'tabiclv2-4dcd344ece2c', 'name': 'TabICLv2', 'data': 'table', 'tasks': ['classification', 'regression'], 'licence': 'BSD-3-Clause', 'restricted': False, 'forbids': [], 'key': 'tabiclv2', 'page': 'https://huggingface.co/jingang/TabICL'}, 'controlAreaVisible': True, 'data_filter': '', 'left_state': b'', 'licence_filter': '', 'live_area': '', 'live_kind': '', 'live_text': '', 'live_usable': False, 'only_fitting': False, 'only_here': False, 'savedWidgetGeometry': None, 'search_text': '', 'splitter_state': b'', 'task_filter': '', '__version__': 1}</properties>
+		<properties node_id="2" format="literal">{'controlAreaVisible': True, 'model_name': '', 'rank': 8, 'saved': {}, 'savedWidgetGeometry': None, 'saved_model': None, 'tune_mode': 'lora', 'what': 'tune', '__version__': 1}</properties>
+		<properties node_id="3" format="literal">{'apart': 20, 'arch': 'table/regression', 'by': None, 'controlAreaVisible': True, 'device': 'auto', 'group': '', 'horizon': 12, 'image_column': '', 'mode': 'lora', 'model_name': '', 'numbers': {}, 'own_numbers': False, 'savedWidgetGeometry': None, 'saved_design': None, 'saved_model': None, 'seed': 0, 'size_name': 'mini', 'targets': None, '__version__': 1}</properties>
+		<properties node_id="4" format="literal">{'controlAreaVisible': True, 'only_different': True, 'savedWidgetGeometry': None, 'saved_model': None, 'show_archived': True, 'splitter_state': b'', '__version__': 1}</properties>
+		<properties node_id="5" format="literal">{'by': None, 'chart_kind': 'reliability', 'controlAreaVisible': True, 'device': 'auto', 'folds': 5, 'group': '', 'horizon': 12, 'image_column': '', 'main_classification': 'auc', 'main_forecast': 'mase', 'main_regression': 'rmse', 'origins': 3, 'repeats': 2, 'rows': 2000, 'sampled': False, 'savedWidgetGeometry': None, 'saved_model': None, 'seed': 0, 'targets': None, '__version__': 1}</properties>
+	</node_properties>
+	<session_state>
+		<window_groups />
+	</session_state>
+</scheme>

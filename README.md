@@ -1,11 +1,62 @@
 # orange_gualbe_fund
 
+[English](#english) · [Español](#español)
+
+## English
+
+Foundation models for [Orange Data Mining](https://orangedatamining.com/): use models that others have
+already trained with huge amounts of data, for your tables, time series and images. Explore, download,
+design, train, version and check them, without writing code and without sending your data anywhere.
+
+### Installation
+
+In Orange: **Options → Add-ons…**, **Add more…**, type `orange_gualbe_fund` and restart Orange. Or, with
+the Python of Orange, `pip install orange_gualbe_fund`.
+
+The models need libraries that Orange does not include (**the engine**: 230 MB to download, 0.9 GB on
+disk). A button in the widgets installs them in their own folder: your Orange does not change. Models are
+downloaded one by one, when you ask for them, each under its own licence.
+
+It has been tested on Macs with Apple Silicon. Windows, Linux and NVIDIA cards have not been tested yet.
+
+### Example workflows
+
+In Orange, **Help → Example Workflows**: five workflows whose titles start with “Foundation Models”.
+Opening them downloads nothing; each widget says what is missing and gets it with one button.
+
+### User manual
+
+A practical guide with ten step-by-step exercises, screenshots and solutions. **The manual is in Spanish**;
+the help of each widget (F1) is in English too:
+
+- [Manual on the web (Spanish)](https://gualbe.github.io/orange_gualbe_fund/), with a search box
+- [Manual in PDF (Spanish)](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf)
+- [Manual in Word (Spanish)](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.docx)
+
+### Widgets
+
+| Widget | What it does |
+|---|---|
+| **Model Explorer** | Which models there are, what for and under which terms; downloads and tries them. |
+| **Foundation Learner** | Classifies or predicts values, from tables or images. |
+| **Foundation Forecaster** | Forecasts time series and draws how sure it is. |
+| **Foundation Embeddings** | Turns images into numbers and places them on a map. |
+| **Model Designer** | Draws a model of your own, block by block, or decides how to tune a downloaded one. |
+| **Model Trainer** | Trains it with your data, with live curves, pause and resume, and says whether it was worth it. |
+| **Model Registry** | Your models and their versions: compare, go back, export, import and free space. |
+| **Foundation Evaluation** | Measures one or several models with your data, next to simple references, and says how sure it is. |
+
+Licence: GPL-3.0-or-later, with the additional terms in
+[`NOTICE`](https://github.com/gualbe/orange_gualbe_fund/blob/main/NOTICE). Author: Gualberto Asencio Cortés.
+
+## Español
+
 Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining
 
 Add-on para [Orange Data Mining](https://orangedatamining.com/) con la categoría
 de widgets **Foundation Models**.
 
-## Instalación
+### Instalación
 
 Desde Orange: menú **Options → Add-ons…**, botón **Add more…**, escribe
 `orange_gualbe_fund` y reinicia Orange.
@@ -16,7 +67,26 @@ O con `pip`, en el mismo entorno de Python que Orange:
 pip install orange_gualbe_fund
 ```
 
-## Widgets
+Los modelos necesitan bibliotecas que Orange no trae (**el motor**: 230 MB de descarga y 0,9 GB en el
+disco). Un botón de los widgets las instala en su propia carpeta: tu Orange no cambia. Los modelos se
+descargan de uno en uno, cuando los pides, cada uno con su licencia.
+
+Se ha probado en Mac con Apple Silicon. En Windows, en Linux y con tarjetas NVIDIA, todavía no.
+
+### Workflows de ejemplo
+
+En Orange, **Help → Example Workflows**: cinco workflows cuyo título empieza por «Foundation Models». Al
+abrirlos no se descarga nada; cada widget dice qué falta y lo consigue con un botón.
+
+### Manual de usuario
+
+Guía práctica con diez ejercicios paso a paso, capturas y soluciones:
+
+- [Manual en la web](https://gualbe.github.io/orange_gualbe_fund/), con buscador
+- [Manual en PDF](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf)
+- [Manual en Word](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.docx)
+
+### Widgets
 
 | Widget | Qué hace |
 |---|---|
@@ -29,29 +99,21 @@ pip install orange_gualbe_fund
 | **Model Registry** | Los modelos descargados y sus versiones: comparar, volver atrás, exportar, importar y liberar espacio. |
 | **Foundation Evaluation** | Mide uno o varios modelos con tus datos, junto a referencias sencillas, y dice con qué seguridad. |
 
-## Workflows de ejemplo
+### Desarrollo
 
-En Orange, menú **Help → Example Workflows**: el título de los ejemplos de este
-add-on empieza por «Foundation Models».
-
-Se describen en `assets/generar_ejemplos.py`, que los monta con los widgets reales
-y los guarda en `orangecontrib/orange_gualbe_fund/tutorials/`:
+La ayuda (F1) se genera con Sphinx dentro del paquete, antes de empaquetar:
 
 ```bash
-python assets/generar_ejemplos.py
-```
-
-## Ayuda de los widgets
-
-La ayuda (F1 / icono "?") se genera con Sphinx dentro del propio paquete y debe
-reconstruirse antes de empaquetar:
-
-```bash
-pip install sphinx
 python -m sphinx -b html doc orangecontrib/orange_gualbe_fund/_help/html
 ```
 
-## Mantenimiento y publicación en PyPI
+Los ejemplos los monta `assets/generar_ejemplos.py` con los widgets reales, y
+`assets/ejecutar_ejemplos.py` los ejecuta con el motor de verdad y contrasta las cifras de sus notas.
+
+El manual en Word y PDF (`manual/`) y su versión web (`docs/`) salen de los mismos textos con
+`manual/fuentes/generar.sh`; no se editan a mano. No confundas `docs/` con `doc/`, la ayuda de Orange.
+
+### Mantenimiento y publicación en PyPI
 
 Este repositorio es la **fuente de verdad** del add-on. La publicación en
 [PyPI](https://pypi.org/project/orange-gualbe-fund/) es automática mediante
@@ -61,7 +123,7 @@ ayuda, construye el paquete, lo sube a PyPI y adjunta los ficheros a la release.
 El workflow rechaza la publicación si la etiqueta no coincide con la versión de
 `pyproject.toml`.
 
-## Licencia y autoría
+### Licencia y autoría
 
 **Autor:** Gualberto Asencio Cortés · Copyright © 2026.
 

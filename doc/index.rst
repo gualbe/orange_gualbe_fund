@@ -32,6 +32,9 @@ orange_gualbe_fund
    Every widget has a language selector (English / Español) in its status bar; this help follows
    it, and also has its own buttons at the top of each page.
 
+   **Manual.** A guide with ten step-by-step exercises, in Spanish, on the web, in PDF and in Word:
+   https://gualbe.github.io/orange_gualbe_fund/
+
 .. container:: lang-es
 
    Add-on **Foundation Models** para Orange Data Mining: usa modelos que otros ya han entrenado
@@ -61,6 +64,9 @@ orange_gualbe_fund
 
    Cada widget tiene un selector de idioma (English / Español) en su barra de estado; esta ayuda
    lo sigue, y además tiene sus propios botones arriba de cada página.
+
+   **Manual.** Una guía con diez ejercicios paso a paso, en la web, en PDF y en Word:
+   https://gualbe.github.io/orange_gualbe_fund/
 
 .. toctree::
    :maxdepth: 1
