@@ -1,5 +1,8 @@
 # orange_gualbe_fund
 
+[![PyPI](https://img.shields.io/pypi/v/orange-gualbe-fund)](https://pypi.org/project/orange-gualbe-fund/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25637803.svg)](https://doi.org/10.5281/zenodo.25637803)
+
 [English](#english) · [Español](#español)
 
 ## English
@@ -56,6 +59,14 @@ GPL-3.0-or-later, with the additional terms in
 The engine and the models are not part of this package: they are downloaded when you ask for them, each under its
 own licence. Some models do not allow commercial use or redistribution; the widgets show their terms before the
 download. The data of the examples are in the public domain (CO₂ at Mauna Loa) or were made for this add-on.
+
+### Citing
+
+Cite the add-on with its DOI, [10.5281/zenodo.25637803](https://doi.org/10.5281/zenodo.25637803), which always leads to the latest
+version:
+
+> Asencio Cortés, G. (2026). *orange_gualbe_fund* [Software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25637803
 
 ## Español
 
@@ -162,12 +173,14 @@ debes publicarla con otro nombre de paquete y de proyecto (que no contenga esos
 nombres), indicar que es una versión modificada de `orange_gualbe_fund` y no
 presentarla como oficial ni como obra del autor.
 
-**Cómo citar.** Si usas el add-on en un trabajo académico, cítalo con los
-metadatos de [`CITATION.cff`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CITATION.cff)
+**Cómo citar.** Cita el add-on con su DOI general de Zenodo,
+[10.5281/zenodo.25637803](https://doi.org/10.5281/zenodo.25637803), que remite siempre a la
+última versión (cada una tiene además el suyo). También puedes tomar los metadatos de
+[`CITATION.cff`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CITATION.cff)
 (GitHub ofrece «Cite this repository» con el formato APA o BibTeX), por ejemplo:
 
 > Asencio Cortés, G. (2026). *orange_gualbe_fund* (versión X.Y.Z)
-> [Software]. https://github.com/gualbe/orange_gualbe_fund
+> [Software]. Zenodo. https://doi.org/10.5281/zenodo.25637803
 
 **Componentes de terceros.** El add-on depende de Orange Data Mining (GPL-3.0 o
 posterior, Bioinformatics Laboratory, Universidad de Liubliana), que se instala
