@@ -35,7 +35,9 @@ Foundation Evaluation
    **References.** Tables: always the most frequent class (or the mean), a logistic or linear
    regression, and CatBoost (or the boosted trees of scikit-learn, if CatBoost is not installed).
    Images: the same ones, on the image reduced to 8 × 8 pixels. Series: repeating the last value,
-   repeating the last cycle if there is one, and exponential smoothing.
+   repeating the last cycle if it is clearly seen (otherwise, the last value), and exponential
+   smoothing. The smoothing also tries the cycles of the calendar (seven days, twelve months…) when
+   they are weak, and keeps one only if it is worth it: a poor reference would flatter the model.
 
    **How sure it is.** Two averages are never equal, and a small difference may be chance. The
    table of improvements gives the difference with its 95% interval and a *p* value: the lower it is,
@@ -98,7 +100,9 @@ Foundation Evaluation
    **Referencias.** Tablas: siempre la clase más frecuente (o la media), una regresión logística o
    lineal, y CatBoost (o los árboles potenciados de scikit-learn, si CatBoost no está instalado).
    Imágenes: las mismas, sobre la imagen reducida a 8 × 8 píxeles. Series: repetir el último valor,
-   repetir el último ciclo si lo hay, y suavizado exponencial.
+   repetir el último ciclo si se ve con claridad (si no, el último valor), y suavizado exponencial. El
+   suavizado prueba además los ciclos del calendario (siete días, doce meses…) cuando son débiles, y se
+   queda con uno solo si compensa: una referencia floja favorecería al modelo.
 
    **Con qué seguridad.** Dos medias nunca son iguales, y una diferencia pequeña puede ser azar. La
    tabla de mejoras da la diferencia con su intervalo del 95 % y un valor *p*: cuanto más bajo, más

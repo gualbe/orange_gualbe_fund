@@ -168,13 +168,15 @@ def escribe(m):
              marcas=("group_combo", "covariate_list", "series_combo"))
     m.tabla(["Error relativo (MASE) en los últimos 14 días", "Valor"], [
         ["Chronos-3 mini, con promociones", "**0,79**"],
-        ["Chronos-3 mini, sin promociones", "0,83"], ["Repetir la última semana", "1,22"],
+        ["Chronos-3 mini, sin promociones", "0,83"], ["Repetir el último ciclo", "1,22"],
         ["Repetir el último valor", "1,41"]], [10, 3])
+    m.p("El último ciclo es la última semana, salvo en la tienda 7: su ciclo no se ve con claridad, y ahí "
+        "se repite el último valor.")
     m.figura("ej5_evaluacion", "Medido con cinco cortes por tienda, sin promociones: en verde, una mejora "
              "demostrada.", 14.5)
     m.recuadro("observa", [
-        "**Esta mejora sí se distingue del azar**: 0,65 frente a 0,88 del suavizado exponencial, con un "
-        "intervalo de +0,11 a +0,36 y p = 0,003.",
+        "**Esta mejora sí se distingue del azar**: 0,65 frente a 0,85 del suavizado exponencial, con un "
+        "intervalo de +0,06 a +0,34 y p = 0,011.",
         "Las promociones ayudan, aunque poco: el modelo ya reconoce en el pasado qué días se vende más.",
         "Hay diez series y no una. Por eso aquí se puede concluir y en el ejercicio 4 no."])
     m.recuadro("consejo", "Una covariable solo ayuda hacia delante si conoces su futuro: precios, festivos "
@@ -281,7 +283,7 @@ def escribe(m):
     m.h3("Para ir más allá: tu propio modelo fundacional de tablas")
     m.pasos("Conecta `heart_disease.tab` a Model Designer y a Model Trainer, y elige la plantilla «Tablas "
             "· Transformer de tablas», en tamaño mini.",
-            "Entrénalo. Son 1.500 pasos: aquí ha tardado 2,9 minutos con la tarjeta gráfica y ha usado 3,8 GB de "
+            "Entrénalo. Son 1.500 pasos: aquí ha tardado unos 3 minutos con la tarjeta gráfica y ha usado 3,8 GB de "
             "memoria.")
     m.figura("ej8_tabla", "El modelo de tablas: 836.722 parámetros.", 10.5)
     m.recuadro("observa", [

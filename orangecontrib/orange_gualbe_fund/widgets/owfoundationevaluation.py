@@ -580,11 +580,12 @@ class OWFoundationEvaluation(FundWidget):
     def _estimate(self):
         d, refs = self.data.domain, self.refs
         if self.kind == api.SERIES:
-            targets, _, by = self._columns()
+            targets, time, by = self._columns()
             many = len(targets) * (1 if by is None else len(np.unique(
                 series.codes(self.data, by)[1][:100000])))
             return evaluate.estimate(self.kind, self.setup(), refs, many,
-                                     length=len(self.data) * len(targets) / max(many, 1))
+                                     length=len(self.data) * len(targets) / max(many, 1),
+                                     cycle=series.longest_cycle(self.data, time))
         return evaluate.estimate(
             self.kind, self.setup(), refs, int(np.isfinite(self.data.Y.astype(float)).sum()),
             len(d.attributes), len(d.class_var.values) if d.class_var.is_discrete else 0)

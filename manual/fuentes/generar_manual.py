@@ -109,7 +109,7 @@ def introduccion(m):
     m.tabla(["Datos", "Medida", "Modelo", "Referencia", "¿Mejora?"], [
         ["Pacientes del corazón (303)", "AUC ↑", "0,911", "0,910", "No se distingue"],
         ["Precio de casas (506)", "RMSE ↓", "2,72", "3,09", "Puede ser azar (p = 0,31)"],
-        ["Ventas de 10 tiendas", "MASE ↓", "0,65", "0,88", "**Sí** (p = 0,003)"],
+        ["Ventas de 10 tiendas", "MASE ↓", "0,65", "0,85", "**Sí** (p = 0,011)"],
         ["CO₂ del aire, 24 meses", "MAE ↓", "0,20", "1,88", "Mucho, pero es una sola serie"],
         ["60 dibujos, 12 etiquetas", "Aciertos ↑", "46 de 48", "–", "Sin comparar"]],
         [5.0, 2.4, 2.2, 2.4, 4.6], 9)

@@ -27,7 +27,7 @@ LAST, CYCLE = "Repeat the last value", "Repeat the last cycle"
 SMOOTHING, SIMPLE_SMOOTHING = "Exponential smoothing", "Simple exponential smoothing"
 _Z = (-1.2815515655446004, -.8416212335729143, -.5244005127080407, -.2533471031357997, 0.,
       .2533471031357997, .5244005127080407, .8416212335729143, 1.2815515655446004)  # de LEVELS
-LONG = 2000                    # pasos que mira el suavizado, como mucho
+LONG = 2000                    # pasos que mira el suavizado, o tres ciclos si son más
 
 
 @dataclass
@@ -148,7 +148,8 @@ def forecast(name, many, horizon, should_stop=None):
             point = np.resize(y[-cycle:], horizon)
             sd = _typical(y[cycle:] - y[:-cycle]) * np.sqrt((ahead - 1) // cycle + 1)
         elif name == SMOOTHING:
-            point, sd = _ets(y[-LONG:], series.period(s), horizon)
+            clear, cycles = series.period(s), s.step.periods
+            point, sd = _ets(y[-max(LONG, 3 * max(cycles, default=1)):], clear, cycles, horizon)
         else:
             point, sd = _smooth(y[-LONG:], horizon)
         value.append(point)
@@ -160,29 +161,41 @@ def _typical(errors):
     return float(np.sqrt(np.mean(errors ** 2))) if len(errors) else 0.
 
 
-def _ets(y, cycle, horizon):
-    """Suavizado exponencial con o sin tendencia y ciclo, lo que elija el AICc en el pasado."""
+def _ets(y, clear, cycles, horizon):
+    """Suavizado exponencial con o sin tendencia y ciclo, lo que elija el AICc en el pasado.
+
+    ``clear``: el ciclo que se ve a simple vista, o 1; ``cycles``: los que cabe esperar por el
+    calendario. Un ciclo débil también se prueba, porque sin él la referencia sería más floja de lo que
+    debe y el modelo parecería mejor. Pero statsmodels no cuenta como parámetros los valores iniciales
+    del ciclo, y sin contarlos el AICc ve ciclos en puro ruido (con 60 meses, 9 de cada 10 veces): a los
+    que no están claros se les cuentan.
+    """
     import pandas as pd
     from statsmodels.tsa.exponential_smoothing.ets import ETSModel
-    options = [{}, {"trend": "add", "damped_trend": True}]
-    if cycle > 1 and len(y) >= 2 * cycle + 3:
-        options += [dict(o, seasonal="add", seasonal_periods=cycle) for o in options]
-    best, found = np.inf, None
-    if len(y) >= 10:
-        for o in options:
+    options = [(o, p) for p in sorted({1, clear, *cycles}) if p == 1 or len(y) >= 2 * p + 3
+               for o in ({}, {"trend": "add", "damped_trend": True})]
+    best, found, n = np.inf, None, len(y)
+    if n >= 10:
+        for o, p in options:
+            if p > 1:
+                o = dict(o, seasonal="add", seasonal_periods=p)
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
+                    # ajustar también los valores iniciales tarda 25 veces más con un ciclo de 24
                     fitted = ETSModel(pd.Series(y), initialization_method="heuristic", **o).fit(
                         disp=False, maxiter=200)
-                    if not fitted.aicc < best:
+                    k = len(fitted.params) + 1 + (0 if p in (1, clear) else p - 1)
+                    if n - k - 1 <= 0:
                         continue
-                    ahead = fitted.get_prediction(len(y), len(y) + horizon - 1).summary_frame(
-                        alpha=.2)
+                    aicc = -2 * fitted.llf + 2 * k + 2 * k * (k + 1) / (n - k - 1)
+                    if not aicc < best:
+                        continue
+                    ahead = fitted.get_prediction(n, n + horizon - 1).summary_frame(alpha=.2)
                 point = ahead["mean"].to_numpy(dtype=float)
                 sd = (ahead["pi_upper"].to_numpy(dtype=float) - point) / _Z[-1]
                 if np.isfinite(point).all() and np.isfinite(sd).all():
-                    best, found = fitted.aicc, (point, sd)
+                    best, found = aicc, (point, sd)
             except Exception:  # pylint: disable=broad-except
                 continue                          # esa variante no vale para esta serie
     return found or _smooth(y, horizon)

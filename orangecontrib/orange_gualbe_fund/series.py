@@ -383,6 +383,15 @@ def period(s):
     return best
 
 
+def longest_cycle(data, time):
+    """Pasos del ciclo más largo que cabe esperar por el calendario de una tabla, o 1. Sin leerla."""
+    if time is None:
+        return 1
+    t = np.unique(np.asarray(data[:100000].get_column(time), dtype=float))
+    step = find_step(t[np.isfinite(t)])
+    return max(step.periods, default=1) if step else 1
+
+
 def repeat_last(s, horizon, cycle=1):
     """La referencia: repetir el último ciclo (o el último valor)."""
     y = s.values

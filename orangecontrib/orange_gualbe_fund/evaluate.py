@@ -930,14 +930,17 @@ def tolerance(metric, value, rows):
 SLOW = {"tabfm": 11}              # veces lo que tarda TabICL
 
 
-def estimate(kind, setup, refs, rows, columns=0, classes=0, length=0):
+def estimate(kind, setup, refs, rows, columns=0, classes=0, length=0, cycle=1):
     """Segundos, a ojo y antes de calcular nada, con lo medido en un Mac con M4 Max. ``rows``: filas
-    o series; ``length``: valores de cada una. Tras el primer corte vale ``Evaluation.remaining``."""
+    o series; ``length``: valores de cada una; ``cycle``: el más largo que cabe esperar, porque con él
+    tarda más el suavizado (medido, por serie: 0,06 s con 168 y 0,45 s con 1.440). Tras el primer corte
+    vale ``Evaluation.remaining``."""
     models = len(refs)
     start = 5 + 3 * models                        # abrir el motor y cargar
     pace = sum(SLOW.get(r.key.split("-")[0], 1) for r in refs)
     if kind == SERIES:
-        return start + setup.origins * rows * (models * (.003 + 1.1e-5 * length) + .01)
+        smoothing = .01 + 3e-4 * (cycle if length >= 2 * cycle + 3 else 1)
+        return start + setup.origins * rows * (models * (.003 + 1.1e-5 * length) + smoothing)
     n, cuts = min(rows, setup.rows or rows), setup.folds * setup.repeats
     if kind == IMAGE:
         start += n * (.01 + .015 * models)

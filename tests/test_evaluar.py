@@ -16,7 +16,7 @@ from Orange.data import (ContinuousVariable, DiscreteVariable, Domain, StringVar
                          TimeVariable)
 
 from orangecontrib.orange_gualbe_fund import api, evaluate as ev, images, references, runtime
-from orangecontrib.orange_gualbe_fund import scores
+from orangecontrib.orange_gualbe_fund import scores, series
 from orangecontrib.orange_gualbe_fund.core import evaluations
 
 warnings.simplefilter("ignore")
@@ -458,6 +458,49 @@ def con_series():
           "y se repite aunque la tabla venga en otro orden")
 
 
+def suavizado():
+    """La referencia de series prueba el ciclo del calendario aunque sea débil, y no lo ve en el ruido."""
+    if not references.has_statsmodels():
+        return print("  (sin statsmodels)")
+    dia, mes = series.Step("seconds", 86400.), series.Step("months", 1)
+    hora, minuto = series.Step("seconds", 3600.), series.Step("seconds", 60.)
+    una = lambda y, paso: series.One("", "", "", np.arange(len(y)) * 1., y, paso)
+    f = lambda y, paso, h: references.forecast(references.SMOOTHING, [una(y, paso)], h)
+    r = np.random.default_rng(3)
+    t = np.arange(379)
+    semana = np.array([-1, -.5, 0, .2, .4, .8, .1])
+    y = 20 + .7 * semana[t % 7] + .5 * r.normal(size=379)
+    check(series.period(una(y[:365], dia)) == 1, "el ciclo es débil: a simple vista no se ve")
+    con = f(y[:365], dia, 14).value[0]
+    sin = f(y[:365], series.Step("rows", 1), 14).value[0]
+    real = 20 + .7 * semana[t[365:] % 7]
+    check(np.allclose(con[:7], con[7:], atol=.05) and np.ptp(con) > .5 and
+          np.abs(con - real).mean() < .5 * np.abs(sin - real).mean(),
+          "pero el suavizado lo aprovecha")
+    planas = [np.ptp(np.diff(f(10 + r.normal(size=60), mes, 12).value[0])) < .2 for _ in range(12)]
+    check(sum(planas) >= 11, "60 meses de puro ruido: no se inventa un año")
+    corta = f(r.normal(size=16), dia, 3)
+    check(np.isfinite(corta.value).all() and np.isfinite(corta.quantiles).all(), "dos semanas justas")
+    # los pasos con dos ciclos: gana el que hay, y sin tardar
+    for paso, ciclos, n in ((hora, (24, 168), 1500), (minuto, (60, 1440), 5000)):
+        check(paso.periods == ciclos, "ciclos de %s" % (ciclos,))
+        for c in ciclos:
+            y = 10 + 3 * np.sin(2 * np.pi * np.arange(n + 60) / c) + .3 * r.normal(size=n + 60)
+            g = f(y[:n], paso, 60)
+            check(np.abs(g.value[0] - y[n:]).mean() < .8 and g.predict < 8,
+                  "ciclo de %d pasos: error %.2f en %.1f s" % (
+                      c, np.abs(g.value[0] - y[n:]).mean(), g.predict))
+    # el tiempo previsto cuenta con ellos
+    d = ondas(tiempo=True)
+    check(series.longest_cycle(d, d.domain["fecha"]) == 7 and series.longest_cycle(d, None) == 1,
+          "ciclo más largo que cabe esperar")
+    m = usa("chronos-3-mini")
+    p = lambda n, c: ev.estimate("series", ev.Setup(), [ref(m, "chronos-3-mini")], 100, length=n,
+                                 cycle=c)
+    check(p(5000, 1440) > 5 * p(5000, 7) and p(2000, 1440) < 1.1 * p(2000, 7),
+          "tiempo previsto: más con un ciclo largo, si cabe en la serie")
+
+
 def contraste():
     """Lo mismo que Test & Score y que Orange3-Timeseries, con sus propias funciones."""
     from Orange.classification import LogisticRegressionLearner
@@ -580,7 +623,7 @@ def estimar():
 
 if __name__ == "__main__":
     for prueba in (cortes, sin_fugas, medidas, seguridad, tareas, raros, parar, con_imagenes,
-                   con_series, contraste, guardar, estimar):
+                   con_series, suavizado, contraste, guardar, estimar):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             prueba()
     runtime.use(None)
