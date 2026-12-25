@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<scheme version="2.0" title="Foundation Models 4: classify images with only twelve labels" description="Foundation Embeddings turns 60 drawings into numbers; with them, a simple model learns from three examples of each class. / Foundation Embeddings convierte 60 dibujos en números; con ellos, un modelo sencillo aprende de tres ejemplos de cada clase.">
+	<nodes>
+		<node id="0" name="Foundation Embeddings" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owfoundationembeddings.OWFoundationEmbeddings" project_name="orange_gualbe_fund" version="" title="Foundation Embeddings" position="(120, 250)" />
+		<node id="1" name="Data Sampler" qualified_name="Orange.widgets.data.owdatasampler.OWDataSampler" project_name="Orange3" version="" title="12 with label" position="(350, 250)" />
+		<node id="2" name="Logistic Regression" qualified_name="Orange.widgets.model.owlogisticregression.OWLogisticRegression" project_name="Orange3" version="" title="Logistic Regression" position="(570, 190)" />
+		<node id="3" name="Predictions" qualified_name="Orange.widgets.evaluate.owpredictions.OWPredictions" project_name="Orange3" version="" title="The other 48" position="(790, 250)" />
+	</nodes>
+	<links>
+		<link id="0" source_node_id="0" sink_node_id="1" source_channel="Embeddings" sink_channel="Data" enabled="true" source_channel_id="embeddings" sink_channel_id="data" />
+		<link id="1" source_node_id="1" sink_node_id="2" source_channel="Data Sample" sink_channel="Data" enabled="true" source_channel_id="data_sample" sink_channel_id="data" />
+		<link id="2" source_node_id="1" sink_node_id="3" source_channel="Remaining Data" sink_channel="Data" enabled="true" source_channel_id="remaining_data" sink_channel_id="data" />
+		<link id="3" source_node_id="2" sink_node_id="3" source_channel="Model" sink_channel="Predictors" enabled="true" source_channel_id="model" sink_channel_id="predictors" />
+	</links>
+	<annotations>
+		<text id="0" type="text/plain" rect="(40, 20, 430, 130)" font-family="Helvetica" font-size="14">1. Open Foundation Embeddings and get what is missing. The map puts similar drawings close together, although nobody told it the classes.
+
+1. Abre Foundation Embeddings y consigue lo que falte. El mapa junta los dibujos parecidos, aunque nadie le ha dicho las clases.</text>
+		<text id="1" type="text/plain" rect="(500, 20, 430, 130)" font-family="Helvetica" font-size="14">2. Open “The other 48”: with 12 labels, it gets 46 of 48 right. They are very simple drawings; with real photos, expect less.
+
+2. Abre «The other 48»: con 12 etiquetas, acierta 46 de 48. Son dibujos muy sencillos; con fotos de verdad, espera menos.</text>
+		<text id="2" type="text/plain" rect="(40, 340, 890, 130)" font-family="Helvetica" font-size="14">Needed, only once: the engine (230 MB to download, 0.9 GB on disk) and DINOv2 small (88 MB), free to use. Each widget says what is missing and gets it with one button. Opening this workflow downloads nothing.
+
+Hace falta, solo una vez: el motor (230 MB de descarga, 0,9 GB en el disco) y DINOv2 small (88 MB), de uso libre. Cada widget dice qué falta y lo consigue con un botón. Abrir este flujo no descarga nada.</text>
+	</annotations>
+	<thumbnail />
+	<node_properties>
+		<properties node_id="0" format="literal">{'color_by': None, 'controlAreaVisible': True, 'device': 'auto', 'folder': {'name': 'drawings', 'key': '', 'inside': 'drawings'}, 'image_column': '', 'method': 'pca', 'savedWidgetGeometry': None, 'saved_model': None, 'thumbnail': 64, '__version__': 1}</properties>
+		<properties node_id="1" format="literal">{'compatibility_mode': False, 'controlAreaVisible': True, 'number_of_folds': 10, 'replacement': False, 'sampleSizeNumber': 12, 'sampleSizePercentage': 70, 'sampleSizeSqlPercentage': 0.1, 'sampleSizeSqlTime': 1, 'sampling_type': 1, 'savedWidgetGeometry': None, 'selectedFold': 1, 'sql_dl': False, 'stratify': True, 'use_seed': True, '__version__': 2}</properties>
+		<properties node_id="2" format="literal">{'C_index': 61, 'auto_apply': True, 'class_weight': False, 'controlAreaVisible': True, 'learner_name': '', 'penalty_type': 1, 'savedWidgetGeometry': None, '__version__': 2}</properties>
+		<properties node_id="3" format="literal">{'controlAreaVisible': True, 'savedWidgetGeometry': None, 'selection': [], 'show_scores': True, 'score_table': {'show_score_hints': {'Model_': True, 'Train_': False, 'Test_': False, 'CA': True, 'PrecisionRecallFSupport': True, 'TargetScore': True, 'Precision': True, 'Recall': True, 'F1': True, 'AUC': True, 'LogLoss': False, 'Specificity': False, 'MatthewsCorrCoefficient': True, 'MSE': True, 'RMSE': True, 'MAE': True, 'MAPE': True, 'SMAPE': True, 'R2': True, 'CVRMSE': False, 'ClusteringScore': True, 'Silhouette': True, 'AdjustedMutualInfoScore': True}}, '__version__': 3, 'context_settings': []}</properties>
+	</node_properties>
+	<session_state>
+		<window_groups />
+	</session_state>
+</scheme>

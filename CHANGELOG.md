@@ -39,3 +39,5 @@ Primera versión (en construcción, sin publicar).
   para medir al final junto al modelo sin ajustar y a una referencia, y dice si no ha mejorado.
 - Las versiones propias recuerdan, sin guardar los datos, qué filas, series o imágenes han visto: Foundation Learner,
   Forecaster y Evaluation avisan o se niegan a medirlas con ellas.
+- Cinco workflows de ejemplo con sus datos: qué modelos hay, una tabla frente a CatBoost, pronósticos con su intervalo,
+  imágenes con doce etiquetas, y ajustar un modelo y comprobar si ha mejorado. Se abren sin descargar nada.

@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<scheme version="2.0" title="Foundation Models 3: forecasts that say how sure they are" description="Foundation Forecaster continues one series (CO2 in the air) and many at once (the sales of ten shops), with their intervals. / Foundation Forecaster continúa una serie (el CO2 del aire) y muchas a la vez (las ventas de diez tiendas), con sus intervalos.">
+	<nodes>
+		<node id="0" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="Orange3" version="" title="CO2 in Mauna Loa" position="(110, 220)" />
+		<node id="1" name="Foundation Forecaster" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owfoundationforecaster.OWFoundationForecaster" project_name="orange_gualbe_fund" version="" title="Forecast CO2" position="(370, 220)" />
+		<node id="2" name="Data Table" qualified_name="Orange.widgets.data.owtable.OWTable" project_name="Orange3" version="" title="Next two years" position="(630, 220)" />
+		<node id="3" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="Orange3" version="" title="Shop sales" position="(110, 370)" />
+		<node id="4" name="Foundation Forecaster" qualified_name="orangecontrib.orange_gualbe_fund.widgets.owfoundationforecaster.OWFoundationForecaster" project_name="orange_gualbe_fund" version="" title="Forecast sales" position="(370, 370)" />
+		<node id="5" name="Data Table" qualified_name="Orange.widgets.data.owtable.OWTable" project_name="Orange3" version="" title="Next two weeks" position="(630, 370)" />
+	</nodes>
+	<links>
+		<link id="0" source_node_id="0" sink_node_id="1" source_channel="Data" sink_channel="Time series" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="1" source_node_id="1" sink_node_id="2" source_channel="Forecast" sink_channel="Data" enabled="true" source_channel_id="forecast" sink_channel_id="data" />
+		<link id="2" source_node_id="3" sink_node_id="4" source_channel="Data" sink_channel="Time series" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="3" source_node_id="4" sink_node_id="5" source_channel="Forecast" sink_channel="Data" enabled="true" source_channel_id="forecast" sink_channel_id="data" />
+	</links>
+	<annotations>
+		<text id="0" type="text/plain" rect="(40, 20, 430, 130)" font-family="Helvetica" font-size="14">Open “Forecast CO2”. The line is the forecast; the light band should hold what happens 8 times out of 10.
+
+Abre «Forecast CO2». La línea es el pronóstico; la banda clara debería contener lo que ocurra 8 de cada 10 veces.</text>
+		<text id="1" type="text/plain" rect="(500, 20, 430, 130)" font-family="Helvetica" font-size="14">The orange line is a test: the end of each series is hidden, forecast and compared with what happened. Here the mean error is 0.2 ppm; repeating the last year, 1.9.
+
+La línea naranja es una prueba: se esconde el final de cada serie, se pronostica y se compara con lo que pasó. Aquí el error medio es de 0,2 ppm; repitiendo el último año, de 1,9.</text>
+		<text id="2" type="text/plain" rect="(760, 190, 330, 230)" font-family="Helvetica" font-size="14">Below, ten shops at once. The last two weeks have no sales, but their promotions are known, and the model uses them. These sales are invented.
+
+Abajo, diez tiendas a la vez. Las dos últimas semanas no tienen ventas, pero sus promociones ya se conocen, y el modelo las usa. Estas ventas son inventadas.</text>
+		<text id="3" type="text/plain" rect="(40, 470, 890, 130)" font-family="Helvetica" font-size="14">Needed, only once: the engine (230 MB to download, 0.9 GB on disk) and Chronos-3 mini (93 MB), free to use. Each widget says what is missing and gets it with one button. Opening this workflow downloads nothing.
+
+Hace falta, solo una vez: el motor (230 MB de descarga, 0,9 GB en el disco) y Chronos-3 mini (93 MB), de uso libre. Cada widget dice qué falta y lo consigue con un botón. Abrir este flujo no descarga nada.</text>
+	</annotations>
+	<thumbnail />
+	<node_properties>
+		<properties node_id="0" format="pickle">gASVRwEAAAAAAAB9lCiMEmNvbnRyb2xBcmVhVmlzaWJsZZSIjAxyZWNlbnRfcGF0aHOUXZSMHm9y
+YW5nZXdpZGdldC51dGlscy5maWxlZGlhbG9nc5SMClJlY2VudFBhdGiUk5QpgZR9lCiMB2Fic3Bh
+dGiUjACUjAZwcmVmaXiUjAdiYXNlZGlylIwHcmVscGF0aJSMEWNvMi1tYXVuYS1sb2EudGFilIwF
+dGl0bGWUaAqMBXNoZWV0lGgKjAtmaWxlX2Zvcm1hdJROdWJhjAtyZWNlbnRfdXJsc5RdlIwTc2F2
+ZWRXaWRnZXRHZW9tZXRyeZROjAtzaGVldF9uYW1lc5R9lIwGc291cmNllEsAjAN1cmyUaAqMDWRv
+bWFpbl9lZGl0b3KUfZSMC19fdmVyc2lvbl9flEsBjBBjb250ZXh0X3NldHRpbmdzlF2UdS4=
+</properties>
+		<properties node_id="1" format="literal">{'confidence': 80, 'controlAreaVisible': True, 'covariates': None, 'device': 'auto', 'group': None, 'horizon': 24, 'savedWidgetGeometry': None, 'saved_model': None, 'targets': None, 'test': True, '__version__': 1}</properties>
+		<properties node_id="2" format="literal">{'auto_commit': True, 'color_by_class': True, 'controlAreaVisible': True, 'savedWidgetGeometry': None, 'select_rows': True, 'show_attribute_labels': True, 'show_distributions': False, 'stored_selection': {'rows': [], 'columns': []}, 'stored_sort': [], '__version__': 1}</properties>
+		<properties node_id="3" format="pickle">gASVRAEAAAAAAAB9lCiMEmNvbnRyb2xBcmVhVmlzaWJsZZSIjAxyZWNlbnRfcGF0aHOUXZSMHm9y
+YW5nZXdpZGdldC51dGlscy5maWxlZGlhbG9nc5SMClJlY2VudFBhdGiUk5QpgZR9lCiMB2Fic3Bh
+dGiUjACUjAZwcmVmaXiUjAdiYXNlZGlylIwHcmVscGF0aJSMDnNob3Atc2FsZXMudGFilIwFdGl0
+bGWUaAqMBXNoZWV0lGgKjAtmaWxlX2Zvcm1hdJROdWJhjAtyZWNlbnRfdXJsc5RdlIwTc2F2ZWRX
+aWRnZXRHZW9tZXRyeZROjAtzaGVldF9uYW1lc5R9lIwGc291cmNllEsAjAN1cmyUaAqMDWRvbWFp
+bl9lZGl0b3KUfZSMC19fdmVyc2lvbl9flEsBjBBjb250ZXh0X3NldHRpbmdzlF2UdS4=
+</properties>
+		<properties node_id="4" format="literal">{'confidence': 80, 'controlAreaVisible': True, 'covariates': ['promotion'], 'device': 'auto', 'group': 'shop', 'horizon': 14, 'savedWidgetGeometry': None, 'saved_model': None, 'targets': ['sales'], 'test': True, '__version__': 1}</properties>
+		<properties node_id="5" format="literal">{'auto_commit': True, 'color_by_class': True, 'controlAreaVisible': True, 'savedWidgetGeometry': None, 'select_rows': True, 'show_attribute_labels': True, 'show_distributions': False, 'stored_selection': {'rows': [], 'columns': []}, 'stored_sort': [], '__version__': 1}</properties>
+	</node_properties>
+	<session_state>
+		<window_groups />
+	</session_state>
+</scheme>
