@@ -18,7 +18,7 @@ LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "S
             "SourceError", "TooMany", "Unreachable", "LoginRequired", "EngineError", "WorkerError",
             "WorkerDied", "BusyError", "WeightsError", "progress", "_say", "__init__"}
 
-NO_SE_TRADUCEN = {"This is a photo of {}.",       # lo lee el modelo, no el usuario
+NO_SE_TRADUCEN = {"LoRA", "This is a photo of {}.",       # lo lee el modelo, no el usuario
                   "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models",
                   "p < ", "p = ", " (GPU)", " (%s)"}
 SIGLAS = {"AUC", "MCC", "F1", "sMAPE", "R²", "RMSE"}

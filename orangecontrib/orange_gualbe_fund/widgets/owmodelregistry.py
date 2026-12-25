@@ -27,11 +27,12 @@ from ..i18n import LocalizedError, localized, msg_text, say, tr
 from ..runtime import models
 from ._base import FundWidget
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Bar, Column, Note, RowsTable, boolean, esc,
-                      sanitize_settings, size)
+                      num, plot, sanitize_settings, size)
 from ._evaluationview import (STATE_LABELS, day, headline, metric_text, metric_title, report_html,
                               standing, show, table)
 from ._ready import Job
 from ._shared import (DATA_LABELS, LIMITED, TASK_LABELS, ask_licence, bus, chip, licence_line)
+from ._trainingview import draw, facts as learnt
 
 STATE_COLORS = {api.ACTIVE: GREEN, api.VALIDATED: BLUE, api.DRAFT: ORANGE, api.ARCHIVED: GREY}
 FORBIDS = {"distribution": "sharing it", "distillation": "training other models with what it answers",
@@ -132,7 +133,8 @@ def _tell(state, done, total):
 def _measure(state):
     """Lo que ocupa cada cosa. El motor son miles de ficheros: tarda."""
     m = models()
-    return m.store.usage(), m.store.leftovers(), m.engine.size_on_disk()
+    return m.store.usage(), m.store.leftovers(), m.engine.size_on_disk(), \
+        api.Trainings(m.store.root).all()
 
 
 class OWModelRegistry(FundWidget):
@@ -228,6 +230,11 @@ class OWModelRegistry(FundWidget):
         page = self._page(self.details)
         self.notes_label = QLabel()
         self.bind(self.notes_label.setText, "Your notes:")
+        self.curve = plot()                       # cómo aprendió, si se entrenó aquí
+        self.curve.setFixedHeight(130)
+        self.curve_frame = self.curve.framed()
+        self.curve_frame.hide()
+        page.layout().addWidget(self.curve_frame)
         page.layout().addWidget(self.notes_label)
         page.layout().addWidget(self.notes)
         self.tabs.addTab(page, "")
@@ -262,9 +269,10 @@ class OWModelRegistry(FundWidget):
                    about="Files that other versions also use: they are saved only once")],
             key=lambda r: r["key"], multiple=False)
         self.space_note = Note()
-        self.weights_check, self.downloads_check = QCheckBox(), QCheckBox()
+        self.weights_check, self.downloads_check, self.paused_check = (
+            QCheckBox() for _ in range(3))
         self.clean_button = self._button("Clean up…", self.clean)
-        for c in (self.weights_check, self.downloads_check):
+        for c in (self.weights_check, self.downloads_check, self.paused_check):
             c.toggled.connect(self._clean_set)
         page = QWidget()
         lay = QVBoxLayout(page)
@@ -272,8 +280,8 @@ class OWModelRegistry(FundWidget):
         lay.addWidget(self.space_note)
         row = QHBoxLayout()
         checks = QVBoxLayout()
-        checks.addWidget(self.weights_check)
-        checks.addWidget(self.downloads_check)
+        for c in (self.weights_check, self.downloads_check, self.paused_check):
+            checks.addWidget(c)
         row.addLayout(checks, 1)
         row.addWidget(self.clean_button, 0, Qt.AlignmentFlag.AlignBottom)
         lay.addLayout(row)
@@ -679,6 +687,10 @@ class OWModelRegistry(FundWidget):
         m = self.current
         self.notes.setVisible(m is not None)
         self.notes_label.setVisible(m is not None)
+        history = ((m or {}).get("training") or {}).get("history")
+        self.curve_frame.setVisible(bool(history))
+        if history:
+            draw(self.curve, history, m["training"].get("best"))
         if m is None:
             show(self.details, "")
             self.note_of = None
@@ -731,6 +743,8 @@ class OWModelRegistry(FundWidget):
                 GREY, esc(tr(g)), esc(", ".join("%s = %s" % (
                     self._row_name(r), self._value(r, r.left)) for r in made if r.group == g)))
                 for g in dict.fromkeys(r.group for r in made)))
+        if m["training"]:
+            lines.append(esc(learnt(m["training"])))
         reports = evaluations.read(m)
         lines.append("<b>%s</b>" % esc(tr("Evaluations")))
         if reports:
@@ -881,15 +895,19 @@ class OWModelRegistry(FundWidget):
             self.measure.start(_measure)
         if self.space is None:
             self.space_note.setText(esc(tr("Measuring…")))
-            for w in (self.weights_check, self.downloads_check, self.clean_button):
+            for w in (self.weights_check, self.downloads_check, self.paused_check,
+                      self.clean_button):
                 w.setVisible(False)
             return
-        usage, left, engines = self.space
+        usage, left, engines, jobs = self.space
         rows = [dict(key=v, name=title_of(self.manifests[v]), own=u["own"],
                      shared=u["total"] - u["own"], color=BLUE)
                 for v, u in usage.items() if v in self.manifests]
         rows += [dict(key=k, name=tr("Engine for Python {}").format(_python(k)), own=n, shared=0,
                       color=GREY) for k, n in engines.items()]
+        rows += [dict(key=j.key, name=tr("Training of {}, running" if j.running else
+                                         "Training of {}, paused").format(j.info.get("name") or ""),
+                      own=j.bytes, shared=0, color=ORANGE) for j in jobs]
         most = max([r["own"] for r in rows] + [1])
         for r in rows:
             r["most"] = most
@@ -900,6 +918,9 @@ class OWModelRegistry(FundWidget):
             size(sum(files.values())), size(sum(engines.values())), size(loose))]
         if engines:
             lines.append(tr("The engine is removed in Model Explorer."))
+        paused = [j for j in jobs if not j.running]
+        if jobs:
+            lines.append(tr("Unfinished trainings: {}.").format(size(sum(j.bytes for j in jobs))))
         if left["busy"]:
             lines.append(tr("{} belong to a download or a calculation in progress: they are not "
                             "touched.").format(size(left["busy"])))
@@ -910,7 +931,9 @@ class OWModelRegistry(FundWidget):
         for c, n, text in (
                 (self.weights_check, left["weights"], "Weights that no version uses: {}"),
                 (self.downloads_check, left["downloads"],
-                 "Interrupted downloads: {}. They would start again from the beginning")):
+                 "Interrupted downloads: {}. They would start again from the beginning"),
+                (self.paused_check, sum(j.bytes for j in paused),
+                 "Paused trainings: {}. What they have learnt is lost")):
             c.setText(tr(text).format(size(n or 0)))
             c.setVisible(bool(n))
             if not n:
@@ -922,14 +945,16 @@ class OWModelRegistry(FundWidget):
         QTimer.singleShot(0, self._show_space)        # si ya está anticuada, la vuelve a medir
 
     def _clean_set(self):
-        self.clean_button.setVisible(self.space is not None and bool(
-            self.space[1]["weights"] or self.space[1]["downloads"]))
-        self.clean_button.setEnabled(self.weights_check.isChecked()
-                                     or self.downloads_check.isChecked())
+        checks = self.weights_check, self.downloads_check, self.paused_check
+        self.clean_button.setVisible(any(not c.isHidden() for c in checks))
+        self.clean_button.setEnabled(any(c.isChecked() for c in checks))
 
     def clean(self):
         weights, downloads = self.weights_check.isChecked(), self.downloads_check.isChecked()
+        paused = [j for j in self.space[3] if not j.running] if self.paused_check.isChecked() else []
         lines = [c.text() for c in (self.weights_check, self.downloads_check) if c.isChecked()]
+        lines += [tr("The training of {}, at step {} of {}").format(
+            j.info.get("name") or "", num(j.step, 0), num(j.steps, 0)) for j in paused]
         box = QMessageBox(QMessageBox.Icon.Warning, tr("Clean up"), "%s\n\n%s\n\n%s" % (
             tr("This is what is going to be deleted:"), "\n".join(lines),
             tr("None of your models or versions is touched. This cannot be undone.")), parent=self)
@@ -937,11 +962,16 @@ class OWModelRegistry(FundWidget):
         box.setDefaultButton(box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole))
         box.exec()
         if box.clickedButton() is yes:
-            self.really_clean(weights, downloads)
+            self.really_clean(weights, downloads, paused)
 
-    def really_clean(self, weights, downloads):
+    def really_clean(self, weights, downloads, paused=()):
+        """``paused``: los entrenamientos que se borran; uno que haya vuelto a andar, no."""
+        def work():
+            freed.append(models().store.clean(0 if downloads else None, weights))
+            trainings = api.Trainings(models().store.root)
+            freed[0] += sum(trainings.remove(j.key) for j in paused)
         freed = []
-        self._do(lambda: freed.append(models().store.clean(0 if downloads else None, weights)))
+        self._do(work)
         self.stale = True
         self._show_space()
         if freed:

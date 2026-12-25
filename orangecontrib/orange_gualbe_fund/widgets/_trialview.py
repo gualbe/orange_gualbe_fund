@@ -54,6 +54,8 @@ def as_html(result, wide=150):
 
 def verdict(result):
     """Si con estos datos compensa, sin adornarlo."""
+    if result.seen is not None:
+        return tr("Nothing can be concluded with these rows: the model may already know them.")
     better = result.beats_references()
     if better is None:
         return tr("There is nothing to compare it with.")

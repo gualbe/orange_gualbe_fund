@@ -9,12 +9,15 @@ import sys
 import time
 
 import _qt
-from _util import carpeta, check, fin
+from _util import carpeta, check, fin, lanza
 from _modelos import Modelos, base_libre, familia, informe, propia, ref, usa
+from test_ajustar import tabla
 
 from AnyQt.QtWidgets import QDialog
 
-from orangecontrib.orange_gualbe_fund import api, i18n, runtime
+from orangecontrib.orange_gualbe_fund import api, fitting, i18n, runtime
+from orangecontrib.orange_gualbe_fund.core.design import Design
+from orangecontrib.orange_gualbe_fund.core.files import FileLock
 from orangecontrib.orange_gualbe_fund.core.process import python_executable
 from orangecontrib.orange_gualbe_fund.widgets import _shared, owmodelregistry as reg
 from orangecontrib.orange_gualbe_fund.widgets.owfoundationlearner import OWFoundationLearner
@@ -361,6 +364,47 @@ def espacio():
     _qt.cierra(w)
 
 
+def entrenamientos():
+    m = usa("tabiclv2")
+    f = fitting.Fitting.make(Design.tune(ref(m, "tabiclv2"), name="Con curva"), tabla(),
+                             fitting.Setup(recipe=(("every", 5), ("steps", 20))))
+    hecha = f.run().manifest
+    lento = fitting.Fitting.make(Design.tune(ref(m, "tabiclv2"), name="A medias"), tabla(semilla=1),
+                                 fitting.Setup(recipe=(("every", 5), ("steps", 20))))
+    m.client.falla_al = 12
+    lanza(api.WorkerDied, lento.run, "se corta")
+    w, _ = _qt.abre(OWModelRegistry)
+    elige(w, hecha["id"])
+    check(not w.curve_frame.isHidden() and len(w.curve.getPlotItem().listDataItems()) >= 2
+          and "Best at step 20" in w.details.text(), "la curva de una versión entrenada")
+    elige(w, ref(m, "tabiclv2").version)
+    check(w.curve_frame.isHidden(), "y una descargada no la tiene")
+    lanza(api.StoreError, lambda: m.store.delete(ref(m, "tabiclv2").version),
+          "la base de un entrenamiento no se borra")
+    w.tabs.setCurrentIndex(reg.SPACE)
+
+    def mide(cond):
+        limite = time.monotonic() + 20
+        while not cond() and time.monotonic() < limite:
+            _qt.eventos()
+            time.sleep(.005)
+        return cond()
+    nombres = lambda: {r["name"] for r in w.space_table.rows_model.rows}
+    check(mide(lambda: "Training of A medias, paused" in nombres())
+          and not w.paused_check.isHidden() and not w.paused_check.isChecked()
+          and "Unfinished trainings" in w.space_note.text(), "lo que está a medias cuenta, y se puede limpiar")
+    with FileLock(os.path.join(m.store.root, "trainings", lento.key, "lock")).held():
+        w.refresh()
+        check(mide(lambda: "Training of A medias, running" in nombres()) and w.paused_check.isHidden(),
+              "si está en marcha, no")
+    w.refresh()
+    check(mide(lambda: not w.paused_check.isHidden()), "y al parar, otra vez")
+    w.really_clean(False, False, [j for j in w.space[3] if not j.running])
+    check(not api.Trainings(m.store.root).all() and mide(lambda: w.paused_check.isHidden())
+          and m.store.verify(hecha["id"]) == [], "se borra solo eso")
+    _qt.cierra(w)
+
+
 def desde_fuera():
     """Otra Orange cambia el almacén: los widgets abiertos lo ven sin que nadie los avise."""
     m = usa("tabiclv2")
@@ -399,7 +443,7 @@ def desde_fuera():
 
 
 if __name__ == "__main__":
-    for prueba in (vacio, descargados, propias, ficheros, parar, espacio, desde_fuera):
+    for prueba in (vacio, descargados, propias, ficheros, parar, espacio, entrenamientos, desde_fuera):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             prueba()
     runtime.use(None)

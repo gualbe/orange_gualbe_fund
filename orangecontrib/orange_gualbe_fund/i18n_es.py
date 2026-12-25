@@ -767,4 +767,178 @@ ES = {
     "With fewer rows it takes less.": "Con menos filas tarda menos.",
     "is not on this computer: get it in Model Explorer":
         "no está en este ordenador: consíguelo en Model Explorer",
+    # - Model Trainer -
+    "Measured with rows it may already know": "Medido con filas que quizá ya conoce",
+    "Nothing can be concluded: the models may already know these rows.":
+        "No se puede concluir nada: puede que los modelos ya conozcan estas filas.",
+    "Nothing can be concluded with these rows: the model may already know them.":
+        "Con estas filas no se puede concluir nada: puede que el modelo ya las conozca.",
+    "It cannot be saved: the model may already know these rows. Use the Held-out Data of Model "
+    "Trainer.":
+        "No se puede guardar: puede que el modelo ya conozca estas filas. Usa la salida Held-out "
+        "Data de Model Trainer.",
+    "Small adjustments (LoRA)": "Pequeños ajustes (LoRA)",
+    "Only the output": "Solo la salida",
+    "From scratch": "Desde cero",
+    "It has done all its steps.": "Ha dado todos sus pasos.",
+    "It has stopped because it was no longer improving.": "Ha parado porque ya no mejoraba.",
+    "It has stopped because it became unstable.": "Ha parado porque se ha vuelto inestable.",
+    "You have finished it before its last step.": "Lo has terminado antes de su último paso.",
+    "Step": "Paso",
+    "Error (the lower, the better)": "Error (cuanto más bajo, mejor)",
+    "Measured with what was set aside before training ({}): the model has not seen it.":
+        "Medido con lo que se apartó antes de entrenar ({}): el modelo no lo ha visto.",
+    "It improves on {}: {}.": "Mejora a {}: {}.",
+    "It is what to expect: that one learnt from millions of examples.":
+        "Es lo esperable: ese aprendió de millones de ejemplos.",
+    "Step {} of {}": "Paso {} de {}",
+    "The time left will be known after a few steps.":
+        "El tiempo que queda se sabrá tras unos pasos.",
+    "Best at step {} of {}.": "Lo mejor, en el paso {} de {}.",
+    "It took {}.": "Ha tardado {}.",
+    "The chance is estimated by comparing the series one by one.":
+        "El azar se estima comparando las series una a una.",
+    "The chance is estimated by drawing those rows again 1,000 times.":
+        "El azar se estima volviendo a sortear esas filas 1.000 veces.",
+    "It does worse than {}: {}.": "Va peor que {}: {}.",
+    "{} steps per second": "{} pasos por segundo",
+    "Trained on: {}.": "Entrenado en: {}.",
+    "It does better here than {}, but it may be chance: {}.":
+        "Aquí va mejor que {}, pero puede ser casualidad: {}.",
+    "It does not improve on {}: {}.": "No mejora a {}: {}.",
+    "With the validation data": "Con los datos de validación",
+    "Best moment": "Mejor momento",
+    "The new model could not be measured.": "No se ha podido medir el modelo nuevo.",
+    "{} could not be measured.": "No se ha podido medir {}.",
+    "Mini": "Mini",
+    "Small": "Pequeño",
+    "Medium": "Mediano",
+    "How many times it corrects itself, at most.": "Cuántas veces se corrige, como mucho.",
+    "How much it changes at each step. Too high and it becomes unstable; too low and it hardly "
+    "learns.":
+        "Cuánto cambia en cada paso. Demasiado alto y se vuelve inestable; demasiado bajo y "
+        "apenas aprende.",
+    "How many examples it looks at in each step. More of them need more memory.":
+        "Cuántos ejemplos mira en cada paso. Con más, hace falta más memoria.",
+    "How many rows it looks at in each step. More of them need more memory.":
+        "Cuántas filas mira en cada paso. Con más, hace falta más memoria.",
+    "How many steps of the past of each series it looks at.":
+        "Cuántos pasos del pasado de cada serie mira.",
+    "Every how many steps it is measured with the validation data.":
+        "Cada cuántos pasos se mide con los datos de validación.",
+    "How many measures without improving it waits before stopping. 0: it never stops early.":
+        "Cuántas medidas sin mejorar espera antes de parar. 0: no para nunca antes de tiempo.",
+    "It saves its progress and can go on later, even if you turn off the computer.":
+        "Guarda lo que lleva y puede seguir más tarde, aunque apagues el equipo.",
+    "It stops learning and keeps the best model so far.":
+        "Deja de aprender y se queda con el mejor modelo hasta ahora.",
+    "What is trained": "Qué se entrena",
+    "The data": "Los datos",
+    "How it learns": "Cómo aprende",
+    "Choose the numbers myself": "Elegir yo los números",
+    "Train": "Entrenar",
+    "It learns from {} steps, decides when to stop with the next {} and sets aside the last {} "
+    "to measure it.":
+        "Aprende de {} pasos, decide cuándo parar con los {} siguientes y aparta los {} últimos "
+        "para medirlo.",
+    "Paused": "En pausa",
+    "It adds a few numbers to a downloaded model and learns only those. The usual choice.":
+        "Añade unos pocos números a un modelo descargado y aprende solo esos. Es lo habitual.",
+    "It only changes the last layers of a downloaded model. The fastest one, and the one that "
+    "changes it least.":
+        "Solo cambia las últimas capas de un modelo descargado. Es lo más rápido y lo que menos "
+        "lo cambia.",
+    "A small model of your own that knows nothing at first. To learn how they work, or for very "
+    "particular data.":
+        "Un modelo pequeño tuyo que al principio no sabe nada. Para aprender cómo funcionan, o "
+        "para datos muy particulares.",
+    "Choose another": "Elegir otro",
+    "Set aside:": "Apartar:",
+    "What the model never sees while training. It is used to measure it at the end, and it comes "
+    "out in Held-out Data.":
+        "Lo que el modelo nunca ve al entrenar. Sirve para medirlo al final, y sale por Held-out "
+        "Data.",
+    "The same seed, with the same data and settings, trains the same model.":
+        "La misma semilla, con los mismos datos y ajustes, entrena el mismo modelo.",
+    "Go back to its settings": "Volver a sus ajustes",
+    "Training": "Entrenamiento",
+    "Measure it": "Medirlo",
+    "It learns from {} images, decides when to stop with {} and sets aside {} to measure it.":
+        "Aprende de {} imágenes, decide cuándo parar con {} y aparta {} para medirlo.",
+    "It learns from {} rows, decides when to stop with {} and sets aside {} to measure it.":
+        "Aprende de {} filas, decide cuándo parar con {} y aparta {} para medirlo.",
+    "This training was saved by another version of the add-on: it cannot go on here.":
+        "Este entrenamiento lo guardó otra versión del add-on: aquí no puede seguir.",
+    "Disconnect the model or the design from the input first: it is what is being trained.":
+        "Desconecta antes el modelo o el diseño de la entrada: es lo que se está entrenando.",
+    "Delete a training": "Borrar un entrenamiento",
+    "What": "Qué",
+    "Progress": "Progreso",
+    "Last saved": "Último guardado",
+    "My model": "Mi modelo",
+    "Continue training": "Seguir entrenando",
+    "Unfinished": "Sin acabar",
+    "How it is trained": "Cómo se entrena",
+    "Running": "En marcha",
+    "Finish now": "Terminar ya",
+    "The connected data is not that of the training you chose: with this data it would be "
+    "another one. The unfinished one is kept.":
+        "Los datos conectados no son los del entrenamiento que has elegido: con estos sería "
+        "otro. El que está sin acabar se conserva.",
+    "(adjusted)": "(ajustado)",
+    "Finishing…": "Terminando…",
+    "When it finishes, here you will see the trained model next to the original one and to "
+    "simple references, measured with rows that none of them has seen.":
+        "Cuando acabe, aquí verás el modelo entrenado junto al original y a referencias "
+        "sencillas, medidos con filas que ninguno ha visto.",
+    "Paused trainings and those that were cut short. Each one goes on when the same data and "
+    "settings come back.":
+        "Entrenamientos en pausa y los que se cortaron a medias. Cada uno sigue cuando vuelven "
+        "los mismos datos y ajustes.",
+    "There are no unfinished trainings.": "No hay entrenamientos sin acabar.",
+    "Delete «{}», at step {} of {}? Everything it has learnt is lost, and this cannot be undone.":
+        "¿Borrar «{}», en el paso {} de {}? Se pierde todo lo que ha aprendido, y no se puede "
+        "deshacer.",
+    "Starts from": "Parte de",
+    "Starts from {}": "Parte de {}",
+    "Saving its progress…": "Guardando lo que lleva…",
+    "A model trained from scratch here will not match the downloaded ones, which learnt from "
+    "millions of examples: use it to learn how they work, or with very particular data.":
+        "Un modelo entrenado aquí desde cero no igualará a los descargados, que aprendieron de "
+        "millones de ejemplos: úsalo para aprender cómo funcionan, o con datos muy particulares.",
+    "Measuring it with what was set aside…": "Midiéndolo con lo apartado…",
+    "Dividing the data…": "Repartiendo los datos…",
+    "Training has not improved the model with the validation data, so no new version is saved: "
+    "use the original one.":
+        "Entrenarlo no ha mejorado el modelo con los datos de validación, así que no se guarda "
+        "una versión nueva: usa el original.",
+    "Not in the list, because they cannot be adjusted: {}.":
+        "No están en la lista, porque no se pueden ajustar: {}.",
+    "Paused at step {} of {}.": "En pausa en el paso {} de {}.",
+    "Paused at step {} of {}, saved on {}. It goes on from there, with the same result as "
+    "without stopping.":
+        "En pausa en el paso {} de {}, guardado el {}. Sigue desde ahí, con el mismo resultado "
+        "que sin parar.",
+    "The new version is a draft in Model Registry, with this measure saved.":
+        "La versión nueva es un borrador en Model Registry, con esta medida guardada.",
+    "The new version is a draft in Model Registry, without any measure yet.":
+        "La versión nueva es un borrador en Model Registry, aún sin ninguna medida.",
+    "Trained: {}.": "Entrenado: {}.",
+    "It learns from {} and decides when to stop with {}. Nothing is set aside, so the new model "
+    "will not be measured.":
+        "Aprende de {} y decide cuándo parar con {}. No se aparta nada, así que el modelo nuevo "
+        "no se medirá.",
+    "It is being trained in another window, at step {} of {}.":
+        "Se está entrenando en otra ventana, en el paso {} de {}.",
+    "Validation Data is not used with series: they are always checked with what comes next in "
+    "time.":
+        "Con series no se usa Validation Data: siempre se comprueban con lo que viene después en "
+        "el tiempo.",
+    "Training of {}, running": "Entrenamiento de {}, en marcha",
+    "Training of {}, paused": "Entrenamiento de {}, en pausa",
+    "Unfinished trainings: {}.": "Entrenamientos sin acabar: {}.",
+    "Paused trainings: {}. What they have learnt is lost":
+        "Entrenamientos en pausa: {}. Se pierde lo que han aprendido",
+    "The training of {}, at step {} of {}": "El entrenamiento de {}, en el paso {} de {}",
+    "While learning": "Al aprender",
 }

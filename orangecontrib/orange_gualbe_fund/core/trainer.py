@@ -12,11 +12,13 @@ import time
 from dataclasses import dataclass, field
 
 from . import adapters, design as designs, files as fs, recipe as recipes, seen, setup
+from ..i18n import LocalizedMessage
 from .adapters.base import ModelError
 from .catalog import EMBEDDING, IMAGE, TABLE
 from .store import new_manifest
 from .training import Trainings, key_of
 
+TOGETHER = 2                  # entrenamientos a la vez: cada uno puede usar GPU_SHARE de la memoria
 GRACE = 120                   # segundos para acabar el paso y guardar al pausar
 MAX_HISTORY = 400
 
@@ -33,6 +35,7 @@ class Order:
     data: dict = field(default_factory=dict)     # qué se anota de los datos: nunca nombres
     record: seen.Record = None      # con qué filas aprende, si son del usuario
     device: str = "auto"
+    settings: dict = field(default_factory=dict)      # para volver a ellos; no salen del equipo
 
     @property
     def key(self):
@@ -59,7 +62,6 @@ class Trained:
 
 def cannot_tune(models, ref):
     """``None`` si un modelo se puede ajustar, o el mensaje de por qué no. Mira solo el disco."""
-    from ..i18n import LocalizedMessage
     entry = next((e for e in models.catalog if e.version_id == ref.version), None)
     try:
         manifest = models.store.get(ref.version)
@@ -109,6 +111,10 @@ def problem(models, order):
         if found is not None:
             return found
         parameters = d.parameters
+    busy = [j for j in Trainings(models.store.root).all() if j.running and j.key != order.key]
+    if len(busy) >= TOGETHER:
+        return LocalizedMessage("{} trainings are already running on this computer: wait for one to "
+                                "finish, or pause it.", len(busy))
     return recipes.fits(d, order.recipe, parameters, setup.total_memory())
 
 
@@ -157,8 +163,8 @@ def train(models, order, progress=None, on_event=None, should_stop=None, finish=
         if start is not None:
             spec = store.spec(start)
         info = {"format": 1, "name": d.name, "design": d.to_dict(), "recipe": dict(order.recipe),
-                "task": order.task, "data": order.data, "base": base, "parent": parent,
-                "created": time.time()}
+                "task": order.task, "data": order.data, "settings": order.settings, "base": base,
+                "parent": parent, "created": time.time()}
         job = jobs.get(key)
         if job is not None and job.running:
             raise ModelError("This training is already running in another window.")

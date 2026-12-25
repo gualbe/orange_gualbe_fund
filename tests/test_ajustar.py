@@ -220,8 +220,9 @@ def vistas():
     res = TestOnTestData()(usado, libre, [modelo])
     check(res.failed[0] is None or res.failed[0] is False, "con lo apartado, funciona")
     hecho = modelo(usado)
-    hecho.warned = True
-    check(len(hecho(usado[:20])) == 20, "si ya se ha avisado, predice")
+    lanza(api.ModelError, lambda: hecho(usado[:20]), "lo mismo en Predictions", "learnt")
+    check(len(hecho(usado[:20].transform(Domain(d.domain.attributes)))) == 20,
+          "sin objetivo no hay nada que medir: predice")
 
     # una nieta hereda lo que vio su abuela
     f2 = ajuste(m, tabla(200, semilla=9), diseno=Design.tune(v))
@@ -236,7 +237,8 @@ def vistas():
         nombres, dentro = z.namelist(), b"".join(z.read(n) for n in z.namelist())
     clave = open(os.path.join(m.store.root, "seen", "key"), "rb").read()
     check(not any("seen" in n for n in nombres) and clave not in dentro
-          and clave.hex().encode() not in dentro and b"x0" not in dentro,
+          and clave.hex().encode() not in dentro and b'"x0"' not in dentro
+          and b"quien" not in dentro,
           "el zip no lleva ni las huellas, ni la clave, ni los nombres")
     mapa = m.store.get(v.version)["training"]["seen"][0]
     check(len(base64.b64decode(mapa["bits"])) * 8 < 1.6 * len(usado), "menos de dos bits por fila")

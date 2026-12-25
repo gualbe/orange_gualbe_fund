@@ -29,6 +29,10 @@ NUNCA_UNO = {k for k in usadas if re.search("up to {}|Up to {}|more than {}", k)
     "There are only {} groups: the data is divided into {} parts.",
     "Each row is predicted by a model that has not seen it ({} parts).",
     "There is only room for {} of the {} origins.", "So far, with {} of the {} cuts:", "{} of {} models",
+    "It learns from {} rows, decides when to stop with {} and sets aside {} to measure it.",
+    "It learns from {} images, decides when to stop with {} and sets aside {} to measure it.",
+    "It learns from {} steps, decides when to stop with the next {} and sets aside the last {} to "
+    "measure it.",
     "The p values are corrected for making {} comparisons (Holm); the intervals are those of each one on "
     "its own."}
 sin = [k for k in usadas if VARIOS.search(k) and k not in i18n.ONE and k not in NUNCA_UNO]

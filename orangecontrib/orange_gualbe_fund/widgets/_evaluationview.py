@@ -7,7 +7,7 @@ from datetime import datetime
 
 from AnyQt.QtGui import QTextDocument, QTextOption
 
-from .. import scores
+from .. import known, scores
 from ..i18n import get_language, msg_text, say, tr
 from ._common import GREEN, GREY, ORANGE, RED, esc, num, percent, seconds, short, size
 
@@ -56,6 +56,8 @@ def standing(report):
     """``(texto, color)``: si mejora a la mejor referencia, y si se midió aquí."""
     if report.imported:
         return tr("Imported, not measured here"), GREY
+    if not report.fair:
+        return tr("Measured with rows it may already know"), ORANGE
     if report.beats and not report.sure:
         return tr("Better here than the best reference, but it may be chance"), ORANGE
     return (tr("Improves on the best reference"), GREEN) if report.beats else \
@@ -138,6 +140,8 @@ def who(row):
 def conclusion(outcome):
     """``(frase, color)``: si el mejor modelo mejora a la mejor referencia, y con qué seguridad."""
     best, key = outcome.leader, outcome.main
+    if best is None and any(not r.fair for r in outcome.rows):
+        return tr("Nothing can be concluded: the models may already know these rows."), ORANGE
     if best is None:
         return tr("No model could be evaluated."), ORANGE
     against = outcome.against(best.who.key)
@@ -167,9 +171,26 @@ def conclusion(outcome):
         color
 
 
+def figures(outcome):
+    """La tabla con las medidas de todos. En verde, lo mejor, sin contar a quien ya sabía las filas."""
+    good, main = [r for r in outcome.rows if r.metrics], outcome.main
+    keys = [main] + [k for k in scores.OF_TASK[outcome.task]
+                     if k != main and any(k in r.metrics for r in good)]
+    colors = {}
+    for j, k in enumerate(keys, 1):
+        up = scores.METRICS[k][1]
+        have = [r.metrics[k] for r in good if k in r.metrics and r.fair]
+        if up is not None and len(have) > 1:
+            top = max(have) if up else min(have)
+            colors.update({(i, j): GREEN for i, r in enumerate(good)
+                           if r.fair and r.metrics.get(k) == top})
+    return table([""] + [metric_title(k) for k in keys], [
+        [who(r)] + [metric_text(k, r.metrics.get(k)) for k in keys] for r in good], colors)
+
+
 def outcome_html(outcome):
     """La conclusión, las medidas de todos y, aparte, lo que ha fallado."""
-    out, main = [], outcome.main
+    out = []
     if outcome.done:
         text, color = conclusion(outcome)
         if outcome.done < outcome.total:
@@ -177,17 +198,11 @@ def outcome_html(outcome):
                 " " + text
         head = "<b><span style='color:%s'>%s</span></b>" % (color, esc(text))
         good = [r for r in outcome.rows if r.metrics]
-        keys = [main] + [k for k in scores.OF_TASK[outcome.task]
-                         if k != main and any(k in r.metrics for r in good)]
-        colors = {}
-        for j, k in enumerate(keys, 1):
-            up, have = scores.METRICS[k][1], [r.metrics[k] for r in good if k in r.metrics]
-            if up is not None and len(have) > 1:
-                top = max(have) if up else min(have)
-                colors.update({(i, j): GREEN for i, r in enumerate(good) if r.metrics.get(k) == top})
-        out.append(head + table([""] + [metric_title(k) for k in keys], [
-            [who(r)] + [metric_text(k, r.metrics.get(k)) for k in keys] for r in good], colors)
-            + _grey(_reading(outcome, good)))
+        out.append(head + figures(outcome) + _grey(_reading(outcome, good)))
+        said = [known.message(r.who.ref, r.seen, outcome.task == "forecast") for r in good
+                if not r.fair]
+        out += ["<b><span style='color:%s'>%s</span></b>" % (ORANGE, esc(msg_text(m)))
+                for m in said]
     for r in outcome.rows:
         if r.failure is not None:
             out.append("<span style='color:%s'><b>%s</b> %s</span>" % (

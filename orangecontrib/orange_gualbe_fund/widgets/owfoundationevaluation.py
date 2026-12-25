@@ -793,6 +793,10 @@ class OWFoundationEvaluation(FundWidget):
             return tr("It has failed: there is nothing to save.")
         if not self.run.complete:
             return tr("Only a finished evaluation can be saved.")
+        row = self.outcome.row(ref.version)
+        if row is not None and not row.fair:
+            return tr("It cannot be saved: the model may already know these rows. Use the Held-out "
+                      "Data of Model Trainer.")
         if self.outcome.against(ref.version) is None:
             return tr("No reference could be calculated: there is nothing to compare it with.")
         if (ref.version, self.outcome.main) in self.saved_as:

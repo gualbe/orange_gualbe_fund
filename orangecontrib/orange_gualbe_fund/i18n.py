@@ -607,6 +607,9 @@ ES = {
     "This training has just finished in another window: start it again to see its result.":
         "Este entrenamiento acaba de terminar en otra ventana: vuelve a lanzarlo para ver su "
         "resultado.",
+    "{} trainings are already running on this computer: wait for one to finish, or pause it.":
+        "Ya hay {} entrenamientos en marcha en este equipo: espera a que acabe uno, o ponlo en "
+        "pausa.",
 }
 
 from .i18n_es import ES as _ES_UI  # noqa: E402
@@ -721,4 +724,7 @@ ONE = {
     "The validation series are too short to measure a horizon of {} steps.": (
         0, "The validation series are too short to measure a horizon of {} step.",
         "Las series de validación son demasiado cortas para medir un horizonte de {} paso."),
+    "{} steps per second": (
+        0, "{} step per second",
+        "{} paso por segundo"),
 }

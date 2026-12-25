@@ -21,8 +21,10 @@ class ModelBox(QWidget):
     changed = Signal()
     ready_now = Signal()
 
-    def __init__(self, data_kinds, saved=None, wants=None):
+    def __init__(self, data_kinds, saved=None, wants=None, first=None):
+        """``first``: ``{tipo: clave del catálogo}`` del que se propone, si no es el de siempre."""
         super().__init__()
+        self.first = first or {}
         self.kinds, self.wants = tuple(data_kinds), wants or (lambda ref: True)
         self.connected = None
         self.chosen = api.ModelRef.from_dict(saved) if isinstance(saved, dict) else None
@@ -64,7 +66,11 @@ class ModelBox(QWidget):
 
     @property
     def ref(self):
-        return self.connected or self.chosen or api.default(models(), self.kind)
+        if self.connected or self.chosen:
+            return self.connected or self.chosen
+        if self.kind in self.first:
+            return api.ModelRef.of_entry(models().catalog.get(self.first[self.kind]))
+        return api.default(models(), self.kind)
 
     @property
     def saved(self):

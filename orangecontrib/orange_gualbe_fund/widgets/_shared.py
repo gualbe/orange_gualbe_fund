@@ -56,8 +56,8 @@ WATCH = 1000                  # cada cuánto se mira si otra ventana ha cambiado
 class StoreBus(QObject):
     """Avisa a los widgets abiertos de que han cambiado el motor o los modelos guardados.
 
-    También si lo cambia otra Orange: mira la fecha de la carpeta de versiones y la de condiciones
-    aceptadas, que cambia con cada una que se escribe o se borra. Es una consulta mínima al disco, y
+    También si lo cambia otra Orange: mira la fecha de la carpeta de versiones, la de condiciones
+    aceptadas y la de entrenamientos, que cambia con cada una que se escribe o se borra. Es una consulta mínima al disco, y
     funciona igual en todos los sistemas.
     """
     changed = Signal()
@@ -85,7 +85,7 @@ class StoreBus(QObject):
     @staticmethod
     def _stamp():
         root, out = models().store.root, [models().store.root]
-        for name in ("versions", "accepted"):
+        for name in ("versions", "accepted", "trainings"):
             try:
                 out.append(os.stat(os.path.join(root, name)).st_mtime_ns)
             except OSError:
@@ -104,6 +104,11 @@ bus = StoreBus()
 
 
 @summarize.register(api.ModelRef)
+def _(value):
+    return PartialSummary(value.name, value.name)
+
+
+@summarize.register(api.Design)
 def _(value):
     return PartialSummary(value.name, value.name)
 

@@ -128,13 +128,15 @@ class _FoundationModel(_Reference, Model):
     def __init__(self, ref, device, domain):
         super().__init__(domain, domain)
         self.ref, self.device = ref, device
-        # Test & Score y los demás crean sus modelos para medirlos, y no enseñan avisos: con filas
-        # de las que ya aprendió, fallan. Foundation Learner avisa él y lo pone a ``True``
-        self.warned = False
 
-    def _look(self, found):
-        if not getattr(self, "warned", False):
-            known.refuse(self.ref, found())
+    def _look(self, data, found):
+        """Falla si el modelo ya aprendió de las filas cuyo objetivo se conoce: quien las predice es
+        para medirlo (Test & Score, Predictions…), y no enseña avisos. ``found(filas)``."""
+        y = np.asarray(getattr(data, "Y", np.zeros((0, 1))), dtype=float)
+        if y.size:
+            some = np.flatnonzero(np.isfinite(y.reshape(len(y), -1)).all(axis=1))
+            if len(some):
+                known.refuse(self.ref, found(some))
 
     def backmap_value(self, value, mapped_probs, n_values, backmappers):
         """Orange cambia lo que no se sabe por una clase cualquiera: aquí se queda sin saber."""
@@ -154,7 +156,10 @@ class TableModel(_FoundationModel):
         self.x, self.y = dense(data.X), data.Y.astype(float).ravel()
 
     def predict_storage(self, data):
-        return self.predict(data.X if hasattr(data, "X") else np.atleast_2d(data.x))
+        x = data.X if hasattr(data, "X") else np.atleast_2d(data.x)
+        self._look(data, lambda some: known.of_table(self.ref, self.domain.attributes,
+                                                     dense(x)[some]))
+        return self.predict(x)
 
     def predict(self, X):
         domain, new = self.domain, dense(X)
@@ -163,7 +168,6 @@ class TableModel(_FoundationModel):
         if not len(new):
             return (np.zeros(0), np.zeros((0, n))) if n else np.zeros(0)
         runtime.require(self.ref)
-        self._look(lambda: known.of_table(self.ref, domain.attributes, new))
         answer = runtime.models().predict_table(
             self.ref.version, self.x, self.y, new, task_of(domain), classes=n,
             categorical=[i for i, a in enumerate(domain.attributes) if a.is_discrete],
@@ -191,7 +195,8 @@ class ImageModel(_FoundationModel):
         if var is None:
             raise ModelError("The data has no column with images.")
         files = images.paths(data, var)
-        self._look(lambda: known.of_images(self.ref, [f for f in files if f and os.path.isfile(f)]))
+        self._look(data, lambda some: known.of_images(
+            self.ref, [files[i] for i in some if files[i] and os.path.isfile(files[i])]))
         x, _ = images.embed(self.ref, files, self.device)
         if not x.shape[1]:                        # ninguna se puede abrir
             x = np.full((len(x), len(self.head.mean)), np.nan)

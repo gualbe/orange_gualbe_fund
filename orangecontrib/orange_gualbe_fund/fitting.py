@@ -11,7 +11,7 @@
    apartadas, junto al modelo sin ajustar y a una referencia sencilla.
 3. ``Fitting.held_out`` es la tabla con lo apartado, para seguir evaluando sin trampas.
 """
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 
@@ -23,6 +23,7 @@ from .core.catalog import FORECAST, IMAGE, SERIES, TABLE
 from .core.design import CLASSES, SCRATCH
 from .core.files import fingerprint
 from .core.reference import ModelRef
+from .core.training import Trainings
 from .i18n import LocalizedMessage
 from .learner import task_of
 
@@ -125,9 +126,10 @@ class Fitting:
     @classmethod
     def make(cls, design, data, setup, validation=None, progress=None, should_stop=None):
         """Falla con un mensaje claro si con estos datos no se puede entrenar."""
-        if design.data == SERIES:
-            return cls._of_series(design, data, setup)
-        return cls._of_rows(design, data, setup, validation, progress, should_stop)
+        out = cls._of_series(design, data, setup) if design.data == SERIES else cls._of_rows(
+            design, data, setup, validation, progress, should_stop)
+        out.order.settings = asdict(setup)
+        return out
 
     @classmethod
     def _of_rows(cls, design, data, setup, validation, progress, should_stop):
@@ -310,6 +312,18 @@ class Fitting:
 
     # -- entrenar y medir ----------------------------------------------------------------
 
+    def problem(self):
+        """``LocalizedMessage`` de por qué no se puede empezar, o ``None``."""
+        return trainer.problem(runtime.models(), self.order)
+
+    def existing(self):
+        """La versión que ya salió de este mismo entrenamiento, o ``None``."""
+        return trainer.existing(runtime.models(), self.key)
+
+    def paused(self):
+        """``Job`` de este entrenamiento, si está a medias."""
+        return Trainings(runtime.models().store.root).get(self.key)
+
     def run(self, progress=None, on_event=None, should_stop=None, finish=False):
         return trainer.train(runtime.models(), self.order, progress, on_event, should_stop, finish)
 
@@ -418,6 +432,23 @@ class Result:
         if len(ends) < 2 or any(r is None or found.main not in r.metrics for r in ends):
             return None
         return resampled(self.evaluation, found.main, self.trained, other, self.group)
+
+    @property
+    def rows(self):
+        """Cuántas filas, o series, se han medido."""
+        plan = self.evaluation.plan
+        return plan.size if plan.kind == SERIES else len(plan.cuts[0][1])
+
+    def report(self):
+        """La medida, para anotarla en la versión. Sus filas no salen de ``Plan.make``: por eso no se
+        puede repetir desde Foundation Evaluation, que dirá que se reparten de otra manera."""
+        out, d = self.evaluation.report(self.trained), self.gain("reference")
+        if d is not None:
+            out["difference"] = {"value": d.value, "low": d.low, "high": d.high, "p": d.p, "n": d.n,
+                                 "why": d.why, "compared": 1}
+        out["partitions"]["held_out"] = True
+        out["data"]["rows"] = self.rows
+        return out
 
 
 def resampled(evaluation, main, a, b, group=None, seed=0):

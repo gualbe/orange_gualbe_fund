@@ -16,6 +16,7 @@ from _falso import safetensors
 from _util import carpeta
 
 from orangecontrib.orange_gualbe_fund import api, runtime
+from orangecontrib.orange_gualbe_fund.core.files import FileLock
 from orangecontrib.orange_gualbe_fund.core import setup, sources, training
 from orangecontrib.orange_gualbe_fund.core.cancel import check
 from orangecontrib.orange_gualbe_fund.core.client import Answer
@@ -83,7 +84,10 @@ class Cliente:
                 on_event=None, grace=None):
         if op == "fit":
             self.pedidos.append((op, params, arrays))
-            return self._entrena(params, arrays or {}, progress, on_event, should_stop)
+            with FileLock(os.path.join(params["folder"], "lock")).held(timeout=3):
+                with open(os.path.join(params["folder"], "who"), "w", encoding="utf-8") as f:
+                    f.write(params.get("who") or "")
+                return self._entrena(params, arrays or {}, progress, on_event, should_stop)
         with self.lock:
             self.pedidos.append((op, params, arrays))
             fin = time.monotonic() + self.tarda
