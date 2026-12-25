@@ -29,7 +29,8 @@ Model Trainer
 
    **The data are divided in three.** It learns from one part; with the second it decides when to
    stop; and the third is set aside and only used at the end, to measure. With a group column,
-   each group goes to one part only, and identical rows always go together. In series, the parts are in
+   each group goes to one part only, and identical rows always go together, also when they have the
+   same gaps. Rows with infinite values have to be corrected or removed first. In series, the parts are in
    order of time: the last steps are the ones set aside.
 
    **While it trains** you see two curves: what it learns from, and the validation, which is the one
@@ -53,6 +54,13 @@ Model Trainer
    correct measurement, use **Held-out Data**. In Test & Score, adjusted versions fail with the data
    they learnt from: that is deliberate. To recognise the rows, a mark of each one is kept, from
    which they cannot be rebuilt; an exported file carries an even coarser one.
+
+   **What it cannot recognise.** If the data are normalised or transformed before they arrive, their
+   numbers are others and the rows are not recognised, not even on the computer where the model was
+   trained: set the rows aside before transforming them. And a version imported from a file only
+   notices when the rows it has seen are a good part of the total: in our tests, half of 50, 30 %
+   of 200 or 20 % of 1,000. Fewer, mixed with new ones, can go through without a warning; 10 out of 50
+   almost always do. No warning does not prove that the rows are new.
 
    **Memory.** A training can use up to 40 % of the memory of the computer. If it does not fit, you are
    told before starting. Up to two trainings can run at a time.
@@ -82,7 +90,8 @@ Model Trainer
 
    **Los datos se reparten en tres.** De una parte aprende; con la segunda decide cuándo parar; y la
    tercera se aparta y solo se usa al final, para medir. Con una columna de grupo, cada grupo va a una
-   sola parte, y las filas idénticas van siempre juntas. En las series, las partes van por orden de
+   sola parte, y las filas idénticas van siempre juntas, también si tienen los mismos huecos. Las que
+   tengan valores infinitos hay que corregirlas o quitarlas antes. En las series, las partes van por orden de
    tiempo: lo que se aparta son los últimos pasos.
 
    **Mientras entrena** ves dos curvas: aquello de lo que aprende, y la validación, que es la que
@@ -106,6 +115,13 @@ Model Trainer
    En Test & Score, las versiones ajustadas fallan con los datos de los que aprendieron: es a
    propósito. Para reconocer las filas se guarda una marca de cada una, con la que no se pueden
    reconstruir; un fichero exportado lleva otra todavía menos precisa.
+
+   **Lo que no puede reconocer.** Si los datos se normalizan o se transforman antes de llegar, sus
+   números son otros y las filas no se reconocen, tampoco en el equipo donde se entrenó el modelo:
+   aparta las filas antes de transformarlas. Y una versión importada de un fichero solo se da cuenta
+   cuando las que ha visto son una buena parte del total: en nuestras pruebas, la mitad de 50, el 30 %
+   de 200 o el 20 % de 1.000. Si son menos y van mezcladas con otras nuevas, pueden pasar sin aviso; 10
+   de 50 pasan casi siempre. Que no avise no demuestra que las filas sean nuevas.
 
    **Memoria.** Un entrenamiento puede usar hasta el 40 % de la memoria del ordenador. Si no cabe, se
    avisa antes de empezar. Puede haber hasta dos entrenamientos a la vez.
