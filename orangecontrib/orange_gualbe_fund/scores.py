@@ -106,6 +106,101 @@ def regression(y, value, quantiles=None):
     return out
 
 
+# -- una sola medida, muchas veces ----------------------------------------------------------------
+
+def _ranks(positive, score):
+    """``AUC(cuántas veces sale cada fila)``, con las filas ordenadas una sola vez. Las cuentas son
+    las de scikit-learn, en el mismo orden, para que salga el mismo número."""
+    order = np.argsort(-score, kind="stable")
+    ends = np.append(np.flatnonzero(np.diff(score[order])), len(score) - 1)
+    positive = positive[order].astype(float)
+
+    def area(times):
+        times = times[order]
+        true, seen = np.cumsum(times * positive)[ends], np.cumsum(times)[ends]
+        new = np.diff(seen, prepend=0) > 0                  # valores que han salido
+        true, false = true[new], seen[new] - true[new]
+        if not true[-1] or not false[-1]:
+            return np.nan
+        if len(true) > 2:                                   # solo donde la curva se dobla
+            turn = np.ones(len(true), dtype=bool)
+            turn[1:-1] = (np.diff(false, 2) != 0) | (np.diff(true, 2) != 0)
+            true, false = true[turn], false[turn]
+        y, x = np.append(0., true) / true[-1], np.append(0., false) / false[-1]
+        return float((np.diff(x) * (y[1:] + y[:-1]) / 2.).sum())
+    return area
+
+
+def _confusion(main, y, value):
+    """MCC o F1, a partir de cuántas filas hay de cada clase y predichas como cada una."""
+    k = int(max(y.max(), value.max())) + 1
+    both = y * k + value
+
+    def of(some):
+        table = np.bincount(both[some], minlength=k * k).reshape(k, k)
+        real, said = table.sum(axis=1).astype(float), table.sum(axis=0).astype(float)
+        right = np.diagonal(table).astype(float)
+        if main == "f1":
+            used = real + said > 0
+            each = 2 * right[used] / (real + said)[used]
+            return float(np.average(each, weights=real[used]))
+        if (real > 0).sum() < 2:
+            return np.nan
+        n = said.sum()
+        spread = (n ** 2 - said @ said) * (n ** 2 - real @ real)
+        return float((right.sum() * n - real @ said) / np.sqrt(spread)) if spread else 0.
+    return of
+
+
+def single(main, y, value, proba=None):
+    """``f(filas)`` con la medida ``main`` de esas filas, repetidas o no; NaN donde no existe.
+
+    Da lo mismo que ``classification`` y ``regression``, que calculan todas, pero en microsegundos:
+    es lo que hace falta para medir miles de veces cambiando las filas al azar.
+    """
+    if proba is None:
+        y, value = np.asarray(y, dtype=float), np.asarray(value, dtype=float)
+        if main == "mae":
+            wrong = np.abs(y - value)
+            return lambda some: float(wrong[some].mean())
+        square = (y - value) ** 2
+        if main == "rmse":
+            return lambda some: float(square[some].mean()) ** .5
+
+        def r2(some):
+            spread = float(np.var(y[some]))
+            return 1 - float(square[some].mean()) / spread if spread > 0 else np.nan
+        return r2
+    y, value, rows = np.asarray(y, dtype=int), np.asarray(value, dtype=int), np.arange(len(y))
+    if main == "accuracy":
+        right = value == y
+        return lambda some: float(right[some].mean())
+    if main == "logloss":
+        logs = np.log(np.clip(proba[rows, y], _EPS, 1 - _EPS))
+        return lambda some: float(-logs[some].mean())
+    if main == "brier":
+        hit = np.zeros_like(proba)
+        hit[rows, y] = 1
+        wrong = ((proba - hit) ** 2).sum(axis=1)
+        return lambda some: float(wrong[some].mean() / 2)
+    if main != "auc":
+        return _confusion(main, y, value)
+    if proba.shape[1] == 2:
+        area = _ranks(y == 1, proba[:, 1])
+        return lambda some: area(np.bincount(some, minlength=len(y)))
+    areas = {k: _ranks(y == k, proba[:, k]) for k in np.unique(y)}
+
+    def auc(some):
+        cases, times = np.bincount(y[some]), np.bincount(some, minlength=len(y))
+        seen = np.flatnonzero(cases)
+        if len(seen) < 2:
+            return np.nan
+        cases = cases[seen]
+        return float(np.average([areas[k](times) for k in seen],
+                                weights=cases * (len(some) - cases)))
+    return auc
+
+
 # -- series ---------------------------------------------------------------------------------------
 
 def scale(past):

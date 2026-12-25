@@ -6,6 +6,7 @@
 ``test_modeltrainer.py [parte…]`` lanza solo esas partes.
 """
 import sys
+import threading
 import time
 import warnings
 
@@ -17,7 +18,7 @@ from test_evaluar import ondas
 
 from Orange.data import Domain
 
-from orangecontrib.orange_gualbe_fund import api, i18n, images, runtime
+from orangecontrib.orange_gualbe_fund import api, fitting, i18n, images, runtime, scores
 from orangecontrib.orange_gualbe_fund.core import evaluations
 from orangecontrib.orange_gualbe_fund.core.design import Design
 from orangecontrib.orange_gualbe_fund.widgets import _common, owmodeltrainer as mt, _shared
@@ -89,10 +90,50 @@ def vacio():
     pon(w, tabla().transform(Domain(tabla().domain.attributes)))
     check(w.trouble is not None and not w.go_button.isEnabled(),
           "sin objetivo lo dice: %s" % w.trouble)
+    pon(w, tabla(8))
+    check("To train a model" in str(w.trouble) and "there are 8" in str(w.trouble),
+          "con muy pocas habla de entrenar, no de evaluar: %s" % w.trouble)
+    infinita = tabla()
+    with infinita.unlocked():
+        infinita.X[3, 1] = float("inf")
+    pon(w, infinita)
+    check("infinite" in str(w.trouble) and "x1" in str(w.trouble) and not w.go_button.isEnabled()
+          and not trabajos(m), "un valor infinito se dice antes de empezar: %s" % w.trouble)
     pon(w, tabla(12))
     check("too few" in str(w.trouble) and not _qt.mensajes(w), "pocas filas: %s" % w.trouble)
     pon(w, tabla())
     check(w.trouble is None and w.go_button.isEnabled(), "y con datos buenos se puede")
+    _qt.cierra(w)
+
+
+def ligera():
+    """La medida final no pasa por el hilo de la ventana, y cada comparación se hace una vez."""
+    usa("tabiclv2")
+    hechas, remuestrea, una = [], fitting.resampled, scores.single
+
+    def apunta(ev, main, a, b, *resto, **mas):
+        hechas.append((threading.current_thread(), a, b))
+        return remuestrea(ev, main, a, b, *resto, **mas)
+
+    def mide(main, *resto):
+        f, quien = una(main, *resto), threading.current_thread()
+        check(quien is not threading.main_thread(), "las medidas, fuera de la ventana")
+        return f
+    fitting.resampled, scores.single = apunta, mide
+    try:
+        w, _ = abre(tabla())
+        entrena(w)
+        for _ in range(3):
+            w.show_all()
+        w.result_text()
+        w.send_report()
+        for idioma in ("es", "en"):
+            switch_language(idioma)
+    finally:
+        fitting.resampled, scores.single = remuestrea, una
+    check(w.result is not None and len(hechas) == 2 == len({h[1:] for h in hechas})
+          and all(h[0] is not threading.main_thread() for h in hechas),
+          "cada comparación se calcula una vez, y no en la ventana: %s" % hechas)
     _qt.cierra(w)
 
 
@@ -269,11 +310,14 @@ def terminar():
     _qt.cierra(w)
 
     # el proceso se muere
+    antes = {j.key for j in trabajos(m)}
     m.client.paso, m.client.falla_al = 0, 25
     w, sale = abre(tabla(), {"seed": 4})
     entrena(w)
     check(_qt.mensajes(w) and sale["model"] is None and w.go_button.isEnabled(),
           "si se cae el motor, lo dice: %s" % _qt.mensajes(w))
+    check({j.key for j in trabajos(m)} == antes and w.paused_job is None,
+          "y lo que falla sin nada guardado no queda en «Sin acabar»")
     m.client.falla_al = None
     entrena(w)
     check(sale["model"] is not None and not _qt.mensajes(w), "y al volver a pulsar acaba")
@@ -471,7 +515,7 @@ def idiomas():
 
 
 if __name__ == "__main__":
-    for prueba in (vacio, completo, pausa, terminar, dos, tipos, avisos, vecinos, idiomas):
+    for prueba in (vacio, ligera, completo, pausa, terminar, dos, tipos, avisos, vecinos, idiomas):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             print("-", prueba.__name__)
             prueba()

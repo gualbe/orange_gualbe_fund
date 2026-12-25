@@ -111,6 +111,10 @@ def _plain(x):
     return x + 0.
 
 
+class TooFewRows(ModelError):
+    """Menos filas de las que hacen falta para repartirlas."""
+
+
 @dataclass
 class Plan:
     """Qué se va a medir y con qué cortes."""
@@ -239,7 +243,7 @@ class Plan:
             self.notes.append(LocalizedMessage("Measured with {} rows chosen at random out of {}.",
                                                len(chosen), len(rows)))
         if len(chosen) < trial.MIN_ROWS:
-            raise ModelError("To evaluate a model, at least {} rows with a known target are "
+            raise TooFewRows("To evaluate a model, at least {} rows with a known target are "
                              "needed, and there are {}.", trial.MIN_ROWS, len(chosen))
         if len(np.unique(self.y)) < 2:
             raise ModelError("All the rows are of the same class: there is nothing to tell apart."

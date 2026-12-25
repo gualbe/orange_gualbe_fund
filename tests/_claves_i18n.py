@@ -16,7 +16,7 @@ RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "orangecon
                     "orange_gualbe_fund")
 LLAMADAS = {"tr", "warn", "LocalizedMessage", "LocalizedError", "ModelError", "StoreError",
             "SourceError", "TooMany", "Unreachable", "LoginRequired", "EngineError", "WorkerError",
-            "WorkerDied", "BusyError", "WeightsError", "progress", "_say", "__init__"}
+            "WorkerDied", "TooFewRows", "BusyError", "WeightsError", "progress", "_say", "__init__"}
 
 NO_SE_TRADUCEN = {"LoRA", "This is a photo of {}.",       # lo lee el modelo, no el usuario
                   "Sans Serif", "WORLD", " MB", " GB", " B", " M", " kB", " ms", "Foundation models",

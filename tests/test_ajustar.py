@@ -11,7 +11,9 @@ import base64
 import json
 import os
 import sys
+import time
 import zipfile
+from types import SimpleNamespace
 
 import numpy as np
 from Orange.data import (ContinuousVariable, DiscreteVariable, Domain, StringVariable, Table,
@@ -20,8 +22,9 @@ from Orange.evaluation import CrossValidation, TestOnTestData
 
 from _modelos import fotos, ref, usa
 from orangecontrib.orange_gualbe_fund import (api, evaluate, fitting, forecaster, images, known,
-                                              runtime, series, trial)
+                                              runtime, scores, series, trial)
 from orangecontrib.orange_gualbe_fund.core import seen
+from orangecontrib.orange_gualbe_fund.core.cancel import Cancelled
 from orangecontrib.orange_gualbe_fund.core.design import Design
 from orangecontrib.orange_gualbe_fund.core.reference import ModelRef
 from orangecontrib.orange_gualbe_fund.learner import FoundationLearner
@@ -86,8 +89,43 @@ def reparto():
           and any(str(n).startswith("30 rows of the validation") for n in otra.notes),
           "las de validación que ya están en los datos no sirven para parar, y se dice")
     lanza(api.ModelError, lambda: ajuste(m, d, validacion=d[:50]), "si están todas, se niega")
+    lanza(api.ModelError, lambda: ajuste(m, d[:150], validacion=d[150:155]), "validación escasa",
+          "validation data has too few")
     nada = ajuste(m, d, fitting.Setup(apart=0, recipe=POCO))
     check(nada.held_out() is None and nada.counts()[2] == 0, "sin apartar nada")
+
+    # dos filas iguales con un hueco en el mismo sitio también son la misma fila
+    for texto, columna, valores in (("un hueco en un número", 1, (np.nan, np.nan)),
+                                    ("un hueco en una categoría", 4, (np.nan, np.nan)),
+                                    ("0 y -0", 2, (0., -0.))):
+        for cuantas in (200, 60):
+            una, otra = tabla(), tabla()
+            for t, v in zip((una, otra), valores):
+                with t.unlocked():
+                    t.X[:cuantas, columna] = v
+            p = ajuste(m, Table.concatenate([una, otra], ignore_domains=True)).parts
+            check((p[:200] == p[200:]).all() and len(set(p)) == 3,
+                  "van juntas con %s en %d filas" % (texto, cuantas))
+            lanza(api.ModelError, lambda a=una, b=otra: ajuste(m, a, validacion=b),
+                  "y no valen para validar, con " + texto, "also in the data")
+    # un hueco en otro sitio, u otro valor, es otra fila
+    x = np.array([[1, np.nan], [np.nan, 1], [1, np.nan], [1, 0], [1, -0.], [np.nan, np.nan]])
+    x[2, 1] = np.frombuffer(np.uint64(0xfff8000000000123).tobytes())[0]
+    check(list(fitting._same_rows(x)) == [fitting._same_rows(x)[i] for i in (0, 1, 0, 3, 3, 5)]
+          and len(set(fitting._same_rows(x))) == 4, "solo son iguales las que lo son")
+
+    # valores que ningún modelo admite
+    for valor in (np.inf, -np.inf, 1e300):
+        mala = tabla()
+        with mala.unlocked():
+            mala.X[5, 2] = valor
+        lanza(api.ModelError, lambda t=mala: ajuste(m, t), "infinito en los datos", "x2")
+        lanza(api.ModelError, lambda t=mala: ajuste(m, tabla(semilla=5), validacion=t),
+              "y en los de validación", "validation data, in: x2")
+    mala = tabla(clases=0)
+    with mala.unlocked():
+        mala.Y[7] = np.inf
+    lanza(api.ModelError, lambda: ajuste(m, mala), "o en el objetivo", "in: y")
 
     # casos raros
     with d.unlocked():
@@ -126,6 +164,75 @@ def reparto():
     pred = tabla(clases=0)
     pred = Table.from_numpy(Domain(pred.domain.attributes, ContinuousVariable("TabPFN 3")), pred.X, pred.Y)
     lanza(api.ModelError, lambda: ajuste(m, pred), "destilar TabPFN", "licence")
+
+
+def _todas(ev, main, a, b, group, veces):
+    """El remuestreo escrito sin prisa: todas las medidas, con scikit-learn, en cada vuelta."""
+    plan, g = ev.plan, np.random.RandomState([0, 11])
+    (_, filas), = plan.cuts
+    y, n = plan.y[filas], len(filas)
+
+    def mide(quien, s):
+        c = ev.cells[quien, 0]
+        return (scores.classification(y[s], c.value[s], c.proba[s]) if plan.classes else
+                scores.regression(y[s], c.value[s])).get(main, np.nan)
+    resta = lambda s: scores.better(main, mide(a, s), mide(b, s))
+    if group is None:
+        saca = lambda: g.randint(0, n, n)
+    else:
+        partes = [np.flatnonzero(group == k) for k in np.unique(group)]
+        n = len(partes)
+        saca = lambda: np.concatenate([partes[i] for i in g.randint(0, n, n)])
+    d = resta(np.arange(len(y)))
+    veces = np.array([resta(saca()) for _ in range(veces)])
+    veces = veces[np.isfinite(veces)]
+    bajo, alto = np.percentile(veces, [2.5, 97.5])
+    return scores.Difference(d, bajo, alto, min(1., 2 * min((veces <= 0).mean(), (veces >= 0).mean())
+                                                + 1 / len(veces)), n)
+
+
+def _medida(n, clases, redondeo=None):
+    """Una evaluación con dos modelos inventados, sin nada más que lo que usa el remuestreo."""
+    g = np.random.default_rng(n + clases)
+    y = g.integers(0, clases, n).astype(float) if clases else g.normal(size=n)
+    celdas = {}
+    for quien, ruido in (("a", 1.), ("b", 1.3)):
+        if clases:
+            p = np.exp(1.5 * np.eye(clases)[y.astype(int)] + ruido * g.normal(size=(n, clases)))
+            p /= p.sum(axis=1, keepdims=True)
+            p = p if redondeo is None else np.round(p, redondeo)
+            celdas[quien, 0] = SimpleNamespace(value=p.argmax(axis=1).astype(float), proba=p)
+        else:
+            celdas[quien, 0] = SimpleNamespace(value=np.round(y + ruido * g.normal(size=n), 1),
+                                               proba=None)
+    plan = SimpleNamespace(kind=api.TABLE, classes=clases, y=y, cuts=[(None, np.arange(n))])
+    return SimpleNamespace(plan=plan, cells=celdas)
+
+
+def remuestreo():
+    antes, fitting.RESAMPLES = fitting.RESAMPLES, 200
+    try:
+        for clases in (0, 2, 10):
+            medidas = scores.MAIN["classification" if clases else "regression"]
+            for n, redondeo, grupo in ((61, None, None), (48, 1, None), (90, 2, np.arange(90) // 6)):
+                ev = _medida(n, clases, redondeo)
+                for main in medidas:
+                    nuevo = fitting.resampled(ev, main, "a", "b", grupo)
+                    check(nuevo == _todas(ev, main, "a", "b", grupo, 200) and nuevo.p is not None,
+                          "%s con %d clases y %d filas: diferencia, intervalo y p, idénticos" % (
+                              main, clases, n))
+    finally:
+        fitting.RESAMPLES = antes
+    ev, ya = _medida(48, 3), {}
+    ev.cells["c", 0] = ev.cells["b", 0]
+    uno = fitting.resampled(ev, "auc", "a", "b", drawn=ya)
+    check(set(ya) == {"a", "b"} and fitting.resampled(ev, "auc", "a", "c", drawn=ya) == uno,
+          "aprovechar lo ya calculado no cambia nada")
+    lanza(Cancelled, lambda: fitting.resampled(ev, "auc", "a", "b", should_stop=lambda: True), "se para")
+    t = time.monotonic()
+    fitting.resampled(_medida(2000, 2), "auc", "a", "b")
+    t = time.monotonic() - t
+    check(t < 2, "2.000 filas y 2 clases, en menos de 2 s: %.2f" % t)
 
 
 def resultado():
@@ -357,6 +464,11 @@ def temporales():
         "learnt" in str(n) for n in forecaster.forecast(v, many, 5).notes),
         "pronosticar lo que ya vio, avisa; lo que sigue, no")
     lanza(api.ModelError, lambda: fitting.Fitting.make(dis, d[:35], s), "series cortas", "horizon of 10")
+    infinita = d.copy()
+    with infinita.unlocked():
+        infinita.X[50, 0] = np.inf
+    lanza(api.ModelError, lambda: fitting.Fitting.make(dis, infinita, s), "infinito en una serie",
+          "infinite")
     lanza(api.ModelError, lambda: fitting.Fitting.make(dis, d, fitting.Setup(
         horizon=10, targets=("s3",))), "constante")
     lanza(api.ModelError, lambda: fitting.Fitting.make(dis, d, fitting.Setup(targets=("nada",))),
@@ -366,7 +478,7 @@ def temporales():
 
 
 if __name__ == "__main__":
-    for prueba in (reparto, resultado, vistas, proporciones, imagenes, temporales):
+    for prueba in (reparto, remuestreo, resultado, vistas, proporciones, imagenes, temporales):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             print("-", prueba.__name__)
             prueba()

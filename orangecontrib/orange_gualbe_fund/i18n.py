@@ -439,6 +439,19 @@ ES = {
         "con ello.",
     "The design is for another task: choose the one of the target in Model Designer.":
         "El diseño es para otra tarea: elige en Model Designer la del objetivo.",
+    "To train a model, at least {} rows with a known target are needed, and there are {}.":
+        "Para entrenar un modelo hacen falta al menos {} filas con el objetivo conocido, y hay {}.",
+    "The validation data has too few rows with a known target: at least {} are needed, and there are "
+    "{}.":
+        "Los datos de validación tienen muy pocas filas con el objetivo conocido: hacen falta al menos "
+        "{}, y hay {}.",
+    "There are infinite or far too large values in: {}. Correct them, or remove those rows, to train.":
+        "Hay valores infinitos o demasiado grandes en: {}. Corrígelos, o quita esas filas, para "
+        "entrenar.",
+    "There are infinite or far too large values in the validation data, in: {}. Correct them, or "
+    "remove those rows, to train.":
+        "Hay valores infinitos o demasiado grandes en los datos de validación, en: {}. Corrígelos, o "
+        "quita esas filas, para entrenar.",
     "There are too few rows to train: {} to learn from and {} to decide when to stop. At least "
     "{} and {} are needed.":
         "Hay muy pocas filas para entrenar: {} para aprender y {} para decidir cuándo parar. "
@@ -641,6 +654,15 @@ ONE = {
     "To evaluate a model, at least {} rows with a known target are needed, and there are {}.": (
         1, "To evaluate a model, at least {} rows with a known target are needed, and there is {}.",
         "Para evaluar un modelo hacen falta al menos {} filas con el objetivo conocido, y hay {}."),
+    "To train a model, at least {} rows with a known target are needed, and there are {}.": (
+        1, "To train a model, at least {} rows with a known target are needed, and there is {}.",
+        "Para entrenar un modelo hacen falta al menos {} filas con el objetivo conocido, y hay {}."),
+    "The validation data has too few rows with a known target: at least {} are needed, and there are "
+    "{}.": (
+        1, "The validation data has too few rows with a known target: at least {} are needed, and "
+        "there is {}.",
+        "Los datos de validación tienen muy pocas filas con el objetivo conocido: hacen falta al menos "
+        "{}, y hay {}."),
     "The series are too short to forecast {} steps: with the longest one, up to {} can be evaluated.": (
         0, "The series are too short to forecast {} step: with the longest one, up to {} can be evaluated.",
         "Las series son demasiado cortas para pronosticar {} paso: con la más larga se pueden evaluar "

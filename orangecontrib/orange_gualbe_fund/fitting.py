@@ -11,13 +11,13 @@
    apartadas, junto al modelo sin ajustar y a una referencia sencilla.
 3. ``Fitting.held_out`` es la tabla con lo apartado, para seguir evaluando sin trampas.
 """
+import time
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
 
 from . import evaluate, images, known, runtime, scores, series
-from .core import recipe as recipes
-from .core import seen, setup as machine, trainer
+from .core import cancel, recipe as recipes, seen, setup as machine, trainer
 from .core.adapters.base import ModelError
 from .core.catalog import FORECAST, IMAGE, SERIES, TABLE
 from .core.design import CLASSES, SCRATCH
@@ -54,10 +54,25 @@ def _same_rows(x):
     """Un número por fila, el mismo en las que son idénticas."""
     if not x.shape[1]:
         return np.arange(len(x))
+    # por sus bytes: como números, un valor desconocido no es igual a otro desconocido
     plain = np.ascontiguousarray(evaluate._plain(x))      # pylint: disable=protected-access
-    _, place = np.unique(plain.view([("", plain.dtype)] * plain.shape[1]).ravel(),
-                         return_inverse=True)
-    return place.ravel()
+    whole = plain.view(np.dtype((np.void, plain.itemsize * plain.shape[1]))).ravel()
+    return np.unique(whole, return_inverse=True)[1].ravel()
+
+
+def _too_large(x):
+    """Lo que no cabe en los 32 bits con que calculan los modelos. Un hueco sí vale."""
+    with np.errstate(invalid="ignore"):
+        return np.abs(np.asarray(x, dtype=float)) > np.finfo(np.float32).max
+
+
+def _infinite(plan):
+    """Las columnas con valores que ningún modelo admite, para decirlo; o "" si no las hay."""
+    names = [] if plan.files is not None else [
+        a.name for a, bad in zip(plan.attributes, _too_large(plan.x).any(axis=0)) if bad]
+    if _too_large(plan.y).any():
+        names.append(plan.data.domain.class_var.name)
+    return series._some(names) if names else ""               # pylint: disable=protected-access
 
 
 def _joined(a, b):
@@ -148,9 +163,17 @@ class Fitting:
                              "Designer.")
         if kind == TABLE and not scratch and task not in design.base.tasks:
             raise ModelError("{} cannot do this task.", design.base.name)
-        plan = evaluate.Plan.make(kind, data, evaluate.Setup(
-            folds=2, repeats=1, seed=setup.seed, group=setup.group, image=setup.image,
-            device=setup.device), progress, should_stop)
+        try:
+            plan = evaluate.Plan.make(kind, data, evaluate.Setup(
+                folds=2, repeats=1, seed=setup.seed, group=setup.group, image=setup.image,
+                device=setup.device), progress, should_stop)
+        except evaluate.TooFewRows as e:
+            raise ModelError("To train a model, at least {} rows with a known target are needed, "
+                             "and there are {}.", MIN_TRAIN + MIN_CHECK, e.message.fmt[1]) from None
+        wrong = _infinite(plan)
+        if wrong:
+            raise ModelError("There are infinite or far too large values in: {}. Correct them, or "
+                             "remove those rows, to train.", wrong)
         notes = [n for n in plan.notes if n.key not in _OF_CUTS]
         y, n = plan.y, plan.classes
         if n > CLASSES and kind == TABLE and scratch and len(np.unique(y)) > CLASSES:
@@ -202,9 +225,17 @@ class Fitting:
         same = table.transform(self.data.domain)
         if same.domain.class_var is None or np.isnan(same.Y.astype(float)).all():
             raise ModelError("The validation data has no known values of the target.")
-        other = evaluate.Plan.make(plan.kind, same, evaluate.Setup(
-            folds=2, repeats=1, group=self.setup.group, image=self.setup.image,
-            device=self.setup.device), progress, should_stop)
+        try:
+            other = evaluate.Plan.make(plan.kind, same, evaluate.Setup(
+                folds=2, repeats=1, group=self.setup.group, image=self.setup.image,
+                device=self.setup.device), progress, should_stop)
+        except evaluate.TooFewRows as e:
+            raise ModelError("The validation data has too few rows with a known target: at least {} "
+                             "are needed, and there are {}.", *e.message.fmt) from None
+        wrong = _infinite(other)
+        if wrong:
+            raise ModelError("There are infinite or far too large values in the validation data, "
+                             "in: {}. Correct them, or remove those rows, to train.", wrong)
         # con filas de «Data» la parada no diría nada, y con las apartadas se colarían en la medida
         if plan.files is None:
             same = _same_rows(np.vstack([plan.x, other.x]))
@@ -289,6 +320,11 @@ class Fitting:
         if not targets or None in targets:
             raise ModelError("Choose at least one column to forecast.")
         many = series.read(data, targets, find(setup.time), find(setup.by))
+        wrong = [s.name for s in many.series if _too_large(s.values).any()]
+        if wrong:
+            raise ModelError("There are infinite or far too large values in: {}. Correct them, or "
+                             "remove those rows, to train.",
+                             series._some(wrong))              # pylint: disable=protected-access
         h, ends, short = setup.horizon, [], []
         for s in many.series:
             n = len(s.values)
@@ -404,7 +440,9 @@ class Fitting:
             var = evaluate._variable(self.data, self.setup.group)  # pylint: disable=protected-access
             group = (self.data.get_column(var) if var.is_continuous else series.codes(
                 self.data, var)[1])[plan.rows[plan.cuts[0][1]]]
-        return Result(found, trained and trained["id"], before, group)
+        out = Result(found, trained and trained["id"], before, group)
+        out.compare(should_stop)
+        return out
 
 
 def mismatch(design, data):
@@ -480,19 +518,27 @@ class Result:
     trained: str                  # versión nueva, o ``None`` si no la hay
     before: object                # el modelo sin ajustar (o el descargado, si es propio)
     group: np.ndarray = None      # de qué grupo es cada fila medida
+    gains: dict = field(default_factory=dict)
 
     def outcome(self):
         return self.evaluation.outcome()
 
+    def compare(self, should_stop=None):
+        """Calcula lo que da ``gain``. Lleva un rato: se hace una vez, en el hilo que mide."""
+        found, drawn = self.outcome(), {}
+        for against, other in (("before", self.before and self.before.version),
+                               ("reference", found.best)):
+            ends = [found.row(k) for k in (self.trained, other) if k]
+            self.gains[against] = None if len(ends) < 2 or any(
+                r is None or found.main not in r.metrics for r in ends) else resampled(
+                    self.evaluation, found.main, self.trained, other, self.group, drawn=drawn,
+                    should_stop=should_stop)
+
     def gain(self, against="before"):
-        """``Difference`` del modelo entrenado frente al de antes o a la mejor referencia, con su
-        intervalo por remuestreo; ``None`` si alguno de los dos no se pudo medir."""
-        found = self.outcome()
-        other = found.best if against != "before" else self.before and self.before.version
-        ends = [found.row(k) for k in (self.trained, other) if k]
-        if len(ends) < 2 or any(r is None or found.main not in r.metrics for r in ends):
-            return None
-        return resampled(self.evaluation, found.main, self.trained, other, self.group)
+        """``Difference`` del modelo entrenado frente al de antes o a la mejor referencia
+        ("reference"), con su intervalo por remuestreo; ``None`` si alguno de los dos no se pudo
+        medir. No calcula nada: se puede pedir desde la ventana."""
+        return self.gains[against]
 
     @property
     def rows(self):
@@ -512,9 +558,13 @@ class Result:
         return out
 
 
-def resampled(evaluation, main, a, b, group=None, seed=0):
+def resampled(evaluation, main, a, b, group=None, seed=0, drawn=None, should_stop=None):
     """Cuánto mejora ``a`` a ``b`` y entre qué valores, cambiando al azar las filas medidas. Con
-    ``group``, se cambian grupos enteros: sus filas se parecen y no cuentan por separado."""
+    ``group``, se cambian grupos enteros: sus filas se parecen y no cuentan por separado.
+
+    ``drawn``: diccionario donde deja lo que calcula de cada modelo. Con los mismos ``main``,
+    ``group`` y ``seed`` las filas que tocan son las mismas, y sirve para la siguiente comparación.
+    """
     plan, g = evaluation.plan, np.random.RandomState([seed, 11])
     if plan.kind == SERIES:
         found = evaluation.outcome(main)
@@ -522,21 +572,29 @@ def resampled(evaluation, main, a, b, group=None, seed=0):
         d = scores.better(main, *each)
         return scores.of_series(d)
     (_, rows), = plan.cuts
-    y, one, two = plan.y[rows], evaluation.cells[a, 0], evaluation.cells[b, 0]
-
-    def value(guess, some):
-        return (scores.classification(y[some], guess.value[some], guess.proba[some]) if plan.classes
-                else scores.regression(y[some], guess.value[some])).get(main, np.nan)
-    everything, n = np.arange(len(y)), len(y)
-    d = scores.better(main, value(one, everything), value(two, everything))
+    y, n = plan.y[rows], len(rows)
     if group is None:
         draw = lambda: g.randint(0, n, n)
     else:
         members = [np.flatnonzero(group == k) for k in np.unique(group)]
         draw = lambda: np.concatenate([members[i] for i in g.randint(0, len(members), len(members))])
         n = len(members)
-    draws = np.array([scores.better(main, value(one, s), value(two, s)) for s in (
-        draw() for _ in range(RESAMPLES if len(y) <= 2000 else 200))])
+    drawn = {} if drawn is None else drawn
+    todo = {}
+    for k in {a, b} - set(drawn):
+        guess = evaluation.cells[k, 0]
+        todo[k] = scores.single(main, y, guess.value, guess.proba if plan.classes else None)
+        drawn[k] = [todo[k](np.arange(len(y)))]            # la primera, con las filas tal cual
+    for _ in range(RESAMPLES if len(y) <= 2000 else 200) if todo else ():
+        cancel.check(should_stop)
+        # estas cuentas son tan cortas que no sueltan el intérprete: sin esta pausa, la ventana espera
+        # 5 ms cada vez que lee algo del disco, y se nota
+        time.sleep(1e-4)
+        some = draw()
+        for k, value in todo.items():
+            drawn[k].append(value(some))
+    d, *draws = scores.better(main, np.array(drawn[a]), np.array(drawn[b]))
+    draws = np.array(draws)
     draws = draws[np.isfinite(draws)]
     if len(draws) < 100 or n < scores.MIN_CUTS:
         return scores.Difference(float(d), None, None, None, n, "few")
