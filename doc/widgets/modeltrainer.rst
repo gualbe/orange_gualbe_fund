@@ -38,8 +38,8 @@ Model Trainer
 
    **Pause, and go on.** *Pause* saves the point and stops. If you close Orange, or the power goes
    off, it goes on from the last saved point, at most a minute before. The result is the same as
-   without stopping: identical on the processor, and on the graphics card to within what changes
-   when repeating it. To go on, use the same data and settings; if you change them it is another
+   without stopping, down to the last decimal, on the processor and on the graphics card of a Mac,
+   if you go on with the same one. NVIDIA cards have not been tested. To go on, use the same data and settings; if you change them it is another
    training, and the paused one stays in the *Unfinished* tab, from where you can recover its settings or
    delete it. *Finish now* keeps the best so far.
 
@@ -91,8 +91,8 @@ Model Trainer
 
    **Pausar y seguir.** *Pausa* guarda el punto y para. Si cierras Orange, o se va la luz, sigue
    desde el último punto guardado, como mucho un minuto antes. El resultado es el mismo que sin
-   parar: idéntico en el procesador y, en la tarjeta gráfica, salvo lo que cambia al repetirlo. Para
-   seguir hay que usar los mismos datos y ajustes; si los cambias es otro entrenamiento, y el que está
+   parar, hasta el último decimal, en el procesador y en la tarjeta gráfica de un Mac, si sigues con
+   el mismo. Las tarjetas de NVIDIA no se han probado. Para seguir hay que usar los mismos datos y ajustes; si los cambias es otro entrenamiento, y el que está
    en pausa sigue en la pestaña *Sin acabar*, desde la que puedes recuperar sus ajustes o borrarlo.
    *Terminar ya* se queda con lo mejor que haya.
 

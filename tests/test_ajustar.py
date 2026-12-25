@@ -168,7 +168,43 @@ def resultado():
           "la curva viaja con la versión")
 
 
+class SinAzar:
+    """``os`` para ``seen``, con las sales siempre iguales: con unas al azar, unas filas nuevas dan
+    «no se sabe» una de cada 600 veces, y la prueba fallaría sin que nada esté mal."""
+
+    def __init__(self):
+        self.urandom = np.random.default_rng(0).bytes
+
+    def __getattr__(self, name):
+        return getattr(os, name)
+
+
 def vistas():
+    seen.os = SinAzar()
+    try:
+        _vistas()
+    finally:
+        seen.os = os
+
+
+def proporciones():
+    """Con sales al azar: lo visto se nota siempre, y casi nunca se acusa a unas filas nuevas."""
+    g, root = np.random.default_rng(3), carpeta()
+    hoja = lambda n: [("x%d" % i, g.normal(size=n)) for i in range(4)] + [
+        ("k", g.integers(0, 3, n).astype(float))]
+    nuevas, vistas_ = [], []
+    for _ in range(400):
+        t = hoja(200)
+        mapa, i = seen.Record.of_table(root, t).public, g.permutation(200)[:60]
+        nuevas.append(seen.Rows("table", hoja(60)).against_public(mapa).verdict)
+        vistas_.append(seen.Rows("table", [(a, v[i]) for a, v in t]).against_public(mapa).verdict)
+    # medido con 27.000: el 0,15 % «no se sabe» y el 0,02 % «sí»; más de 8 de 400 no es casualidad
+    check(set(vistas_) == {"yes"}, "solo con el mapa de bits, lo visto se nota siempre")
+    check(len(nuevas) - nuevas.count("no") <= 8 and nuevas.count("yes") <= 3,
+          "y unas filas nuevas casi nunca se confunden")
+
+
+def _vistas():
     m = usa("tabiclv2", "chronos-2-small", "dinov2-small")
     d = tabla(400)
     f = ajuste(m, d)
@@ -330,7 +366,7 @@ def temporales():
 
 
 if __name__ == "__main__":
-    for prueba in (reparto, resultado, vistas, imagenes, temporales):
+    for prueba in (reparto, resultado, vistas, proporciones, imagenes, temporales):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             print("-", prueba.__name__)
             prueba()

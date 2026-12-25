@@ -16,6 +16,8 @@ descarga ningún modelo de uso restringido si no se le pide.
 ``restringidos`` nunca va incluida: descarga (3 GB) los modelos que tienen condiciones de uso y se
 bajan sin cuenta. Solo puede lanzarla quien las haya leído y las acepte; están enlazadas en
 ``core/catalog.json``. Van a ``<carpeta>/restringidos``, que hay que borrar al terminar.
+
+Lo de entrenar se comprueba aparte, con ``verificar_entrenar.py`` y la misma carpeta.
 """
 import json
 import os
