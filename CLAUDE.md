@@ -58,7 +58,7 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 | `models.py` | `Models`: puerta de entrada. Junta almacén, catálogo, motor y proceso: descargar, exportar, `predict_table/series/images`, `embed_series/images`. |
 | `engine.py` + `engine.lock.json` | Instala (sin pip), comprueba, repara y borra los paquetes del motor, por versión de Python. Lo regenera `assets/generar_bloqueo.py`. |
 | `client.py`, `worker.py`, `protocol.py` | Proceso motor persistente y sus mensajes: JSON y matrices en crudo, sin pickle. `worker.py` se lanza por su ruta con `-I -S` y no ve los paquetes de Orange. |
-| `adapters/` | Un fichero por familia; `base.py` tiene la interfaz y los límites; `table.py`, `series.py` e `image.py`, lo común a cada tipo de datos. No importan PyTorch a nivel de módulo. |
+| `adapters/` | Un fichero por familia; `base.py` tiene la interfaz y los límites; `table.py`, `series.py` e `image.py`, lo común a cada tipo de datos; `tuning.py`, LoRA, cargar un ajuste y el paso de entrenar; `fit_*.py`, entrenar cada tipo de datos. No importan PyTorch a nivel de módulo. |
 | `store.py`, `transfer.py` | Versiones con manifiesto JSON y contenido por SHA-256; exportar e importar zips (`.fundmodel`). |
 | `catalog.py` + `catalog.json` | Modelos revisados, con commit y huellas. Lo regenera `assets/generar_catalogo.py`: no editar el JSON a mano. |
 | `sources.py`, `http.py` | Hugging Face: buscar, ver por dentro con solo la cabecera y descargar. Lista cerrada de servidores. |
@@ -68,6 +68,11 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 | `evaluations.py` | Leer las evaluaciones de un manifiesto, también las antiguas o importadas, y decir si dos son comparables. |
 | `lineage.py` | Parentesco entre versiones y qué cambia de una a otra. |
 | `setup.py` | Qué falta para usar un modelo (`pending`), conseguirlo (`prepare`) y si cabe (`fits_here`). |
+| `design.py` | `Design`: una red propia por bloques o el ajuste de un modelo; plantillas, tamaños, parámetros con fórmula y límites. |
+| `recipe.py` | Con qué números se entrena: propuesta, límites, memoria y tiempo calculados, y menos datos por paso si no cabe. |
+| `training.py` | El bucle de entrenar, los puntos guardados y la lista de entrenamientos a medias (`Trainings`). |
+| `trainer.py` | `train`: del encargo (`Order`) a la versión nueva. Qué se puede ajustar (`cannot_tune`) y por qué no se puede empezar. |
+| `seen.py` | Qué filas, series e imágenes ha visto una versión, sin guardar los datos. |
 
 Entre el motor y los widgets (sin Qt):
 
@@ -81,6 +86,8 @@ Entre el motor y los widgets (sin Qt):
 | `scores.py` | Medidas, y diferencia con su intervalo y su prueba (Nadeau y Bengio; t entre series; Holm). |
 | `references.py` | Referencias: clase más frecuente o media, lineales, CatBoost o árboles de scikit-learn, último valor, ciclo y suavizado. |
 | `evaluate.py` | Evaluar: `Plan` (cortes y huellas), `Evaluation` (parar, seguir, añadir modelos), `repeat`, `tolerance`, `estimate`. |
+| `fitting.py` | Entrenar con datos de Orange: aprender, validar y apartar sin fugas, y la medida final (`Fitting`, `Result`). |
+| `known.py` | Preguntar si una versión ya ha visto unos datos. |
 | `i18n.py`, `i18n_es.py` | Textos del motor y de la interfaz. `tests/_claves_i18n.py` exige que no falte ni sobre ninguno. |
 
 Carpeta de datos (`files.default_root()`): `~/Library/Application Support/orange_gualbe_fund`, la misma
@@ -118,6 +125,24 @@ Cosas que no se ven en el código a la primera:
 - El «MAE» de Orange3-Timeseries es la mediana del error, no la media: por eso no coincide con el nuestro.
 - Las tablas de resultados se ponen con `_evaluationview.show`: fija el ancho mínimo para que ninguna cifra se corte.
   Las capturas hay que mirarlas también con la letra del Mac (`QT_QPA_PLATFORM=cocoa`).
+- Un entrenamiento se reconoce por su clave: diseño, receta, datos y base. Con los mismos se reanuda; si algo cambia es otro.
+- Reanudar da lo mismo bit a bit, en el procesador y en la GPU de Apple, y `verificar_entrenar.py` no admite ninguna
+  diferencia: con 5e-7 a los 200 pasos, a los 3.000 salía otro modelo. La causa era el gradiente de `torch.nn.Embedding` en
+  esa GPU, que cambia al repetirlo; al entrenar se sustituye por un producto (`tuning._repeatable`). Si un adaptador nuevo
+  no se repite igual, buscar la operación, no admitir una tolerancia.
+- Las versiones guardadas antes de la fase 4 no llevan `training` en su manifiesto: `store.check_manifest` lo pone a `None`.
+- La memoria de la GPU se mide antes de devolver la reserva (`Problem._spare`): después, el pico ya no se ve.
+- Una versión se niega a predecir filas que ya ha visto si se conoce su objetivo, también en Test & Score.
+- Para reconocer lo ya visto, un `.fundmodel` lleva mapas de bits con una sal propia (dos en tablas, uno en imágenes y series;
+  menos de dos bits por fila en cada uno). Las huellas y la clave no salen del equipo.
+- `recipe.memory` y `recipe.seconds` salen de medir en un M4 Max; `trainer.pace` corrige el tiempo con lo que tarda cada equipo.
+- La memoria de un transformer de imágenes depende del cuadrado del número de trozos y de cómo reserva PyTorch en Mac (de 32 en
+  32 MB, y de giga en giga si algo pasa de 10 MB): `recipe._pieces`. Desde cero, la validación va en lotes como los de aprender.
+- `Problem._spare` vacía la reserva de la GPU solo si ha crecido en ese paso y pasa de lo que necesita uno solo: vaciarla en cada
+  paso doblaba el tiempo. Si se cambia, repetir la memoria de tablas y series (`test_entrenar.py recetario` tiene las medidas).
+- `Result.gain` solo lee: el remuestreo se hace una vez, en `Fitting.measure`, fuera del hilo de la ventana. `scores.single` da
+  los mismos números que scikit-learn, en microsegundos; si se toca, `test_ajustar.py remuestreo` los compara.
+- Una red convolucional tiene siempre cuatro etapas: timm no admite menos.
 
 ## Widgets
 
@@ -127,12 +152,14 @@ Cosas que no se ven en el código a la primera:
 | Foundation Learner | `owfoundationlearner.py` / `OWFoundationLearner` | Clasificar y predecir valores con tablas o imágenes. |
 | Foundation Forecaster | `owfoundationforecaster.py` / `OWFoundationForecaster` | Pronóstico de series con su incertidumbre. |
 | Foundation Embeddings | `owfoundationembeddings.py` / `OWFoundationEmbeddings` | Imágenes a números, y mapa con miniaturas. |
+| Model Designer | `owmodeldesigner.py` / `OWModelDesigner` | Diseñar un modelo propio por bloques, o cómo se ajusta uno descargado. |
+| Model Trainer | `owmodeltrainer.py` / `OWModelTrainer` | Entrenar con curvas, pausa y reanudación, y medir con lo apartado. |
 | Model Registry | `owmodelregistry.py` / `OWModelRegistry` | Versiones: parentesco, comparar, estados, exportar, importar, borrar y espacio. |
 | Foundation Evaluation | `owfoundationevaluation.py` / `OWFoundationEvaluation` | Medir modelos junto a sus referencias, guardar y repetir. |
 
 Lo común de los widgets: `_base.py` (`FundWidget`), `_model.py` (`ModelBox`), `_ready.py` (instalar y descargar),
 `_shared.py` (aviso entre widgets, licencias), `_common.py` (piezas), `_evaluationview.py` (cómo se enseña una
-evaluación).
+evaluación), `_trainingview.py` (curvas y ficha de un entrenamiento) y `_blocks.py` (el diagrama).
 
 ## Workflows de ejemplo
 
@@ -161,6 +188,10 @@ PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python assets/verific
 - `tests/_modelos.py`: modelos de mentira para lo que hay por encima del motor. `tests/_qt.py`: abrir y cerrar widgets.
 - `test_evaluar.py`, `test_foundationevaluation.py` y `test_modelregistry.py` son largos: aceptan el nombre de una parte, para
   lanzarlas a la vez.
+- `assets/verificar_entrenar.py <carpeta> [parte…]`: entrenar con el motor y los modelos de verdad (fórmulas, medidas, cortes con
+  reanudación, uso posterior y casos raros). Va después de `verificar_motor.py <carpeta> preparar`, no usa la red y no se pueden
+  lanzar más de dos a la vez.
+- `test_entrenar.py`, `test_ajustar.py`, `test_modeltrainer.py` y `test_modeldesigner.py` también aceptan el nombre de una parte.
 
 `assets/medir_apps.sh`, antes y después, comprueba que las apps no han cambiado. Los tests usan
 `tests/_falso.py` (bibliotecas, ruedas y servidor falsos) y nunca la red ni el almacén del usuario.
@@ -193,8 +224,9 @@ repo no necesitan versión nueva.
 
 ## Pendientes conocidos
 
-- Fase 4: `Adapter.fit` y la carga de ajustes (`delta`) están previstos y sin construir.
-- El motor aún no usa versiones propias (fase 4): evaluarlas y validarlas solo se ha probado con modelos de mentira.
 - La evaluación de series no usa covariables.
 - Sin probar: Windows, Linux y CUDA; y TabPFN con su inicio de sesión real y sus pesos.
 - SigLIP por nombre, sin interfaz.
+- Sin ajuste todavía: SigLIP, TimesFM, TabFM (sin comprobar si su licencia lo permite) y Chronos-3 (sus autores no han
+  publicado cómo). TabPFN no se ajusta por los límites de su licencia.
+- Preentrenar imágenes sin etiquetas, a la 0.2.0: en la fase 0 no sirvió.
