@@ -284,8 +284,17 @@ def raros():
     t = fitting.Fitting.make(d, casas, fitting.Setup(recipe=(("steps", 10), ("every", 5)))).run()
     check(all(np.isfinite(h["value"]) for h in t.history), "un objetivo de 10^13")
     olvida(t.manifest)
-    # fotos rotas
+    # las imágenes más pequeñas: a una red convolucional le llegan al final reducidas a un punto
     fotos = digitos(200)
+    for red, cambios in (("convolution", dict(size=32, width=16, blocks=1)),
+                         ("convolution", dict(size=32, width=48, blocks=2)),
+                         ("transformer", dict(size=32))):
+        t = fitting.Fitting.make(Design.new(red).change(**cambios), fotos, fitting.Setup(
+            recipe=(("steps", 20), ("every", 10)))).run()
+        check(t.step == 20 and all(np.isfinite(h["value"]) for h in t.history),
+              "%s %s: %s" % (red, cambios, [round(h["value"], 3) for h in t.history]))
+        olvida(t.manifest)
+    # fotos rotas
     base = os.path.join(TMP, "digitos")
     for n in (3, 17, 40):
         ruta = next(os.path.join(r, "%d.png" % n) for r, _, fs in os.walk(base) if "%d.png" % n in fs)

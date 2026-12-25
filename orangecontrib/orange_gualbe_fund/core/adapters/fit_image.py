@@ -65,6 +65,8 @@ class ImageProblem(Problem):
                                  "predict.")
         for p in model.module.parameters():
             p.requires_grad_(False)
+        # al aprender, la normalización no puede con una sola imagen reducida a un punto (lado 32)
+        model.module.eval()
         size = self._features(np.arange(1)).shape[1]
         both = torch.nn.Module()
         both.body = model.module
