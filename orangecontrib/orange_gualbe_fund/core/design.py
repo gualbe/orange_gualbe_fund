@@ -26,6 +26,7 @@ MAX_PARAMETERS = 30_000_000        # más no se puede entrenar desde cero en un 
 CLASSES, QUANTILES = 10, 999       # los de TabICL
 SERIES_QUANTILES = (.01, .05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95, .99)
 COLUMNS = 20                       # columnas de las tablas inventadas
+PIECES = 64                        # trozos que mira, como mucho, un modelo de series propio
 STAGES = 4                         # las de una red convolucional: timm no admite menos
 
 
@@ -294,7 +295,7 @@ def _series_config(v, _):
             "feed_forward_proj": "relu", "initializer_factor": .05, "layer_norm_epsilon": 1e-6,
             "vocab_size": 2, "pad_token_id": 0, "rope_theta": 10000.,
             "chronos_config": {
-                "context_length": 64 * p, "input_patch_size": p, "input_patch_stride": p,
+                "context_length": PIECES * p, "input_patch_size": p, "input_patch_stride": p,
                 "output_patch_size": p, "max_output_patches": 32, "time_encoding_scale": 64 * p,
                 "quantiles": list(SERIES_QUANTILES), "use_arcsinh": True, "use_reg_token": True}}
 

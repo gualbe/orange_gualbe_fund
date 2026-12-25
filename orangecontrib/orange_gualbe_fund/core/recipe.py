@@ -5,12 +5,13 @@
 
 Los valores de partida salen de pruebas con los modelos de verdad (``assets/verificar_motor.py``).
 """
+import math
 from dataclasses import dataclass
 
 from ..i18n import LocalizedMessage
 from .adapters.base import ModelError
 from .catalog import IMAGE, SERIES, TABLE
-from .design import COLUMNS, LAST, LORA, SCRATCH
+from .design import COLUMNS, LAST, LORA, PIECES, SCRATCH
 
 # clave -> (mínimo, máximo, entero)
 LIMITS = {"steps": (10, 200_000, True), "every": (1, 10_000, True), "patience": (0, 1000, True),
@@ -52,7 +53,7 @@ def _default(design, shape, seed):
         context = min(512, max(64, 8 * horizon, 64 * -(-shape.longest // 64)))
         if scratch:
             patch = design.values["patch"]
-            context = min(64 * patch, max(4 * patch, context))
+            context = min(PIECES * patch, max(4 * patch, context))
             return dict(out, steps=3000, every=150, patience=8, rate=1e-3, batch=128,
                         horizon=horizon, context=context)
         return dict(out, steps=300, every=20, rate=1e-4, batch=32, horizon=horizon,
@@ -107,12 +108,17 @@ def _pieces(design, recipe):
 
 
 def _strands(design, recipe):
-    """Series desde cero: ``(guardar cada capa, comparar unas series con otras)``, en bytes. Cada
-    serie se compara con las demás del lote: con el doble de series, eso ocupa 4 veces más."""
+    """Series desde cero: ``(guardar cada capa, comparar unas series con otras, reserva)``, en
+    bytes. Cada serie se compara con las demás del lote: con el doble de series, eso ocupa 4 veces
+    más. La reserva es la de ``_pieces``: la puede pedir una sola matriz, también al validar, que
+    va siempre de 64 en 64 series."""
     v, batch = design.values, recipe["batch"]
-    many = recipe["context"] / v["patch"] + 1
-    return (4 * batch * many * v["width"] * v["layers"],
-            4 * batch ** 2 * many * v["heads"] * v["layers"])
+    many = min(recipe["context"] / v["patch"], PIECES) + 1 + math.ceil(
+        recipe.get("horizon", 1) / v["patch"])
+    layer, mutual = 4 * batch * many * v["width"], 4 * batch ** 2 * many * v["heads"]
+    check = max(1, 64 / batch)                       # cuántas veces más series que al aprender
+    biggest = max(4 * layer * check, mutual * check ** 2)
+    return layer * v["layers"], mutual * v["layers"], 2 ** 30 if biggest >= 10 * 2 ** 20 else 0
 
 
 def memory(design, recipe, parameters):
@@ -122,22 +128,27 @@ def memory(design, recipe, parameters):
     datos. Los números salen de medir entrenamientos de todos los tipos y tamaños en un Apple M4
     Max: crecen con los pesos y con lo que se calcula en cada paso.
     """
-    part = .3 if design.mode == LAST else 1          # casi todo el modelo solo se usa, no aprende
     if design.data == TABLE:
         work = _cells(design, recipe)
         if design.mode == SCRATCH:
             v = design.values
             work *= 50 * v["width"] * (v["columns"] + v["rows"] + v["context"])
-        else:                                        # cada fila se compara con las demás
-            work = 1.45e5 * (work + 4 * recipe["rows"]) + 600 * recipe["rows"] ** 2
-        return int(1.75e9 + 16 * parameters + part * work)
+            return int(1.75e9 + 16 * parameters + work)
+        # cada fila se compara con las demás
+        work = 1.5e5 * (work + 4 * recipe["rows"]) + 600 * recipe["rows"] ** 2
+        # al validar entran hasta 7.000 filas, por pocas que haya en cada paso
+        check = 1.3e9 + 2.3e7 * recipe.get("columns", COLUMNS)
+        return int(max(check, 1.4e9 + .13 * work if design.mode == LAST
+                       else 1.75e9 + 16 * parameters + work))
+    if design.data == SERIES and design.mode == SCRATCH:
+        layers, mutual, heap = _strands(design, recipe)
+        return int(1.5e8 + 16 * parameters + 30 * layers + 4.5 * mutual + heap)
     if design.data == SERIES:
-        if design.mode == SCRATCH:
-            layers, mutual = _strands(design, recipe)
-            return int(5e8 + 16 * parameters + 43 * layers + 4 * mutual)
         size, work = parameters / 2.8e7, recipe["batch"] * recipe["context"]
+        # la reserva de ``_pieces``, por lo que aprende o por las 64 series de cada validación
+        heap = 2 ** 30 if max(1.6 * work, 64 * recipe["context"]) * size ** .28 > 3.3e4 else 0
         work = 2.9e4 * work * size ** .7 + 22 * work * recipe["batch"] * size ** .5
-        return int(7e8 + 16 * parameters + part * work)
+        return int(1.2e8 + 4 * parameters + (.25 if design.mode == LAST else 1) * work + heap)
     if design.kind == "transformer":
         compare, layers, heap = _pieces(design, recipe)
         return int(2e7 + 16 * parameters + 3 * compare + 28 * layers + heap)
@@ -156,7 +167,9 @@ def seconds(design, recipe, parameters, steps):
         else:
             step = .005 + recipe["rows"] * (1.35e-4 + 1e-5 * recipe.get("columns", COLUMNS))
     elif design.data == SERIES:
-        work = parameters * recipe["batch"] * recipe["context"]
+        context = min(recipe["context"], PIECES * design.values["patch"]) if scratch \
+            else recipe["context"]
+        work = parameters * recipe["batch"] * context
         step = .007 + 7.4e-14 * work if scratch else .018 + 2.1e-14 * work
     else:
         work = _pixels(design, recipe)
