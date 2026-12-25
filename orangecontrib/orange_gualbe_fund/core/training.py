@@ -62,7 +62,6 @@ class Points:
 
     def __init__(self, folder):
         self.folder = folder
-        os.makedirs(folder, exist_ok=True)
 
     def _path(self, name):
         return os.path.join(self.folder, name)
@@ -70,6 +69,7 @@ class Points:
     def write(self, name, arrays, state):
         """Las matrices y después su ficha, con la huella: sin ficha, no hay punto."""
         path, partial = self._path(name + ".safetensors"), self._path(".tmp-" + name)
+        os.makedirs(self.folder, exist_ok=True)      # aquí: leer no debe crear nada
         try:
             with open(partial, "wb") as f:
                 size = safetensors.write(f, arrays)
@@ -359,7 +359,10 @@ class Trainings:
 
 
 def _names(folder):
-    return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    try:
+        return sorted(os.listdir(folder))
+    except (FileNotFoundError, NotADirectoryError):  # otro hilo puede estar borrándola
+        return []
 
 
 def _stat(path):

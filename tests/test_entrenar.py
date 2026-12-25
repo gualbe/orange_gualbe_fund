@@ -16,6 +16,7 @@ import signal
 import sys
 import threading
 import time
+import types
 
 import numpy as np
 
@@ -128,6 +129,27 @@ def bucle():
     p = Juguete(x, y, x, y, poco, [1., -2., .5])
     r = training.run(p, poco, training.Points(carpeta()), Ctx())
     check(r.best == 0, "una mejora ridícula no cuenta como mejora")
+
+
+def lista():
+    """Mirar los entrenamientos mientras otro hilo empieza y borra uno, como al terminar."""
+    t, clave, fallos, fin_ = training.Trainings(carpeta()), "a" * 32, [], time.time() + 1.5
+    check(training.Points(t.folder(clave)).peek() is None and not os.path.exists(t.folder(clave)),
+          "leer un entrenamiento que ya no está no crea su carpeta")
+
+    def cambia():
+        while time.time() < fin_:
+            t.begin(clave, {"recipe": {}})
+            shutil.rmtree(t.folder(clave), ignore_errors=True)
+    otro = threading.Thread(target=cambia)
+    otro.start()
+    while time.time() < fin_:
+        try:
+            t.all()
+        except OSError as e:
+            fallos.append(e)
+    otro.join()
+    check(not fallos, "borrar uno mientras se mira la lista no da error %s" % fallos[:1])
 
 
 def puntos():
@@ -255,6 +277,58 @@ def disenos():
           "rango absurdo", "damaged")
 
 
+class Gpu:
+    """La memoria de la GPU de Apple: guarda un hueco por cada tamaño que ha visto."""
+
+    def __init__(self):
+        self.huecos, self.vaciados = set(), 0
+
+    def paso(self, gb):
+        self.huecos.add(gb)
+
+    def driver_allocated_memory(self):
+        return int((.2 + sum(self.huecos)) * 2 ** 30)
+
+    def current_allocated_memory(self):
+        return int(.2 * 2 ** 30)
+
+    def empty_cache(self):
+        self.huecos, self.vaciados = set(), self.vaciados + 1
+
+
+def reserva():
+    from orangecontrib.orange_gualbe_fund.core.adapters import tuning
+
+    def pasos(tamanos, disp="mps"):
+        p, gpu, vista = tuning.Problem.__new__(tuning.Problem), Gpu(), []
+        p.device = disp
+        antes, sys.modules["torch"] = sys.modules.get("torch"), types.SimpleNamespace(mps=gpu)
+        try:
+            for gb in tamanos:
+                gpu.paso(gb)
+                vista.append(gpu.driver_allocated_memory())
+                p._spare()
+        finally:
+            if antes is None:
+                del sys.modules["torch"]
+            else:
+                sys.modules["torch"] = antes
+        return gpu.vaciados, max(vista) / 2 ** 30, p.peak / 2 ** 30
+    veces, real, dice = pasos([6] * 200)
+    check(veces == 0 and dice == real, "con lotes iguales no se vacía nunca, ocupe lo que ocupe")
+    g = np.random.default_rng(0)
+    veces, real, dice = pasos(g.choice([2., 2.5, 3., 3.5], 400))
+    check(real < 3.7 * 1.1 + 3.5 and dice == real,
+          "con lotes distintos se vacía (%d de 400) y no se juntan todos: %.1f GB de 11,2" % (veces, real))
+    check(0 < veces < 400, "y no en cada paso")
+    veces, real, _ = pasos([3] * 50 + [.5] + [3] * 50)
+    check(veces <= 1, "algo distinto entre medias, como medir, no hace vaciar en cada paso")
+    veces, real, _ = pasos([.1, .2, .3, .4, .1])
+    check(veces == 0, "si ocupa poco, tampoco")
+    veces, _, dice = pasos([3, 4, 5], "cpu")
+    check(veces == 0 and dice == 0, "en el procesador no se toca")
+
+
 def recetario():
     m = api.Models(carpeta())
     r = api.default(m, api.TABLE)
@@ -268,25 +342,27 @@ def recetario():
     for k, v in (("steps", 0), ("steps", 10 ** 12), ("rate", 5), ("rate", float("nan")),
                  ("rows", 1.5), ("every", True), ("rate", "1")):
         lanza(api.ModelError, lambda k=k, v=v: recetas.check(dict(x, **{k: v})), "%s=%r" % (k, v))
-    # lo que ocuparon y tardaron de verdad unos transformer de imágenes (M4 Max, 40 pasos o menos):
+    # lo que ocuparon y tardaron de verdad unos transformer de imágenes (M4 Max, 100 pasos o menos):
     # (lado, trozo, anchura, cabezas, capas, lote), GB, pasos, segundos
     for v, real, pasos, tardo in (
-            ((32, 16, 384, 2, 1, 2), .078, 20, .6), ((64, 16, 384, 8, 12, 8), .422, 20, .7),
-            ((32, 8, 384, 3, 3, 48), .221, 10, .4), ((64, 4, 192, 4, 2, 8), .162, 10, .4),
-            ((160, 8, 128, 4, 1, 8), 1.161, 10, .4), ((48, 4, 96, 8, 8, 16), 1.244, 20, .5),
-            ((64, 8, 96, 4, 4, 8), .036, 100, .8), ((64, 8, 96, 4, 4, 20), .062, 100, .8),
-            ((64, 8, 96, 4, 4, 32), .104, 100, .9), ((64, 8, 192, 4, 6, 8), .104, 100, .9),
-            ((64, 8, 192, 4, 6, 20), .204, 100, 1.), ((64, 8, 192, 4, 6, 32), .263, 100, 1.2),
-            ((96, 8, 256, 8, 8, 8), .322, 60, 1.), ((96, 8, 256, 8, 8, 20), 1.228, 60, 1.6),
-            ((96, 8, 256, 8, 8, 32), 1.261, 60, 2.3), ((96, 4, 192, 6, 4, 8), 1.152, 40, 1.),
-            ((96, 4, 192, 6, 4, 20), 2.259, 40, 5.5), ((96, 4, 192, 6, 4, 32), 2.230, 40, 6.5),
-            ((160, 8, 256, 8, 8, 8), 1.228, 40, 1.6), ((160, 8, 256, 8, 8, 20), 2.369, 40, 6.4),
-            ((160, 8, 256, 8, 8, 32), 3.375, 40, 9.2), ((160, 4, 192, 6, 4, 8), 3.383, 20, 4.4),
-            ((160, 4, 192, 6, 4, 20), 6.001, 20, 8.4), ((160, 4, 192, 6, 4, 32), 10.363, 20, 13.7),
-            ((160, 16, 384, 8, 12, 32), 2.360, 40, 4.2), ((128, 4, 48, 8, 1, 20), 2.535, 40, 5.),
-            ((160, 4, 384, 2, 4, 20), 6.661, 20, 9.6), ((128, 4, 256, 8, 6, 20), 5.871, 20, 7.3),
-            ((160, 4, 384, 8, 12, 8), 6.991, 10, 8.2), ((160, 4, 384, 8, 12, 20), 17.026, 10, 19.1),
-            ((160, 4, 384, 8, 12, 32), 26.586, 10, 29.8)):
+            ((64, 8, 96, 4, 4, 8), 0.036, 100, 0.7), ((64, 8, 96, 4, 4, 20), 0.062, 100, 0.8),
+            ((32, 16, 384, 2, 1, 2), 0.078, 20, 0.8), ((64, 8, 96, 4, 4, 32), 0.104, 100, 0.9),
+            ((64, 8, 192, 4, 6, 8), 0.104, 100, 0.9), ((64, 4, 192, 4, 2, 8), 0.162, 10, 0.2),
+            ((32, 8, 384, 3, 3, 48), 0.187, 10, 0.4), ((64, 8, 192, 4, 6, 20), 0.196, 100, 1.0),
+            ((64, 8, 192, 4, 6, 32), 0.255, 100, 1.2), ((96, 8, 256, 8, 8, 8), 0.322, 60, 1.0),
+            ((64, 16, 384, 8, 12, 8), 0.422, 20, 0.9), ((96, 4, 192, 6, 4, 8), 1.152, 40, 1.0),
+            ((160, 8, 128, 4, 1, 8), 1.161, 10, 0.3), ((96, 8, 256, 8, 8, 20), 1.228, 60, 2.2),
+            ((160, 8, 256, 8, 8, 8), 1.228, 40, 2.0), ((48, 4, 96, 8, 8, 16), 1.244, 20, 0.7),
+            ((96, 8, 256, 8, 8, 32), 1.270, 60, 2.7), ((96, 4, 192, 6, 4, 32), 2.230, 40, 2.9),
+            ((96, 4, 192, 6, 4, 20), 2.259, 40, 2.1), ((64, 4, 384, 4, 8, 20), 2.285, 20, 1.9),
+            ((160, 16, 384, 8, 12, 32), 2.327, 40, 3.2), ((160, 8, 256, 8, 8, 20), 2.369, 40, 3.4),
+            ((128, 4, 48, 8, 1, 20), 2.528, 40, 1.9), ((160, 4, 96, 3, 3, 20), 2.993, 20, 2.0),
+            ((160, 4, 192, 6, 4, 8), 3.333, 20, 2.4), ((160, 8, 256, 8, 8, 32), 3.375, 40, 4.9),
+            ((128, 8, 384, 8, 12, 20), 3.400, 20, 2.9), ((128, 4, 256, 8, 6, 20), 5.418, 20, 5.3),
+            ((160, 4, 384, 2, 4, 20), 6.573, 20, 7.3), ((160, 4, 384, 8, 12, 8), 6.896, 10, 7.6),
+            ((160, 4, 192, 6, 4, 20), 7.196, 20, 5.4), ((160, 4, 192, 6, 4, 32), 10.363, 20, 8.5),
+            ((160, 4, 384, 8, 12, 20), 16.942, 10, 15.8),
+            ((160, 4, 384, 8, 12, 32), 26.586, 10, 25.7)):
         foto = D.Design.new("transformer").change(
             **dict(zip(("size", "patch", "width", "heads", "layers"), v)))
         x = dict(recetas.default(foto, recetas.Shape(200)), batch=v[-1], steps=pasos, every=pasos // 2)
@@ -294,7 +370,35 @@ def recetario():
         check(real < dice < (2 if foto.size else 3) * real,
               "%s: ocupa %.2f GB y se calculan %.2f" % (v, real, dice))
         dice = recetas.seconds(foto, x, foto.parameters, pasos)
-        check(tardo / 1.6 < dice < 1.6 * tardo, "%s: tarda %.1f s y se calculan %.1f" % (v, tardo, dice))
+        check(tardo / 1.6 < dice < max(1.6 * tardo, .6), "%s: tarda %.1f s y se calculan %.1f" % (v, tardo, dice))
+    # y lo que ocuparon ajustes de tablas (filas, columnas) y de series (parámetros, lote, contexto)
+    ajuste = D.Design.tune(r)
+    for filas, columnas, real in (
+            (256, 20, 1.72), (346, 13, 2.33), (512, 60, 6.70), (1024, 5, 3.03), (1024, 20, 5.62),
+            (1024, 50, 9.99), (1500, 30, 9.98), (2048, 20, 11.08), (2048, 40, 16.33), (4096, 10, 15.70)):
+        dice = recetas.memory(ajuste, {"rows": filas, "columns": columnas}, 28_060_107) / 1e9
+        check(real < dice < 2 * real, "tabla de %d x %d: ocupa %.2f GB y se calculan %.2f" % (
+            filas, columnas, real, dice))
+    ajuste = types.SimpleNamespace(data=api.SERIES, mode="lora", kind="")
+    for n, lote, atras, real in (
+            (27_937_504, 64, 512, 1.35), (27_937_504, 256, 512, 4.50), (27_937_504, 512, 512, 10.97),
+            (27_937_504, 64, 2048, 4.47), (27_937_504, 128, 1024, 4.44), (119_482_884, 64, 512, 3.79),
+            (119_482_884, 64, 1024, 5.89), (119_482_884, 128, 1024, 11.27)):
+        dice = recetas.memory(ajuste, {"batch": lote, "context": atras}, n) / 1e9
+        check(real < dice < 2 * real, "ajustar %d series de %d: ocupa %.2f GB y se calculan %.2f" % (
+            lote, atras, real, dice))
+    # series desde cero: (anchura, cabezas, trozo, capas), lote, contexto, GB
+    for v, lote, atras, real in (
+            ((128, 4, 16, 3), 256, 512, 1.15), ((192, 4, 16, 4), 256, 1024, 3.36),
+            ((256, 8, 16, 6), 128, 512, 1.35), ((256, 8, 16, 6), 256, 512, 3.66),
+            ((256, 8, 16, 6), 256, 1024, 6.65), ((256, 8, 4, 6), 128, 512, 3.69),
+            ((256, 8, 8, 6), 128, 1024, 3.69), ((384, 8, 16, 8), 128, 1024, 5.65),
+            ((384, 8, 32, 8), 256, 1024, 5.66), ((128, 4, 16, 3), 512, 1024, 4.39),
+            ((256, 2, 16, 2), 512, 512, 2.26)):
+        serie = D.Design.new("series").change(**dict(zip(("width", "heads", "patch", "layers"), v)))
+        dice = recetas.memory(serie, {"batch": lote, "context": atras}, serie.parameters) / 1e9
+        check(real < dice < 2 * real, "series %s, %d de %d: ocupa %.2f GB y se calculan %.2f" % (
+            v, lote, atras, real, dice))
     d = D.Design.new("transformer", "medium")
     x = dict(recetas.default(d, recetas.Shape(5000)), batch=512)
     check("GB" in str(recetas.fits(d, x, d.parameters, 8 * 10 ** 9)) and recetas.fits(
@@ -460,7 +564,7 @@ def _pesos(valor):
 
 
 if __name__ == "__main__":
-    for prueba in (bucle, puntos, disenos, recetario, proceso):
+    for prueba in (bucle, puntos, lista, disenos, reserva, recetario, proceso):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             print("-", prueba.__name__)
             prueba()

@@ -206,6 +206,7 @@ class Problem:
     ``measure``."""
     starts_trained = True         # parte de un modelo que ya sabe
     peak = 0                      # bytes de la GPU en el paso que más ha usado
+    _need, _last, _fresh = 0, 0, True        # lo de un paso solo, lo del anterior, recién vaciada
 
     def __init__(self, net, names, recipe, device, buffers=False):
         import torch
@@ -256,13 +257,19 @@ class Problem:
         return value
 
     def _spare(self):
-        """En la GPU de Apple, PyTorch guarda una reserva por cada tamaño de lote que ha visto:
-        se le quita cuando es más de lo que está usando."""
+        """En la GPU de Apple, PyTorch guarda una reserva por cada tamaño de lote que ha visto. Se
+        vacía si ha crecido en este paso y ya es más de lo que necesita uno solo, que se sabe por
+        el primero después de vaciarla. Con lotes iguales no crece: vaciarla entonces no ahorra
+        nada, y volver a pedirla en cada paso cuesta más que las cuentas."""
         import torch
         if self.device == "mps":
-            held, used = torch.mps.driver_allocated_memory(), torch.mps.current_allocated_memory()
+            held = torch.mps.driver_allocated_memory()
             self.peak = max(self.peak, held)
-            if held > 2 ** 31 and held > 3 * used:
+            if self._fresh:
+                self._need = max(self._need, held)
+            self._fresh = held > 2 ** 31 and held > self._last and held > 1.1 * self._need
+            self._last = held
+            if self._fresh:
                 torch.mps.empty_cache()
 
     # -- estado: todo como matrices, sin pickle ------------------------------------------

@@ -16,7 +16,7 @@ tiempos, que entonces se estorban):
 ``usar``                     la versión, en Learner, Test & Score, Evaluation, zip y borrado
 ``raros``                    disco lleno, imágenes rotas y más clases de las que admite
 
-Casos: ``<datos>/<modo>[/tamaño o red]``. Datos: ``corazon``, ``casas``, ``series``, ``digitos`` y
+Casos: ``<datos>/<modo>[/tamaño, red o "grande"]``. Datos: ``corazon``, ``casas``, ``series``, ``digitos`` y
 ``nada``. Modos: ``lora``, ``last`` y ``scratch``.
 """
 import os
@@ -54,7 +54,9 @@ TODO = ["formulas", "medir:corazon/lora", "medir:corazon/last", "medir:casas/lor
         "medir:digitos/scratch", "medir:digitos/scratch/transformer"] + [
             "cortar:%s:%s" % (c, d) for d in ("cpu", "gpu") for c in (
                 "corazon/lora", "casas/last", "series/lora", "digitos/lora", "corazon/scratch",
-                "series/scratch", "digitos/scratch")] + ["usar", "raros"]
+                "series/scratch", "digitos/scratch")] + [
+                "cortar:%s:gpu" % c for c in ("digitos/scratch/transformer/grande", "casas/scratch",
+                                              "casas/lora")] + ["usar", "raros"]
 
 
 # -- datos y entrenamientos ------------------------------------------------------------------
@@ -92,6 +94,8 @@ def prepara(caso, disp="auto", **receta):
         red = next((x for x in mas if x in api.KINDS), "convolution" if kind == "image" else kind)
         d = Design.new(red, next((x for x in mas if x in api.SIZES), "mini"),
                        api.REGRESSION if datos == "casas" else "")
+        if "grande" in mas:                          # pasa de los 2 GB de reserva en la GPU
+            d = d.change(size=160, patch=8, width=256, heads=8, layers=8)
     else:
         clave = next((x for x in mas if x), BASES[kind])
         d = Design.tune(ModelRef.of_entry(M.catalog.get(clave)), modo)

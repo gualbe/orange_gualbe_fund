@@ -106,6 +106,15 @@ def _pieces(design, recipe):
         2 ** 30 if biggest > 9e6 else 0)
 
 
+def _strands(design, recipe):
+    """Series desde cero: ``(guardar cada capa, comparar unas series con otras)``, en bytes. Cada
+    serie se compara con las demás del lote: con el doble de series, eso ocupa 4 veces más."""
+    v, batch = design.values, recipe["batch"]
+    many = recipe["context"] / v["patch"] + 1
+    return (4 * batch * many * v["width"] * v["layers"],
+            4 * batch ** 2 * many * v["heads"] * v["layers"])
+
+
 def memory(design, recipe, parameters):
     """Bytes de la GPU que hacen falta, por lo alto.
 
@@ -113,20 +122,26 @@ def memory(design, recipe, parameters):
     datos. Los números salen de medir entrenamientos de todos los tipos y tamaños en un Apple M4
     Max: crecen con los pesos y con lo que se calcula en cada paso.
     """
+    part = .3 if design.mode == LAST else 1          # casi todo el modelo solo se usa, no aprende
     if design.data == TABLE:
         work = _cells(design, recipe)
         if design.mode == SCRATCH:
             v = design.values
             work *= 50 * v["width"] * (v["columns"] + v["rows"] + v["context"])
-        else:
-            work *= 1.7e5
-    elif design.data == SERIES:
-        work = recipe["batch"] * recipe["context"] * 1.5e4
-    elif design.kind == "transformer":
+        else:                                        # cada fila se compara con las demás
+            work = 1.45e5 * (work + 4 * recipe["rows"]) + 600 * recipe["rows"] ** 2
+        return int(1.75e9 + 16 * parameters + part * work)
+    if design.data == SERIES:
+        if design.mode == SCRATCH:
+            layers, mutual = _strands(design, recipe)
+            return int(5e8 + 16 * parameters + 43 * layers + 4 * mutual)
+        size, work = parameters / 2.8e7, recipe["batch"] * recipe["context"]
+        work = 2.9e4 * work * size ** .7 + 22 * work * recipe["batch"] * size ** .5
+        return int(7e8 + 16 * parameters + part * work)
+    if design.kind == "transformer":
         compare, layers, heap = _pieces(design, recipe)
         return int(2e7 + 16 * parameters + 3 * compare + 28 * layers + heap)
-    else:
-        work = _pixels(design, recipe) * (900 if design.mode == SCRATCH else 1500)
+    work = _pixels(design, recipe) * (900 if design.mode == SCRATCH else 1500)
     return int(1.2e9 + 16 * parameters + work)
 
 
@@ -142,19 +157,18 @@ def seconds(design, recipe, parameters, steps):
             step = .005 + recipe["rows"] * (1.35e-4 + 1e-5 * recipe.get("columns", COLUMNS))
     elif design.data == SERIES:
         work = parameters * recipe["batch"] * recipe["context"]
-        step = .007 + 7.4e-14 * work if scratch else .018 + 1.7e-14 * work
+        step = .007 + 7.4e-14 * work if scratch else .018 + 2.1e-14 * work
     else:
         work = _pixels(design, recipe)
         if design.kind == "convolution":
             step = .001 + 4e-8 * work
         elif scratch:
-            start, (compare, layers, heap) = .5, _pieces(design, recipe)
-            used = 2 * compare + 25 * layers + heap
-            step = .003 + (5.5e-14 * design.values["width"] + 7.7e-10) * layers
-            if used > 2 ** 31:                       # reservar y soltar tanta memoria también cuesta
-                step += 3.1e-11 * used
+            v, (compare, layers, _) = design.values, _pieces(design, recipe)
+            start = .45
+            step = .0023 + (1.43e-12 * v["width"] + 3.1e-10) * layers + (
+                2.6e-11 * compare * v["layers"])
         else:
-            step = 6.1e-15 * parameters * work
+            start, step = 1.5, .008 + 3.4e-15 * parameters * work
     if design.mode == LAST:
         step /= 2
     return start + step * (steps + 3 * steps / recipe["every"])
