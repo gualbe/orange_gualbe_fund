@@ -25,11 +25,15 @@ class Timm(ImageAdapter):
 
     @staticmethod
     def _net(config):
+        """La red sin sus pesos. Como hace timm, los argumentos del modelo mandan sobre lo demás; lo
+        que no es de la red (de dónde leer pesos, por ejemplo) no se le pasa."""
+        import inspect
         import timm
+        args = {"num_classes": config.get("num_classes", 0), **(config.get("model_args") or {})}
+        for name in inspect.signature(timm.create_model).parameters:
+            args.pop(name, None)
         return timm.create_model(config["architecture"], pretrained=False,
-                                 num_classes=config.get("num_classes", 0),
-                                 pretrained_cfg_overlay=config.get("pretrained_cfg"),
-                                 **(config.get("model_args") or {}))
+                                 pretrained_cfg_overlay=config.get("pretrained_cfg"), **args)
 
     @staticmethod
     def _ready(net, device):
