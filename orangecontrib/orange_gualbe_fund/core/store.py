@@ -87,6 +87,20 @@ def new_manifest(name, adapter, tasks, licence, **more):
     return dict(out, **more)
 
 
+def _is_number(value):
+    return type(value) in (int, float) and abs(value) < 1e300      # ni NaN ni infinito
+
+
+def _is_training(t):
+    """Cómo se entrenó una versión: lo que se enseña tiene que tener su forma."""
+    return t is None or (
+        all(type(t[k]) is int and 0 <= t[k] < 1e15 for k in ("best", "step", "gpu_bytes"))
+        and _is_number(t["seconds"]) and isinstance(t["why"], str) and isinstance(t["device"], str)
+        and isinstance(t["history"], list) and len(t["history"]) <= 10_000
+        and all(type(h["step"]) is int and 0 <= h["step"] < 1e15 and all(h[k] is None or _is_number(h[k])
+                                               for k in ("value", "loss")) for h in t["history"]))
+
+
 def check_manifest(m):
     """Comprueba la forma de un manifiesto, venga del disco o de un zip."""
     try:
@@ -104,7 +118,9 @@ def check_manifest(m):
               and isinstance(m["adapter"], str) and isinstance(m["options"], dict)
               and isinstance(m["tasks"], list) and isinstance(m["metrics"], list)
               and isinstance(m["forbids"], list) and isinstance(m["notes"], str)
-              and isinstance(m["files"], dict) and m["files"])
+              and isinstance(m["files"], dict) and m["files"]
+              and isinstance(m["recipe"], dict) and isinstance(m["data"], (dict, type(None)))
+              and _is_training(m.setdefault("training", None)))    # las de antes no lo llevan
         for name, f in m["files"].items() if ok else ():
             check_file_name(name)
             ok = ok and _SHA.match(f["sha256"]) and type(f["size"]) is int and f["size"] >= 0

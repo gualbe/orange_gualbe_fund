@@ -23,8 +23,8 @@ from ..core.cancel import Cancelled
 from ..i18n import msg_text, say, tr
 from ..runtime import models
 from ._base import FundWidget, progress_of
-from ._common import (GREEN, GREY, ORANGE, RED, Bar, Column, Note, NoteArea, RowsTable, boolean, esc,
-                      num, number, one_of, plot, sanitize_settings, size, text)
+from ._common import (GREEN, GREY, ORANGE, RED, Bar, Column, Note, NoteArea, RowsTable, SideArea,
+                      boolean, esc, num, number, one_of, plot, sanitize_settings, size, text)
 from ._evaluationview import day, report_html, show
 from ._model import ModelBox
 from ._ready import ReadyBox
@@ -281,15 +281,24 @@ class OWModelTrainer(FundWidget):
         lay.addWidget(self.chart_frame, 1)
         lay.addStretch()                            # sin curva todavía, la nota queda arriba
         self.tabs.addTab(page, "")
-        self.result_note, scroll = Note(), QScrollArea()
+        # solo la tabla se desplaza de lado: lo que se dice de ella se ajusta a lo que se ve
+        self.verdict, self.result_note, self.remarks = Note(), Note(), Note()
+        self.result_area = SideArea(self.result_note)
+        page, scroll = QWidget(), QScrollArea()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(6, 6, 14, 6)
+        lay.setSpacing(16)
+        for note, w in ((self.verdict, self.verdict), (self.result_note, self.result_area),
+                        (self.remarks, self.remarks)):
+            note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+            lay.addWidget(w)
+        lay.addStretch()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-        scroll.setWidget(self.result_note)
-        for w in (scroll.viewport(), self.result_note):
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(page)
+        for w in (scroll.viewport(), page):
             w.setAutoFillBackground(False)
-        self.result_note.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.result_note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        self.result_note.setContentsMargins(6, 6, 14, 0)
         self.tabs.addTab(scroll, "")
         page = QWidget()
         lay = QVBoxLayout(page)
@@ -909,27 +918,36 @@ class OWModelTrainer(FundWidget):
                        "the new model will not be measured.", num(learn, 0), num(check, 0))
         return say(key, num(learn, 0), num(check, 0), num(apart, 0))
 
+    def result_text(self):
+        return "<br><br>".join(v for v in (self.verdict.text(), self.result_note.text(),
+                                           self.remarks.text()) if v)
+
     def _show_result(self):
-        lines = []
+        verdict, figures, lines = "", "", []
         if self.result is not None:
-            lines = result_html(self.result, self.design().mode == api.SCRATCH)
+            verdict, figures, *lines = result_html(self.result, self.design().mode == api.SCRATCH)
             lines += ["<span style='color:%s'>%s</span>" % (ORANGE, esc(msg_text(n)))
                       for n in self.result.outcome().notes]
         elif self.old is not None:
             reports = evaluations.read(self.old)
-            lines = [report_html(r) for r in reversed(reports[-5:])]
+            figures = "<br><br>".join(report_html(r) for r in reversed(reports[-5:]))
         if self.old is not None and self.old["training"]:
             lines.append(esc(facts(self.old["training"])))
-        if self.old is not None and (self.result is not None or lines):
+        if self.old is not None and (self.result is not None or figures or lines):
             lines.append("<span style='color:%s'>%s</span>" % (GREY, esc(tr(
                 "The new version is a draft in Model Registry, with this measure saved."
                 if evaluations.measured(self.old) else
                 "The new version is a draft in Model Registry, without any measure yet."))))
-        if not lines:
+        if not (verdict or figures or lines):
             lines = [esc(tr("When it finishes, here you will see the trained model next to the "
                             "original one and to simple references, measured with rows that none of "
                             "them has seen."))]
-        show(self.result_note, "<br><br>".join(v for v in lines if v))
+        self.verdict.setText(verdict)
+        show(self.result_note, figures)
+        self.remarks.setText("<br><br>".join(v for v in lines if v))
+        self.verdict.setVisible(bool(verdict))
+        self.result_area.setVisible(bool(figures))
+        self.result_area.updateGeometry()
 
     def _jobs(self):
         return api.Trainings(models().store.root).all()
@@ -1038,7 +1056,7 @@ class OWModelTrainer(FundWidget):
             self.report_plot(tr("Training"), self.chart.getPlotItem())
         if self.old is not None:
             self.report_name(tr("Result"))
-            self.report_raw(self.result_note.text())
+            self.report_raw(self.result_text())
 
 
 # -- lo guardado, comprobado ----------------------------------------------------------------------

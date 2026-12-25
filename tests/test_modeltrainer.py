@@ -109,8 +109,18 @@ def completo():
           and w.old["state"] == api.DRAFT and w.old["kind"] == api.OWN, "sale una versión propia")
     check(len(sale["history"]) > 3 and sale["history"].domain["Validation error"] is not None,
           "y su curva")
-    check(w.tabs.currentIndex() == mt.RESULT and "TabICLv2" in w.result_note.text()
-          and "has not seen" in w.result_note.text(), "enseña el resultado junto al original")
+    check(w.tabs.currentIndex() == mt.RESULT and "TabICLv2" in w.result_text()
+          and "has not seen" in w.result_text(), "enseña el resultado junto al original")
+    antes = w.size()
+    w.resize(700, 480)
+    _qt.eventos(20)
+    ancho = w.tabs.widget(mt.RESULT).viewport().width()
+    check(max(n.width() for n in (w.verdict, w.remarks, w.result_area)) <= ancho
+          and w.result_note.width() >= w.result_note.minimumWidth() and w.verdict.text()
+          and w.result_note.height() >= w.result_note.heightForWidth(w.result_note.width())
+          and w.result_area.viewport().height() >= w.result_note.height()
+          and "has not seen" in w.remarks.text(), "en estrecho, solo la tabla se desplaza de lado")
+    w.resize(antes)
     informes = evaluations.read(m.store.get(r.version))
     check(len(informes) == 1 and informes[0].fair and informes[0].reference_metrics,
           "la medida queda guardada, con su referencia")
@@ -336,7 +346,7 @@ def tipos():
           and not w.apart_spin.isVisibleTo(w), "desde cero, sin datos")
     entrena(w)
     check(sale["model"] is not None and w.result is None and not w.go_button.isEnabled()
-          and "without any measure" in w.result_note.text(), "sale sin medir, y se dice")
+          and "without any measure" in w.result_text(), "sale sin medir, y se dice")
     pon(w, tabla(), design=Design.tune(ref(m, "tabiclv2"), api.LAST, name="El mío"))
     check(w.design().name == "El mío" and not w.design_note.isHidden() and w.model_box.isHidden()
           and w.own_row.isHidden(), "un diseño conectado manda")
@@ -373,7 +383,7 @@ def avisos():
     w, sale = abre(tabla())
     entrena(w)
     check(sale["model"] is not None and (_qt.mensajes(w) or "could not be measured"
-          in w.result_note.text()), "si falla la medida, la versión no se pierde")
+          in w.result_text()), "si falla la medida, la versión no se pierde")
     nada.client.falla = None
     if w.go_button.isEnabled():
         entrena(w)

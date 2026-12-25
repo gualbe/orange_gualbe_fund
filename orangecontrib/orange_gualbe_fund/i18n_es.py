@@ -980,4 +980,14 @@ ES = {
     "up to {}": "hasta {}",
     "about {}, with {} steps": "unos {}, con {} pasos",
     "{}, of which only a few learn": "{}, y solo aprenden unos pocos",
+    # - ficha de un entrenamiento -
+    "Weight decay": "Freno de los pesos",
+    "Horizon": "Horizonte",
+    "Columns": "Columnas",
+    "Classes": "Clases",
+    "To decide when to stop": "Para decidir cuándo parar",
+    "Set aside": "Apartado",
+    "Size of each piece": "Tamaño del trozo",
+    "To learn from": "Para aprender",
+    "Error": "Error",
 }

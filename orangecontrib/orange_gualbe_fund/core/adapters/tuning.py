@@ -187,6 +187,20 @@ def seeded(seed, step, part=0):
     return np.random.default_rng([seed, step, part])
 
 
+def _repeatable(table):
+    """Una tabla de vectores que, al aprender, da siempre lo mismo.
+
+    En la GPU de Apple, el gradiente de ``Embedding`` suma en paralelo sobre la misma posición y
+    cambia en el último decimal de una vez a otra. En miles de pasos eso acaba en otro modelo.
+    Como producto de matrices, el resultado es el mismo y no cambia.
+    """
+    from torch.nn.functional import one_hot
+    if table.padding_idx is None and table.max_norm is None and not table.sparse \
+            and table.num_embeddings <= 4096:
+        table.forward = lambda ids: one_hot(ids.long(), table.num_embeddings).to(
+            table.weight.dtype) @ table.weight
+
+
 class Problem:
     """Un entrenamiento con PyTorch, para ``training.run``. Quien hereda pone ``loss`` y
     ``measure``."""
@@ -206,6 +220,9 @@ class Problem:
         self.buffers = dict(net.named_buffers()) if buffers else {}
         saved = net.state_dict()
         self.buffers = {n: b for n, b in self.buffers.items() if n in saved}
+        for module in net.modules():
+            if type(module) is torch.nn.Embedding and module.weight.requires_grad:
+                _repeatable(module)
         flat = [p for p in self.params.values() if p.ndim < 2]
         self.optimizer = torch.optim.AdamW(
             [{"params": [p for p in self.params.values() if p.ndim >= 2],

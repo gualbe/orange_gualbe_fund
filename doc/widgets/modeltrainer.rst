@@ -89,7 +89,7 @@ Model Trainer
    importa. Cuando la validación deja de mejorar, el entrenamiento para y se queda con el mejor
    punto. El tiempo que queda se calcula con los pasos que ya se han dado.
 
-   **Pausar y seguir.** *Pausar* guarda el punto y para. Si cierras Orange, o se va la luz, sigue
+   **Pausar y seguir.** *Pausa* guarda el punto y para. Si cierras Orange, o se va la luz, sigue
    desde el último punto guardado, como mucho un minuto antes. El resultado es el mismo que sin
    parar: idéntico en el procesador y, en la tarjeta gráfica, salvo lo que cambia al repetirlo. Para
    seguir hay que usar los mismos datos y ajustes; si los cambias es otro entrenamiento, y el que está

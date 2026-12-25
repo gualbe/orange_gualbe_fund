@@ -8,10 +8,11 @@ from AnyQt.QtCore import Qt
 from AnyQt.QtGui import QColor
 
 from .. import api
-from ..core import training
+from ..core import recipe, training
 from ..i18n import msg_text, say, tr
 from ._common import BLUE, GREEN, GREY, ORANGE, RED, dots, esc, num, seconds, size
 from ._evaluationview import device_name, figures, metric_text, metric_title, p_text, who
+from ._shared import TASK_LABELS
 
 MODE_LABELS = {api.LORA: "Small adjustments (LoRA)", api.LAST: "Only the output",
                api.SCRATCH: "From scratch"}
@@ -21,12 +22,40 @@ WHY = {training.STEPS: "It has done all its steps.",
        training.ASKED: "You have finished it before its last step."}
 
 
-def draw(p, history, best=None, steps=None):
-    """La curva: lo que se equivoca al aprender y, en color, con los datos de validación."""
+# cómo se llama en la ficha de una versión lo que guarda su receta, y lo que no dice nada
+NAMES = {**recipe.NAMES, "decay": "Weight decay", "rank": "Size of the adjustments",
+         "horizon": "Horizon", "columns": "Columns", "classes": "Classes", "series": "Series",
+         "validation": "To decide when to stop", "apart": "Set aside", "mode": "How it is trained",
+         "design.kind": "Template", "design.task": "Task", "design.values.width": "Width",
+         "design.values.heads": "Attention heads", "design.values.layers": "Layers",
+         "design.values.columns": "Within each column", "design.values.rows": "Within each row",
+         "design.values.context": "Between rows", "design.values.blocks": "Blocks per stage",
+         "design.values.size": "Image side", "design.values.patch": "Size of each piece"}
+DATA_NAMES = {"rows": "To learn from", "steps": "To learn from"}
+SILENT = {"key", "seed", "design.format", "design.mode", "design.rank"}
+
+
+def name_of(group, key):
+    """El nombre de un dato de la receta o de los datos; si no se conoce, el que tenga."""
+    found = (DATA_NAMES.get(key) if group == "Data it learnt from" else None) or NAMES.get(key)
+    return tr(found) if found else key
+
+
+def value_of(key, value):
+    """Los valores que son una palabra del código, dichos; los demás, ``None``."""
+    found = {"mode": MODE_LABELS, "design.task": TASK_LABELS,
+             "design.kind": {k: v.name for k, v in api.KINDS.items()}}.get(key, {})
+    found = found.get(value) if isinstance(value, str) else None
+    return tr(found) if found else None
+
+
+def draw(p, history, best=None, steps=None, brief=False):
+    """La curva: lo que se equivoca al aprender y, en color, con los datos de validación.
+    ``brief``: el gráfico es bajo y no cabe el rótulo entero."""
     p.clear()
     rows = [r for r in history if r.get("value") is not None]
     p.setLabel("bottom", tr("Step"))
-    p.setLabel("left", tr("Error (the lower, the better)"))
+    p.setLabel("left", tr("Error" if brief else "Error (the lower, the better)"))
     if not rows:
         p.set_heading("")
         return
@@ -80,13 +109,13 @@ def facts(t):
 
 
 def result_html(result, scratch):
-    """La medida final: si ha merecido la pena, sin adornarlo."""
+    """La medida final, sin adornarla: si ha merecido la pena, la tabla y lo que hay que saber."""
     found, key = result.outcome(), result.outcome().main
     mine = found.row(result.trained)
     if mine is None or not mine.metrics:
         why = msg_text(mine.failure) if mine is not None and mine.failure is not None else ""
         return ["<b><span style='color:%s'>%s</span></b> %s" % (
-            RED, esc(tr("The new model could not be measured.")), esc(why))]
+            RED, esc(tr("The new model could not be measured.")), esc(why)), ""]
     out, verdict = [], None
     if result.before is not None and found.row(result.before.version) is not None:
         verdict = _against(result, found, key, result.before.version, result.gain(), scratch)

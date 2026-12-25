@@ -544,6 +544,41 @@ class NoteArea(QScrollArea):
         self.updateGeometry()
 
 
+class SideArea(QScrollArea):
+    """Una ``Note`` con una tabla ancha: se desplaza de lado y, de alto, ocupa lo que necesita."""
+
+    def __init__(self, note):
+        super().__init__()
+        self.note = note
+        self.setWidget(note)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        policy = QSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+        for w in (self.viewport(), note):
+            w.setAutoFillBackground(False)
+
+    def heightForWidth(self, width):
+        if not self.note.text():
+            return 0
+        least = self.note.minimumWidth()
+        bar = self.horizontalScrollBar().sizeHint().height() if least > width else 0
+        return self.note.heightForWidth(max(width, least)) + bar
+
+    def sizeHint(self):
+        return QSize(NOTE_WIDTH, self.heightForWidth(max(self.width(), 100)))
+
+    def minimumSizeHint(self):
+        return QSize(100, 0)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.updateGeometry()
+
+
 # -- ajustes guardados ----------------------------------------------------------------
 
 def one_of(values):

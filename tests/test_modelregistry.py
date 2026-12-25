@@ -377,6 +377,10 @@ def entrenamientos():
     elige(w, hecha["id"])
     check(not w.curve_frame.isHidden() and len(w.curve.getPlotItem().listDataItems()) >= 2
           and "Best at step 20" in w.details.text(), "la curva de una versión entrenada")
+    ficha = w.details.text()
+    check("Steps = 20" in ficha and "How it is trained = Small adjustments" in ficha
+          and hecha["recipe"]["key"] not in ficha and "design." not in ficha,
+          "la receta, dicha con palabras")
     elige(w, ref(m, "tabiclv2").version)
     check(w.curve_frame.isHidden(), "y una descargada no la tiene")
     lanza(api.StoreError, lambda: m.store.delete(ref(m, "tabiclv2").version),
@@ -402,6 +406,28 @@ def entrenamientos():
     w.really_clean(False, False, [j for j in w.space[3] if not j.running])
     check(not api.Trainings(m.store.root).all() and mide(lambda: w.paused_check.isHidden())
           and m.store.verify(hecha["id"]) == [], "se borra solo eso")
+    _qt.cierra(w)
+
+
+def antiguas():
+    """Las versiones que guardó el add-on antes de saber entrenar no llevan ``training``."""
+    m = usa("tabiclv2")
+    a, _, c = familia(m)
+    carpeta_ = os.path.join(m.store.root, "versions")
+    for n in os.listdir(carpeta_):
+        with open(os.path.join(carpeta_, n), encoding="utf-8") as f:
+            d = json.load(f)
+        d.pop("training", None)
+        with open(os.path.join(carpeta_, n), "w", encoding="utf-8") as f:
+            json.dump(d, f)
+    check(all(v["training"] is None for v in m.store.versions()), "se leen igual")
+    w, _ = _qt.abre(OWModelRegistry)
+    for v in m.store.versions():
+        elige(w, v["id"])
+        _qt.eventos()
+        check(w.current["id"] == v["id"], "y se enseñan: %s" % v["name"])
+    from orangecontrib.orange_gualbe_fund.core import trainer
+    check(trainer.pace(m, api.TABLE) is None, "y no cuentan para calcular lo que tarda el equipo")
     _qt.cierra(w)
 
 
@@ -443,7 +469,8 @@ def desde_fuera():
 
 
 if __name__ == "__main__":
-    for prueba in (vacio, descargados, propias, ficheros, parar, espacio, entrenamientos, desde_fuera):
+    for prueba in (vacio, descargados, propias, ficheros, parar, espacio, entrenamientos, antiguas,
+                   desde_fuera):
         if len(sys.argv) == 1 or prueba.__name__ in sys.argv[1:]:
             prueba()
     runtime.use(None)

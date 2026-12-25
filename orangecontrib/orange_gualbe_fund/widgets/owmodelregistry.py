@@ -27,12 +27,12 @@ from ..i18n import LocalizedError, localized, msg_text, say, tr
 from ..runtime import models
 from ._base import FundWidget
 from ._common import (BLUE, GREEN, GREY, ORANGE, RED, Bar, Column, Note, RowsTable, boolean, esc,
-                      num, plot, sanitize_settings, size)
+                      num, plot, sanitize_settings, short, size)
 from ._evaluationview import (STATE_LABELS, day, headline, metric_text, metric_title, report_html,
                               standing, show, table)
 from ._ready import Job
 from ._shared import (DATA_LABELS, LIMITED, TASK_LABELS, ask_licence, bus, chip, licence_line)
-from ._trainingview import draw, facts as learnt
+from ._trainingview import SILENT, draw, facts as learnt, name_of, value_of
 
 STATE_COLORS = {api.ACTIVE: GREEN, api.VALIDATED: BLUE, api.DRAFT: ORANGE, api.ARCHIVED: GREY}
 FORBIDS = {"distribution": "sharing it", "distillation": "training other models with what it answers",
@@ -690,7 +690,7 @@ class OWModelRegistry(FundWidget):
         history = ((m or {}).get("training") or {}).get("history")
         self.curve_frame.setVisible(bool(history))
         if history:
-            draw(self.curve, history, m["training"].get("best"))
+            draw(self.curve, history, m["training"].get("best"), brief=True)
         if m is None:
             show(self.details, "")
             self.note_of = None
@@ -737,7 +737,8 @@ class OWModelRegistry(FundWidget):
             lines.append("<span style='color:%s'>%s</span>" % (GREY, esc(tr(
                 "None of your versions comes from it yet."))))
         made = [r for r in lineage.compare(m, m) if r.name == "Seed"
-                or not r.fixed and r.group != "What it does"]
+                or not r.fixed and r.group != "What it does" and r.name not in SILENT
+                and (r.name != "fingerprint" or not m["training"])]
         if made:
             lines.append("<br>".join("<span style='color:%s'>%s:</span> %s" % (
                 GREY, esc(tr(g)), esc(", ".join("%s = %s" % (
@@ -800,7 +801,7 @@ class OWModelRegistry(FundWidget):
 
     @staticmethod
     def _row_name(r):
-        return tr(r.name) if r.fixed else r.name
+        return tr(r.name) if r.fixed else name_of(r.group, r.name)
 
     def _value(self, r, v):
         if v is None:
@@ -818,10 +819,14 @@ class OWModelRegistry(FundWidget):
                 return forbids_of(v.split(", "))
             if r.name == "Exact commit":
                 return str(v)[:12]
+        else:
+            said = value_of(r.name, v)
+            if said is not None:
+                return said
         if isinstance(v, bool):
             return tr("Yes") if v else tr("No")
         if isinstance(v, float):
-            return "%.6g" % v
+            return short(v)
         text = str(v)
         return text[:12] + "…" if len(text) == 64 and " " not in text else text[:80]
 
@@ -830,6 +835,8 @@ class OWModelRegistry(FundWidget):
         rows, colors, group = [], {}, None
         same = 0
         for r in lineage.compare(a, b):
+            if not r.fixed and r.name in SILENT:
+                continue
             if r.same and self.only_different:
                 same += 1
                 continue

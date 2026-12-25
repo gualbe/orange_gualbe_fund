@@ -131,6 +131,15 @@ for numero in ("NaN", "Infinity", "-Infinity", "1e999"):
     crudo_ = BUENO["manifest.json"].replace(b'"mae": 1.0', b'"mae": ' + numero.encode())
     check(crudo_ != BUENO["manifest.json"], "la medida está")
     prueba("medida que no es un número: " + numero, "damaged", cambia={"manifest.json": crudo_})
+ENTRENO = {"best": 1, "step": 2, "gpu_bytes": 0, "seconds": 1., "why": "x", "device": "cpu",
+           "history": [{"step": 0, "value": 1., "loss": None}]}
+for que, malo in (("otra cosa", 3), ("sin curva", {**ENTRENO, "history": 1}),
+                  ("un paso imposible", {**ENTRENO, "history": [{"step": 10 ** 400, "value": 1,
+                                                                 "loss": 1}]}),
+                  ("tiempo en letras", {**ENTRENO, "seconds": "mucho"}), ("a medias", {"best": 1})):
+    prueba("entrenamiento mal formado: " + que, "damaged",
+           manifiesto=lambda m, malo=malo: m["version"].update(training=malo))
+prueba("receta que no lo es", "damaged", manifiesto=lambda m: m["version"].update(recipe=[1]))
 prueba("texto que no se puede guardar", "damaged", manifiesto=lambda m: m["version"].update(notes="\ud800"))
 prueba("manifiesto que no es JSON", cambia={"manifest.json": b"\xff\xfe"})
 prueba("zip cortado", toca=lambda x: x[:len(x) // 2])
