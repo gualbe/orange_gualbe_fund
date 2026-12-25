@@ -13,7 +13,7 @@ Antes de tocar widgets, ayuda o empaquetado lee
   normalizado como `orange-gualbe-fund`).
 - Categoría: «Foundation Models», color `#C2417C`.
 - Dependencias: `Orange3>=3.32.0`.
-- Repo público (**aún sin crear**) https://github.com/gualbe/orange_gualbe_fund (rama `main`, fuente de
+- Repo público https://github.com/gualbe/orange_gualbe_fund (rama `main`, fuente de
   verdad) · PyPI https://pypi.org/project/orange-gualbe-fund/
 - Ayuda bilingüe, con contenedores `lang-en` y `lang-es`; idioma base, `en`.
 
@@ -33,8 +33,8 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
   señales fijos en inglés; el resto, con `i18n.tr()`.
 - En la 0.1.0, los modelos propios de tablas y series se pueden preentrenar desde cero; los de imágenes parten
   de uno descargado o se entrenan con etiquetas. El preentrenamiento de imágenes sin etiquetas, a la 0.2.0.
-- **Publicar (repo, push, PyPI, release, instalar en las apps, GitHub Pages) exige su permiso expreso, versión
-  a versión. Todavía no lo ha dado para ninguna.**
+- **Publicar (repo, push, PyPI, release, instalar en las apps, GitHub Pages) exige su permiso expreso, versión a
+  versión.** Dado para la 0.1.0 (2026-12-25); para las siguientes hay que volver a pedirlo.
 
 ## Reglas del motor
 
@@ -143,6 +143,8 @@ Cosas que no se ven en el código a la primera:
 - `Result.gain` solo lee: el remuestreo se hace una vez, en `Fitting.measure`, fuera del hilo de la ventana. `scores.single` da
   los mismos números que scikit-learn, en microsegundos; si se toca, `test_ajustar.py remuestreo` los compara.
 - Una red convolucional tiene siempre cuatro etapas: timm no admite menos.
+- El suavizado exponencial prueba también el ciclo del calendario cuando es débil. A esos les cuenta sus valores iniciales
+  como parámetros, cosa que statsmodels no hace: sin contarlos, el AICc ve ciclos en puro ruido (`references._ets`).
 
 ## Widgets
 
@@ -163,11 +165,27 @@ evaluación), `_trainingview.py` (curvas y ficha de un entrenamiento) y `_blocks
 
 ## Workflows de ejemplo
 
-Al menos tres, en `orangecontrib/orange_gualbe_fund/tutorials/` (Help → Example Workflows).
-Se describen en `assets/generar_ejemplos.py` y se generan con el Python de Orange.app.
-`tests/test_ejemplos.py` los abre y contrasta lo que dicen las notas: si cambia un
-widget o sus ajustes, hay que regenerarlos.
-Hay uno provisional (`1-explorar-modelos.ows`); los de verdad son de la fase 5.
+Cinco, en `orangecontrib/orange_gualbe_fund/tutorials/` (Help → Example Workflows), que entre todos usan los ocho
+widgets. Regla: se abren sin error y **sin descargar nada**, y cada widget dice qué falta y cómo conseguirlo; una nota
+dice qué motor y qué modelo hacen falta y cuánto ocupan. Solo modelos de uso libre, y datos de Orange o propios.
+
+- `assets/generar_ejemplos.py` los monta con los widgets reales (Python de Orange.app); `assets/generar_datos.py` rehace
+  sus datos (`co2-mauna-loa.tab`, `shop-sales.tab` y `drawings/`).
+- `tests/test_ejemplos.py` los abre sin motor ni modelos.
+- `assets/ejecutar_ejemplos.py <almacén>` los ejecuta con el motor de verdad y contrasta las cifras de sus notas. Hay que
+  pasarlo en los dos Python si cambia un widget, un ajuste, una nota o el bloqueo del motor.
+
+## Manual de usuario
+
+`manual/` (Word y PDF) y `docs/` (la web de GitHub Pages) salen de los mismos textos con `manual/fuentes/generar.sh`: no se
+editan a mano. `docs/` no es `doc/`, la ayuda de Orange. Ninguno entra en el paquete.
+
+- Los textos: `generar_manual.py` (capítulos), `ejercicios_texto.py` (los diez ejercicios) y `apendice_python.py`, un
+  programa que se ejecuta de verdad.
+- `generar.sh --capturas` repite antes los ejercicios con el motor y los modelos libres, en un almacén aparte y sin ventanas.
+  Las cifras que imprime `ejercicios.py` se contrastan a mano con los textos.
+- `manual/fuentes/web/` es igual en todos los add-ons: se cambia en fs y se copia.
+- Si cambia un widget: sus capturas, su apartado del capítulo 3 y, si cambian las cifras, su ejercicio y la tabla de 1.2.
 
 ## Pruebas
 
@@ -192,6 +210,8 @@ PYTHONNOUSERSITE=1 /Applications/Orange.app/Contents/MacOS/python assets/verific
   reanudación, uso posterior y casos raros). Va después de `verificar_motor.py <carpeta> preparar`, no usa la red y no se pueden
   lanzar más de dos a la vez.
 - `test_entrenar.py`, `test_ajustar.py`, `test_modeltrainer.py` y `test_modeldesigner.py` también aceptan el nombre de una parte.
+- `manual/fuentes/web/comprobar.py docs manual/Manual_usuario_orange_gualbe_fund.docx` compara la web con el Word (enlaces,
+  imágenes, textos y buscador). Lo pasa `generar.sh`; necesita su entorno de Python.
 
 `assets/medir_apps.sh`, antes y después, comprueba que las apps no han cambiado. Los tests usan
 `tests/_falso.py` (bibliotecas, ruedas y servidor falsos) y nunca la red ni el almacén del usuario.
@@ -202,7 +222,7 @@ código distinto de 0 si algo falla.
 ## Ficheros comunes con los otros add-ons
 
 Iguales en todos salvo el nombre del paquete: `.github/workflows/publish.yml`,
-`.gitignore`, `LICENSE`, `assets/ejemplos_lienzo.py`,
+`.gitignore`, `LICENSE`, `assets/ejemplos_lienzo.py`, `manual/fuentes/web/`,
 `tests/comprobar_wheel_ejemplos.py`, `doc/conf.py` (salvo idioma y estáticos), la estructura de
 `pyproject.toml` y la cabecera de `widgets/__init__.py` (`WIDGET_HELP_PATH`). Si un
 cambio toca uno de ellos, dilo en el informe a la coordinadora.
