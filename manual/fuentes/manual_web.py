@@ -14,7 +14,6 @@ import os
 import re
 import sys
 import tempfile
-import zipfile
 from xml.etree import ElementTree
 
 import generar_manual as texto
@@ -134,27 +133,8 @@ class ManualWeb:
             s.p(etiquetas(flujo.get("description").split(" / ")[1]))
             s.figura(os.path.join(self.capturas, nombre + ".png"), "El ejemplo %s en el lienzo, con "
                      "sus notas en inglés y en español." % nombre[0], numerada=False)
-            dibujos = sorted(glob.glob(os.path.join(PAQUETE, "tutorials", "drawings", "*", "*.jpg")))
-            if "'inside': 'drawings'" in open(ruta, encoding="utf-8").read():
-                s.descarga(self._zip(ruta, dibujos), "Descargar el workflow y sus dibujos")
-                s.p("Descomprime el zip entero antes de abrir `%s.ows`: la carpeta de los dibujos tiene "
-                    "que quedar a su lado." % nombre, nota=True)
-            else:
-                s.descarga(ruta, "Descargar el workflow")
-
-    def _zip(self, ruta, otros):
-        """El workflow y una carpeta de datos, que el generador común no empaqueta. Con fecha fija:
-        si nada cambia, sale idéntico."""
-        nombre, raiz = os.path.basename(ruta)[:-4], os.path.dirname(ruta)
-        destino = os.path.join(self.trabajo, nombre + ".zip")
-        with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
-            for x in (ruta, *otros):
-                i = zipfile.ZipInfo("%s/%s" % (nombre, os.path.relpath(x, raiz).replace(os.sep, "/")),
-                                    (2020, 1, 1, 0, 0, 0))
-                i.compress_type, i.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
-                with open(x, "rb") as f:
-                    z.writestr(i, f.read())
-        return destino
+            con_dibujos = "'inside': 'drawings'" in open(ruta, encoding="utf-8").read()
+            s.descarga(ruta, "Descargar el workflow y sus dibujos" if con_dibujos else "Descargar el workflow")
 
     # - texto -
     def p(self, t, **_):
