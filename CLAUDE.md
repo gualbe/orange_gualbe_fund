@@ -32,7 +32,7 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 - Público (GitHub, PyPI, Zenodo y GitHub Pages) y bilingüe EN/ES, como green: nombres de widgets, categoría y
   señales fijos en inglés; el resto, con `i18n.tr()`.
 - En la 0.1.0, los modelos propios de tablas y series se pueden preentrenar desde cero; los de imágenes parten
-  de uno descargado o se entrenan con etiquetas. El preentrenamiento de imágenes sin etiquetas, a la 0.2.0.
+  de uno descargado o se entrenan con etiquetas. El preentrenamiento de imágenes sin etiquetas queda para más adelante.
 - **Publicar (repo, push, PyPI, release, instalar en las apps, GitHub Pages) exige su permiso expreso, versión a
   versión.** Dado para la 0.1.0 (2026-12-25); para las siguientes hay que volver a pedirlo.
 
@@ -177,14 +177,18 @@ dice qué motor y qué modelo hacen falta y cuánto ocupan. Solo modelos de uso 
 
 ## Manual de usuario
 
-`manual/` (Word y PDF) y `docs/` (la web de GitHub Pages) salen de los mismos textos con `manual/fuentes/generar.sh`: no se
-editan a mano. `docs/` no es `doc/`, la ayuda de Orange. Ninguno entra en el paquete.
+El PDF (`manual/`) y la web (`docs/`, GitHub Pages) salen de los mismos textos con `manual/fuentes/generar.sh`: no se editan a
+mano. `docs/` no es `doc/`, la ayuda de Orange. Ninguno entra en el paquete. El Word del que salen se queda en el equipo
+(`*.docx`, en `.gitignore`): no se sube ni se enlaza. En Orange, el manual se abre desde Help → Add-on User Manuals
+(`_manuales.py`), que no importa nada del motor.
 
 - Los textos: `generar_manual.py` (capítulos), `ejercicios_texto.py` (los diez ejercicios) y `apendice_python.py`, un
   programa que se ejecuta de verdad.
 - `generar.sh --capturas` repite antes los ejercicios con el motor y los modelos libres, en un almacén aparte y sin ventanas.
   Las cifras que imprime `ejercicios.py` se contrastan a mano con los textos.
 - `manual/fuentes/web/` es igual en todos los add-ons: se cambia en fs y se copia.
+- Las capturas no se guardan. Si solo cambian los textos, valen las ya publicadas: las del PDF están dentro del Word local, en
+  su orden, y las de la web, en `docs/assets/img`.
 - Si cambia un widget: sus capturas, su apartado del capítulo 3 y, si cambian las cifras, su ejercicio y la tabla de 1.2.
 
 ## Pruebas
@@ -222,10 +226,15 @@ código distinto de 0 si algo falla.
 ## Ficheros comunes con los otros add-ons
 
 Iguales en todos salvo el nombre del paquete: `.github/workflows/publish.yml`,
-`.gitignore`, `LICENSE`, `assets/ejemplos_lienzo.py`, `manual/fuentes/web/`,
-`tests/comprobar_wheel_ejemplos.py`, `doc/conf.py` (salvo idioma y estáticos), la estructura de
-`pyproject.toml` y la cabecera de `widgets/__init__.py` (`WIDGET_HELP_PATH`). Si un
-cambio toca uno de ellos, dilo en el informe a la coordinadora.
+`.gitignore`, `LICENSE`, `_manuales.py`, `tests/test_manuales.py`, `assets/cabecera.py`,
+`assets/ejemplos_lienzo.py`, `manual/fuentes/web/`, `tests/comprobar_wheel_ejemplos.py`,
+`doc/conf.py` (salvo idioma y estáticos), la estructura de `pyproject.toml` y la cabecera de
+`widgets/__init__.py` (`WIDGET_HELP_PATH`) y su `registra(NAME)`. Si un cambio toca uno de
+ellos, dilo en el informe a la coordinadora.
+
+El README (el mismo en GitHub y PyPI) y la ficha de `pyproject.toml` siguen
+`../orange-hub/conocimiento/presentacion.md`, y `probar.sh` lo comprueba. Cómo se construye y se
+publica va en `DESARROLLO.md`. Si cambia la `description`, se rehace el banner con `assets/cabecera.py`.
 
 Licencia y autoría: cada `.py` nuevo lleva la cabecera SPDX y de copyright de los
 demás; `NOTICE` (términos adicionales del art. 7 de la GPL-3) y `CITATION.cff` se
@@ -249,4 +258,4 @@ repo no necesitan versión nueva.
 - SigLIP por nombre, sin interfaz.
 - Sin ajuste todavía: SigLIP, TimesFM, TabFM (sin comprobar si su licencia lo permite) y Chronos-3 (sus autores no han
   publicado cómo). TabPFN no se ajusta por los límites de su licencia.
-- Preentrenar imágenes sin etiquetas, a la 0.2.0: en la fase 0 no sirvió.
+- Preentrenar imágenes sin etiquetas, sin versión fijada: en la fase 0 no sirvió.
