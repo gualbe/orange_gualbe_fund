@@ -1,42 +1,26 @@
 # orange_gualbe_fund
 
-[![PyPI](https://img.shields.io/pypi/v/orange-gualbe-fund)](https://pypi.org/project/orange-gualbe-fund/)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25637803.svg)](https://doi.org/10.5281/zenodo.25637803)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/gualbe/orange_gualbe_fund/main/assets/banner.svg" alt="orange_gualbe_fund" width="860">
+</p>
 
-[English](#english) · [Español](#español)
+<p align="center">
+  <a href="https://pypi.org/project/orange-gualbe-fund/"><img src="https://img.shields.io/pypi/v/orange-gualbe-fund?label=PyPI&color=blue" alt="PyPI"></a>
+  <a href="https://github.com/gualbe/orange_gualbe_fund/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
+  <a href="https://orangedatamining.com/"><img src="https://img.shields.io/badge/Orange3-add--on-F7941D" alt="Orange3 add-on"></a>
+  <a href="https://doi.org/10.5281/zenodo.25637803"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25637803.svg" alt="DOI"></a>
+</p>
+
+**[English](#english)** · **[Español](#español)**
 
 ## English
 
-Foundation models for [Orange Data Mining](https://orangedatamining.com/): use models that others have
-already trained with huge amounts of data, for your tables, time series and images. Explore, download,
-design, train, version and check them, without writing code and without sending your data anywhere.
+Add-on for [Orange Data Mining](https://orangedatamining.com/) that brings foundation models to your tables, time
+series and images: models that others have already trained with huge amounts of data. It adds the **Foundation Models**
+category, with eight widgets to explore, download, design, train, version and check them, without writing code and
+without sending your data anywhere.
 
-### Installation
-
-In Orange: **Options → Add-ons…**, **Add more…**, type `orange_gualbe_fund` and restart Orange. Or, with
-the Python of Orange, `pip install orange_gualbe_fund`.
-
-The models need libraries that Orange does not include (**the engine**: 230 MB to download, 0.9 GB on
-disk). A button in the widgets installs them in their own folder: your Orange does not change. Models are
-downloaded one by one, when you ask for them, each under its own licence.
-
-**Requirements.** Orange 3.32 or later. The engine needs Python 3.11 or 3.12 and, on a Mac, Apple Silicon and
-macOS 14 or later; there is no engine for Intel Macs. It has been tested on Macs with Apple Silicon. There is
-also an engine for 64-bit (x86) Windows and Linux, but it has not been tested there yet, nor with NVIDIA cards.
-
-### Example workflows
-
-In Orange, **Help → Example Workflows**: five workflows whose titles start with “Foundation Models”.
-Opening them downloads nothing; each widget says what is missing and gets it with one button.
-
-### User manual
-
-A practical guide with ten step-by-step exercises, screenshots and solutions. **The manual is in Spanish**;
-the help of each widget (F1) is in English too:
-
-- [Manual on the web (Spanish)](https://gualbe.github.io/orange_gualbe_fund/), with a search box
-- [Manual in PDF (Spanish)](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf)
-- [Manual in Word (Spanish)](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.docx)
+The widgets and their help are in English and Spanish; the language is chosen in the status bar of any of them.
 
 ### Widgets
 
@@ -46,66 +30,101 @@ the help of each widget (F1) is in English too:
 | **Foundation Learner** | Classifies or predicts values, from tables or images. |
 | **Foundation Forecaster** | Forecasts time series and draws how sure it is. |
 | **Foundation Embeddings** | Turns images into numbers and places them on a map. |
-| **Model Designer** | Draws a model of your own, block by block, or decides how to tune a downloaded one. |
+| **Model Designer** | Draws a model of your own, block by block, or decides how to tune a downloaded one, with the memory and time it will take. |
 | **Model Trainer** | Trains it with your data, with live curves, pause and resume, and says whether it was worth it. |
 | **Model Registry** | Your models and their versions: compare, go back, export, import and free space. |
 | **Foundation Evaluation** | Measures one or several models with your data, next to simple references, and says how sure it is. |
 
-### Licence
+### Installation
 
-GPL-3.0-or-later, with the additional terms in
-[`NOTICE`](https://github.com/gualbe/orange_gualbe_fund/blob/main/NOTICE). Author: Gualberto Asencio Cortés.
-
-The engine and the models are not part of this package: they are downloaded when you ask for them, each under its
-own licence. Some models do not allow commercial use or redistribution; the widgets show their terms before the
-download. The data of the examples are in the public domain (CO₂ at Mauna Loa) or were made for this add-on.
-
-### Citing
-
-Cite the add-on with its DOI, [10.5281/zenodo.25637803](https://doi.org/10.5281/zenodo.25637803), which always leads to the latest
-version:
-
-> Asencio Cortés, G. (2026). *orange_gualbe_fund* [Software]. Zenodo.
-> https://doi.org/10.5281/zenodo.25637803
-
-## Español
-
-Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining
-
-Add-on para [Orange Data Mining](https://orangedatamining.com/) con la categoría
-de widgets **Foundation Models**.
-
-### Instalación
-
-Desde Orange: menú **Options → Add-ons…**, botón **Add more…**, escribe
-`orange_gualbe_fund` y reinicia Orange.
-
-O con `pip`, en el mismo entorno de Python que Orange:
+In Orange: **Options → Add-ons… → Add more…**, type `orange_gualbe_fund`, and restart Orange. Or with `pip`, in the
+same Python environment as Orange:
 
 ```bash
 pip install orange_gualbe_fund
 ```
 
-Los modelos necesitan bibliotecas que Orange no trae (**el motor**: 230 MB de descarga y 0,9 GB en el
-disco). Un botón de los widgets las instala en su propia carpeta: tu Orange no cambia. Los modelos se
-descargan de uno en uno, cuando los pides, cada uno con su licencia.
+The models need libraries that Orange does not include (**the engine**: 230 MB to download, 0.9 GB on disk). A button
+in the widgets installs them in their own folder: your Orange does not change. Models are downloaded one by one, when
+you ask for them, each under its own license.
 
-**Requisitos.** Orange 3.32 o posterior. El motor necesita Python 3.11 o 3.12 y, en Mac, Apple Silicon y macOS 14
-o posterior; no hay motor para los Mac con procesador Intel. Se ha probado en Mac con Apple Silicon. También hay
-motor para Windows y Linux de 64 bits (x86), pero allí todavía no se ha probado, y tampoco con tarjetas NVIDIA.
+**Requirements.** Orange 3.32 or later. The engine needs Python 3.11 or 3.12 and, on a Mac, Apple Silicon and macOS 14
+or later; there is no engine for Intel Macs. Tested on Macs with Apple Silicon, with Orange 3.40 and 3.41. There is also
+an engine for 64-bit (x86) Windows and Linux, but it has not been tested there yet, nor with NVIDIA cards.
 
-### Workflows de ejemplo
+### Example workflows
 
-En Orange, **Help → Example Workflows**: cinco workflows cuyo título empieza por «Foundation Models». Al
-abrirlos no se descarga nada; cada widget dice qué falta y lo consigue con un botón.
+In Orange, **Help → Example Workflows**: five workflows whose titles start with “Foundation Models”, with their data and
+with notes in English and Spanish. Opening them downloads nothing; each widget says what is missing and gets it with one
+button.
 
-### Manual de usuario
+1. Which models there are for a table.
+2. A table, against a classic method such as CatBoost.
+3. Forecasts that say how sure they are.
+4. Classifying images with only twelve labels.
+5. Tuning a model, keeping its versions and checking whether it was worth it.
 
-Guía práctica con diez ejercicios paso a paso, capturas y soluciones:
+### User manual
 
-- [Manual en la web](https://gualbe.github.io/orange_gualbe_fund/), con buscador
-- [Manual en PDF](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf)
-- [Manual en Word](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.docx)
+In Orange, **Help → Add-on User Manuals → Foundation Models**. It is a practical guide in Spanish, with ten step-by-step
+exercises, screenshots and solutions. The help of each widget (F1) is in English and Spanish.
+
+- [Manual on the web (Spanish)](https://gualbe.github.io/orange_gualbe_fund/), with a search box and the examples to download
+- [Manual in PDF (Spanish)](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf)
+
+### Development
+
+How to build, test and publish it: [`DESARROLLO.md`](https://github.com/gualbe/orange_gualbe_fund/blob/main/DESARROLLO.md) (in Spanish). What changed in each version:
+[`CHANGELOG.md`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CHANGELOG.md) (in Spanish).
+
+### License and authorship
+
+**Author:** Gualberto Asencio Cortés · Copyright © 2026.
+
+`orange_gualbe_fund` is free software under the [GPL-3.0-or-later](https://github.com/gualbe/orange_gualbe_fund/blob/main/LICENSE) (GNU GPL version 3 or later), the same
+family of licenses as Orange, from which the add-on imports and inherits classes.
+
+In addition, under section 7 of the GPL-3, the [`NOTICE`](https://github.com/gualbe/orange_gualbe_fund/blob/main/NOTICE) file adds some terms that apply to the author's
+material:
+
+- **Attribution (7 b):** every copy or modified version, whole or partial, must keep the copyright notice and the
+  attribution of authorship to Gualberto Asencio Cortés in the source files, in the documentation and in `NOTICE`.
+- **Origin and modified versions (7 c):** the origin of the material must not be misrepresented; modified versions must
+  be marked as different from the original, and cannot be presented as the original add-on or as published or endorsed by
+  its author.
+- **Names (7 e):** no rights are granted on the names “orange_gualbe”, “Orange Gualbe” or “Gualbe”.
+
+**Forks and derived versions.** You can study, modify and redistribute the code under the terms of the GPL-3, but if you
+distribute a modified version you must publish it under another package and project name (one that does not contain those
+names), say that it is a modified version of `orange_gualbe_fund`, and not present it as official or as the author's work.
+
+**Third-party components.** The add-on depends on Orange Data Mining (GPL-3.0 or later, Bioinformatics Laboratory,
+University of Ljubljana), which is installed separately. No code has been copied from Orange or from other projects.
+
+The engine (PyTorch and other libraries) and the models are not part of the package either: they are downloaded when you
+ask for them, each under its own license. Some models do not allow commercial use or redistribution; the add-on shows
+their terms and asks you to accept them before the download, and the versions made from them inherit those terms. Of the
+example data, the CO₂ at Mauna Loa (Keeling and Whorf, Scripps Institution of Oceanography) is in the public domain, and
+the sales and the drawings were made up for this add-on. The details are in `NOTICE`.
+
+### Citing
+
+With its general Zenodo DOI, which always leads to the latest version:
+
+> Asencio Cortés, G. (2026). *orange_gualbe_fund* [Software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25637803
+
+The metadata are in [`CITATION.cff`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CITATION.cff); GitHub gives them in APA or BibTeX format with “Cite this
+repository”. Each release also has its own DOI on Zenodo.
+
+## Español
+
+Add-on para [Orange Data Mining](https://orangedatamining.com/) que lleva los modelos fundacionales a tus tablas, series
+temporales e imágenes: modelos que otros ya han entrenado con enormes cantidades de datos. Añade la categoría
+**Foundation Models**, con ocho widgets para explorarlos, descargarlos, diseñarlos, entrenarlos, versionarlos y
+validarlos, sin escribir código y sin que tus datos salgan del ordenador.
+
+Los widgets y su ayuda están en inglés y en español; el idioma se elige en la barra de estado de cualquiera de ellos.
 
 ### Widgets
 
@@ -120,29 +139,47 @@ Guía práctica con diez ejercicios paso a paso, capturas y soluciones:
 | **Model Registry** | Los modelos descargados y sus versiones: comparar, volver atrás, exportar, importar y liberar espacio. |
 | **Foundation Evaluation** | Mide uno o varios modelos con tus datos, junto a referencias sencillas, y dice con qué seguridad. |
 
-### Desarrollo
+### Instalación
 
-La ayuda (F1) se genera con Sphinx dentro del paquete, antes de empaquetar:
+En Orange: **Options → Add-ons… → Add more…**, escribe `orange_gualbe_fund` y reinicia Orange. O con `pip`, en el mismo
+entorno de Python que Orange:
 
 ```bash
-python -m sphinx -b html doc orangecontrib/orange_gualbe_fund/_help/html
+pip install orange_gualbe_fund
 ```
 
-Los ejemplos los monta `assets/generar_ejemplos.py` con los widgets reales, y
-`assets/ejecutar_ejemplos.py` los ejecuta con el motor de verdad y contrasta las cifras de sus notas.
+Los modelos necesitan bibliotecas que Orange no trae (**el motor**: 230 MB de descarga y 0,9 GB en el disco). Un botón
+de los widgets las instala en su propia carpeta: tu Orange no cambia. Los modelos se descargan de uno en uno, cuando los
+pides, cada uno con su licencia.
 
-El manual en Word y PDF (`manual/`) y su versión web (`docs/`) salen de los mismos textos con
-`manual/fuentes/generar.sh`; no se editan a mano. No confundas `docs/` con `doc/`, la ayuda de Orange.
+**Requisitos.** Orange 3.32 o posterior. El motor necesita Python 3.11 o 3.12 y, en Mac, Apple Silicon y macOS 14 o
+posterior; no hay motor para los Mac con procesador Intel. Se ha probado en Mac con Apple Silicon, con Orange 3.40 y
+3.41. También hay motor para Windows y Linux de 64 bits (x86), pero allí todavía no se ha probado, y tampoco con
+tarjetas NVIDIA.
 
-### Mantenimiento y publicación en PyPI
+### Workflows de ejemplo
 
-Este repositorio es la **fuente de verdad** del add-on. La publicación en
-[PyPI](https://pypi.org/project/orange-gualbe-fund/) es automática mediante
-[Trusted Publishing](https://docs.pypi.org/trusted-publishers/): al publicar una
-release `vX.Y.Z` en GitHub, el workflow `.github/workflows/publish.yml` genera la
-ayuda, construye el paquete, lo sube a PyPI y adjunta los ficheros a la release.
-El workflow rechaza la publicación si la etiqueta no coincide con la versión de
-`pyproject.toml`.
+En Orange, **Help → Example Workflows**: cinco workflows cuyo título empieza por «Foundation Models», con sus datos y con
+notas en inglés y en español. Al abrirlos no se descarga nada; cada widget dice qué falta y lo consigue con un botón.
+
+1. Qué modelos hay para una tabla.
+2. Una tabla, frente a un método clásico como CatBoost.
+3. Pronósticos que dicen lo seguros que están.
+4. Clasificar imágenes con solo doce etiquetas.
+5. Ajustar un modelo, guardar sus versiones y comprobar si ha merecido la pena.
+
+### Manual de usuario
+
+En Orange, **Help → Add-on User Manuals → Foundation Models**. Es una guía práctica en español, con diez ejercicios paso a
+paso, capturas y soluciones. La ayuda de cada widget (F1) está en inglés y en español.
+
+- [Manual en la web](https://gualbe.github.io/orange_gualbe_fund/), con buscador y los ejemplos para descargar
+- [Manual en PDF](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf)
+
+### Desarrollo
+
+Cómo se construye, se prueba y se publica: [`DESARROLLO.md`](https://github.com/gualbe/orange_gualbe_fund/blob/main/DESARROLLO.md). Qué cambia en cada versión:
+[`CHANGELOG.md`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CHANGELOG.md).
 
 ### Licencia y autoría
 
@@ -173,15 +210,6 @@ debes publicarla con otro nombre de paquete y de proyecto (que no contenga esos
 nombres), indicar que es una versión modificada de `orange_gualbe_fund` y no
 presentarla como oficial ni como obra del autor.
 
-**Cómo citar.** Cita el add-on con su DOI general de Zenodo,
-[10.5281/zenodo.25637803](https://doi.org/10.5281/zenodo.25637803), que remite siempre a la
-última versión (cada una tiene además el suyo). También puedes tomar los metadatos de
-[`CITATION.cff`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CITATION.cff)
-(GitHub ofrece «Cite this repository» con el formato APA o BibTeX), por ejemplo:
-
-> Asencio Cortés, G. (2026). *orange_gualbe_fund* (versión X.Y.Z)
-> [Software]. Zenodo. https://doi.org/10.5281/zenodo.25637803
-
 **Componentes de terceros.** El add-on depende de Orange Data Mining (GPL-3.0 o
 posterior, Bioinformatics Laboratory, Universidad de Liubliana), que se instala
 aparte. No se ha copiado código de Orange ni de otros proyectos.
@@ -191,3 +219,13 @@ uno con su licencia. Algunos modelos no permiten el uso comercial o su redistrib
 condiciones y pide aceptarlas antes de descargarlos, y las versiones que salgan de ellos las heredan. De los datos
 de ejemplo, el CO₂ de Mauna Loa (Keeling y Whorf, Scripps Institution of Oceanography) es de dominio público, y las
 ventas y los dibujos se han inventado para este add-on. El detalle está en `NOTICE`.
+
+### Cómo citar
+
+Con su DOI general de Zenodo, que remite siempre a la última versión:
+
+> Asencio Cortés, G. (2026). *orange_gualbe_fund* [Software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25637803
+
+Los metadatos están en [`CITATION.cff`](https://github.com/gualbe/orange_gualbe_fund/blob/main/CITATION.cff); GitHub los da en formato APA o BibTeX con «Cite this
+repository». Cada release tiene además su propio DOI en Zenodo.

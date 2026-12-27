@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orange_gualbe_fund"
-version = "0.1.0"
-description = "Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining"
+version = "0.2.0"
+description = "Foundation models for Orange Data Mining: explore, download, design, train, version and validate them, for tables, images and time series"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"
@@ -13,7 +13,7 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [
     {name = "Gualberto Asencio Cortés", email = "gualbe@gmail.com"},
 ]
-keywords = ["orange3 add-on", "foundation models", "modelos fundacionales", "pretrained models", "tabular data", "time series forecasting", "image classification", "image embeddings", "fine-tuning", "LoRA", "TabICL", "Chronos", "DINOv2"]
+keywords = ["Orange Data Mining", "orange3 add-on", "foundation models", "modelos fundacionales", "pretrained models", "tabular data", "time series forecasting", "image classification", "image embeddings", "fine-tuning", "LoRA", "TabICL", "Chronos", "DINOv2"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -30,6 +30,8 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/gualbe/orange_gualbe_fund"
+"User manual" = "https://gualbe.github.io/orange_gualbe_fund/"
+Changelog = "https://github.com/gualbe/orange_gualbe_fund/blob/main/CHANGELOG.md"
 Repository = "https://github.com/gualbe/orange_gualbe_fund"
 Issues = "https://github.com/gualbe/orange_gualbe_fund/issues"
 

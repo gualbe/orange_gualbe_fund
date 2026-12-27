@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Gualberto Asencio Cortés
 # Part of orange_gualbe_fund. See the LICENSE and NOTICE files for details.
-"""Manual de usuario de orange_gualbe_fund, en Word (y en PDF con LibreOffice).
+"""Manual de usuario de orange_gualbe_fund, en PDF. Lo hace LibreOffice a partir de un Word, que se
+queda en el equipo donde se genera: con él se compara la versión web.
 
     generar_manual.py CARPETA_DE_CAPTURAS CARPETA_DE_SALIDA
 
@@ -203,6 +204,8 @@ def primeros_pasos(m):
             "El **idioma** se cambia con el selector que hay abajo a la derecha en cualquiera de los "
             "ocho widgets, y vale para todos.",
             "**F1**, o el botón **?** de abajo a la izquierda, abre la ayuda del widget.",
+            "**Este manual** se abre desde el menú **Help → Add-on User Manuals → Foundation "
+            "Models**. Es la versión web, así que hace falta conexión.",
             "Deja el **ratón encima** de un control para leer qué hace.")
     m.recuadro("nota", "En este manual, los textos entre comillas y en color, como «Entrenar», son "
                "etiquetas de la pantalla. Los nombres de widgets y de conexiones (*Data*, "
@@ -725,7 +728,8 @@ def apendices(m):
             "como las distribuye statsmodels.",
             "**shop-sales** y **drawings**: ventas y dibujos inventados para este add-on.")
     m.h2("Para saber más", indice=False)
-    m.lista("Código, versiones e incidencias: https://github.com/gualbe/orange_gualbe_fund",
+    m.lista("Este manual, desde Orange: menú **Help → Add-on User Manuals → Foundation Models**.",
+            "Código, versiones e incidencias: https://github.com/gualbe/orange_gualbe_fund",
             "Paquete: https://pypi.org/project/orange-gualbe-fund/")
     m.h2("Referencias", indice=False)
     m.lista("Ansari, A. F. et al. (2024). Chronos: Learning the Language of Time Series. *Transactions on "

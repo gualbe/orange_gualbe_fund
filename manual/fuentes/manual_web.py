@@ -7,7 +7,7 @@
 
 Los textos salen de generar_manual.py, ejercicios_texto.py, la ayuda (doc/) y los workflows de
 ejemplo. Aquí solo están la portada y los resúmenes de las tarjetas. Lo llama generar.sh, después
-del Word y el PDF, que también se ofrecen para descargar.
+del Word y el PDF. Solo el PDF se ofrece para descargar.
 """
 import glob
 import os
@@ -39,7 +39,7 @@ CONFIG = dict(
              "iconos son del Laboratorio de Bioinformática de la Universidad de Liubliana."
              % (GITHUB, GITHUB),
     acento="#c2417c", acento_texto="#a82f67", icono=os.path.join(ICONOS, "category.svg"),
-    descargas=[("Descargar PDF", MANUAL + ".pdf"), ("Descargar Word", MANUAL + ".docx")],
+    descargas=[("Descargar PDF", MANUAL + ".pdf")],
     enlaces=[("Código en GitHub", GITHUB),
              ("Paquete en PyPI", "https://pypi.org/project/orange-gualbe-fund/")],
     url_publica="https://gualbe.github.io/orange_gualbe_fund/")

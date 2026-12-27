@@ -6,8 +6,8 @@ abstract: "Modelos fundacionales para tablas, imágenes y series temporales: exp
 authors:
   - family-names: "Asencio Cortés"
     given-names: "Gualberto"
-version: "0.1.0"
-date-released: "2026-12-25"
+version: "0.2.0"
+date-released: "2026-12-27"
 license: GPL-3.0-or-later
 doi: "10.5281/zenodo.25637803"
 repository-code: "https://github.com/gualbe/orange_gualbe_fund"

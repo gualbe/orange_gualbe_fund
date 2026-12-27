@@ -3,6 +3,15 @@
 Cada versión se publica a la vez en GitHub (release `vX.Y.Z`) y en
 [PyPI](https://pypi.org/project/orange-gualbe-fund/).
 
+## 0.2.0 (2026-12-27)
+
+- Nuevo: el manual de usuario se abre desde Orange, en **Help → Add-on User Manuals → Foundation Models**. En ese submenú aparecen los manuales de todos los add-ons `orange_gualbe` instalados que ya incluyan esta novedad.
+- La página del add-on en GitHub y en PyPI tiene las mismas secciones en inglés y en español, con las condiciones de la licencia completas en los dos idiomas.
+- El manual se publica en PDF y en la web; ya no en Word.
+- Los ocho widgets, el motor y los modelos no cambian: no hay que descargar ni repetir nada.
+
+*In English: the user manual (in Spanish) opens from Help → Add-on User Manuals. The widgets, the engine and the models do not change.*
+
 ## 0.1.0 (2026-12-25)
 
 Primera versión.
@@ -32,7 +41,7 @@ El paquete no incluye ningún modelo ni las bibliotecas que los hacen funcionar.
 ### Ejemplos y manual
 
 - Cinco workflows de ejemplo con sus datos, en **Help → Example Workflows**. Al abrirlos no se descarga nada.
-- Manual de usuario en español, con diez ejercicios paso a paso: en [la web](https://gualbe.github.io/orange_gualbe_fund/), [PDF](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf) y [Word](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.docx).
+- Manual de usuario en español, con diez ejercicios paso a paso: en [la web](https://gualbe.github.io/orange_gualbe_fund/), [PDF](https://github.com/gualbe/orange_gualbe_fund/blob/main/manual/Manual_usuario_orange_gualbe_fund.pdf) y Word (hasta la 0.2.0).
 
 ### Dónde funciona
 

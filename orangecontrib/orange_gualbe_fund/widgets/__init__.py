@@ -4,6 +4,8 @@
 
 import os
 
+from .._manuales import registra
+
 NAME = "Foundation Models"
 DESCRIPTION = "Modelos fundacionales para tablas, imágenes y series temporales: explorar, descargar, diseñar, entrenar, versionar y validar, para Orange Data Mining"
 ICON = "icons/category.svg"
@@ -20,3 +22,6 @@ _HELP_DIR = os.path.normpath(
 WIDGET_HELP_PATH = (
     (_HELP_DIR + os.sep, None),
 )
+
+# El manual de usuario, en Help → Add-on User Manuals
+registra(NAME)
