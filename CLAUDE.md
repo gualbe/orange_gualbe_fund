@@ -34,7 +34,7 @@ Petición 2026-12-23-fund-alta. **El plan completo y el resultado de la prueba d
 - En la 0.1.0, los modelos propios de tablas y series se pueden preentrenar desde cero; los de imágenes parten
   de uno descargado o se entrenan con etiquetas. El preentrenamiento de imágenes sin etiquetas queda para más adelante.
 - **Publicar (repo, push, PyPI, release, instalar en las apps, GitHub Pages) exige su permiso expreso, versión a
-  versión.** Dado para la 0.1.0 (2026-12-25); para las siguientes hay que volver a pedirlo.
+  versión.** El permiso de una versión no vale para la siguiente: hay que volver a pedirlo.
 
 ## Reglas del motor
 
